@@ -183,6 +183,36 @@ final class CoinSelectorTests: XCTestCase {
         }
     }
 
+    // MARK: - carve that pays several payees (the Carve pane)
+
+    /// Each payee is an output of its own, and the fee counts them all:
+    /// three payees cost two outputs (68 B) more than one would.
+    func testCarveWithSeveralPayeesPricesEveryOutput() throws {
+        let one = try CoinSelector.selectForCarve(
+            cashes: [cash(1_000_000)], opReturnByteCount: 100,
+            feePerByte: 1, payAmount: 30_000
+        )
+        let three = try CoinSelector.selectForCarve(
+            cashes: [cash(1_000_000)], opReturnByteCount: 100,
+            feePerByte: 1, payAmount: 30_000, payOutputCount: 3
+        )
+        XCTAssertEqual(three.estimatedSize, one.estimatedSize + 2 * CoinSelector.p2pkhOutputBytes)
+        XCTAssertEqual(three.fee, Int64(three.estimatedSize))
+        XCTAssertEqual(three.change, 1_000_000 - 30_000 - three.fee)
+    }
+
+    /// Left out, the count follows the payment as before: one output
+    /// when something is paid, none when nothing is.
+    func testCarvePayOutputCountDefaultsToThePayment() throws {
+        let paymentless = try CoinSelector.fixedForCarve(
+            cashes: [cash(10_000)], opReturnByteCount: 100, feePerByte: 1
+        )
+        let explicitNone = try CoinSelector.fixedForCarve(
+            cashes: [cash(10_000)], opReturnByteCount: 100, feePerByte: 1, payOutputCount: 0
+        )
+        XCTAssertEqual(paymentless, explicitNone)
+    }
+
     // MARK: - carve that also pays a recipient (mail)
 
     /// A mail carve funds three things at once: the recipient's notice

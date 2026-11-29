@@ -140,12 +140,17 @@ public enum CoinSelector {
     /// Mirrors the Android path `getValidCashes(0, cd, 0, msgSize, …)`
     /// → `TxHandler.calcFee`: change > dust gets its own output,
     /// otherwise the remainder burns as extra fee.
+    ///
+    /// `payOutputCount` is how many outputs `payAmount` is split across
+    /// — the Carve pane's several payees, each its own output. Nil
+    /// means one when there is a payment and none when there isn't.
     public static func selectForCarve(
         cashes: [Cash],
         opReturnByteCount: Int,
         feePerByte: Int64 = 1,
         requiredCd: Int64 = 0,
-        payAmount: Int64 = 0
+        payAmount: Int64 = 0,
+        payOutputCount: Int? = nil
     ) throws -> Plan {
         guard feePerByte > 0 else { throw Failure.nonPositiveFeeRate(feePerByte) }
         guard payAmount >= 0 else { throw Failure.nonPositiveAmount(payAmount) }
@@ -154,7 +159,7 @@ public enum CoinSelector {
         // The recipient output, when there is one, is present in both
         // the with-change and no-change shapes — it is the payment, not
         // the remainder.
-        let payOutputs = payAmount > 0 ? 1 : 0
+        let payOutputs = payOutputCount ?? (payAmount > 0 ? 1 : 0)
         let feeFor: (Int) -> Int64 = { nIn in
             Int64(sizeFor(nIn: nIn, nOut: payOutputs) + opReturnLen) * feePerByte
         }
@@ -170,7 +175,7 @@ public enum CoinSelector {
         }
         return try fixedForCarve(
             cashes: picked, opReturnByteCount: opReturnByteCount, feePerByte: feePerByte,
-            requiredCd: requiredCd, payAmount: payAmount
+            requiredCd: requiredCd, payAmount: payAmount, payOutputCount: payOutputCount
         )
     }
 
@@ -230,7 +235,8 @@ public enum CoinSelector {
         opReturnByteCount: Int,
         feePerByte: Int64 = 1,
         requiredCd: Int64 = 0,
-        payAmount: Int64 = 0
+        payAmount: Int64 = 0,
+        payOutputCount: Int? = nil
     ) throws -> Plan {
         guard feePerByte > 0 else { throw Failure.nonPositiveFeeRate(feePerByte) }
         guard payAmount >= 0 else { throw Failure.nonPositiveAmount(payAmount) }
@@ -241,7 +247,7 @@ public enum CoinSelector {
         }
 
         let opReturnLen = opReturnOutputBytes(opReturnByteCount)
-        let payOutputs = payAmount > 0 ? 1 : 0
+        let payOutputs = payOutputCount ?? (payAmount > 0 ? 1 : 0)
         let sum = cashes.reduce(Int64(0)) { $0 + $1.value }
         let nIn = cashes.count
 
