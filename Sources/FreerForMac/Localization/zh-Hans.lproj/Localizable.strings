@@ -3925,3 +3925,28 @@
 "%@ — %@ announcements to confirm" = "%@——有 %@ 条公告待确认";
 "Announcement in %@" = "%@ 的公告";
 "Open %@ to read and confirm %@ announcement(s)" = "打开 %@，阅读并确认 %@ 条公告";
+
+/* Todo pane */
+"Todo" = "待办";
+"Invitations, requests and agreements waiting for your answer." = "等待你答复的邀请、请求和协议。";
+"Nothing to do" = "没有待办事项";
+"%@ — 1 message" = "%@——1 条消息";
+"%@ — %@ messages" = "%@——%@ 条消息";
+"A room" = "一个房间";
+"%@ — invitation" = "%@——邀请";
+"%@ — being handed to you" = "%@——正在移交给你";
+"%@ changed its consensus" = "%@ 修改了共识";
+"%@ — members left; rotate the key" = "%@——有成员离开，请更换密钥";
+"%@ asks for a conversation's messages" = "%@ 请求一段对话的消息";
+"A group" = "一个群";
+"%@ — 1 announcement" = "%@——1 条公告";
+"%@ — %@ announcements" = "%@——%@ 条公告";
+"Message request" = "消息请求";
+"Room invitation" = "房间邀请";
+"Team invitation" = "团队邀请";
+"Team handover" = "团队移交";
+"Consensus change" = "共识变更";
+"Key rotation due" = "需要更换密钥";
+"History request" = "历史记录请求";
+"History not added" = "历史记录未添加";
+"Mentioned you" = "有人@我";

@@ -36,6 +36,8 @@ struct HomeView: View {
     /// The group a co-sign sheet is open for. Identifiable-by-value so
     /// the sheet is rebuilt when the group changes.
     @State private var signingGroup: SigningGroup?
+    /// Items on the Todo page, for its sidebar badge.
+    @State private var todoCount = 0
     /// One-line result of the last person-menu action, shown as a
     /// banner. The popover that started it is gone by the time the
     /// answer arrives, so it has nowhere else to land.
@@ -79,6 +81,12 @@ struct HomeView: View {
                 .safeAreaInset(edge: .bottom) { identityNoteBanner }
         }
         .background { NoTitlebarSeparator() }
+        // The Todo badge: on arrival and per identity, after a background
+        // collect files something, and on leaving a pane — answering in
+        // Chat or a sheet is what takes a row away.
+        .task(id: appState.liveFid) { reloadTodoCount(session) }
+        .onChange(of: appState.inboxRevision) { _, _ in reloadTodoCount(session) }
+        .onChange(of: appState.selectedPane) { _, _ in reloadTodoCount(session) }
         .sheet(isPresented: $showQrTool) {
             QrToolSheet { showQrTool = false }
         }
@@ -177,6 +185,13 @@ struct HomeView: View {
         .fidDetailsHost(session: session)
     }
 
+    private func reloadTodoCount(_ session: ActiveSession) {
+        // Our CID, so a group's `@` of it counts before Chat is opened.
+        appState.chatNames.resolve([session.liveFid], session: session)
+        let now = TodoItem.count(in: session, myCid: appState.chatNames.cid(of: session.liveFid))
+        if now != todoCount { todoCount = now }
+    }
+
     @ViewBuilder
     private var identityNoteBanner: some View {
         if let identityNote {
@@ -229,6 +244,9 @@ struct HomeView: View {
                             // pane is shut.
                             Image(systemName: closed ? "lock" : pane.systemImage)
                         }
+                        // Only Todo carries a count: it is the one entry
+                        // whose whole content is "this many want you".
+                        .badge(pane == .todo && !closed ? todoCount : 0)
                         .tag(pane)
                         .disabled(closed)
                         .foregroundStyle(closed ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
@@ -257,6 +275,10 @@ struct HomeView: View {
             TokensView(session: session)
         case .contacts:
             ContactsView(session: session)
+        case .todo:
+            TodoView(session: session) { count in
+                if count != todoCount { todoCount = count }
+            }
         case .chat:
             ChatView(session: session)
         case .mail:

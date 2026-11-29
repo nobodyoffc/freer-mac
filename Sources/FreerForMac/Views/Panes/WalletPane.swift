@@ -35,6 +35,11 @@ enum WalletPane: String, Hashable, CaseIterable, Identifiable {
     case helpBeginners
 
     // Personal
+    /// Everything waiting for this identity's answer, one row each —
+    /// Android's Todo and the iOS Todo tile. Under Personal rather than
+    /// Society: the questions come from other people, but the list is
+    /// your own to-do, and first because it is the one that fills up.
+    case todo
     case files
     case secrets
 
@@ -119,7 +124,7 @@ enum WalletPane: String, Hashable, CaseIterable, Identifiable {
             return .wallet
         case .contacts, .chat, .mail, .news, .helpBeginners:
             return .society
-        case .files, .secrets:
+        case .todo, .files, .secrets:
             return .personal
         case .proofs, .tokens:
             return .finance
@@ -145,6 +150,7 @@ enum WalletPane: String, Hashable, CaseIterable, Identifiable {
         case .send:         return String(localized: "Send")
         case .cash:         return String(localized: "Cash")
         case .transactions: return String(localized: "Transactions")
+        case .todo:         return String(localized: "Todo")
         case .contacts:     return String(localized: "Contacts")
         case .chat:         return String(localized: "Chat")
         case .mail:         return String(localized: "Cmail")
@@ -224,7 +230,7 @@ enum WalletPane: String, Hashable, CaseIterable, Identifiable {
     /// really does close it: a main FID with no privkey.
     var needsKey: Bool {
         switch self {
-        case .chat, .mail, .secrets:
+        case .todo, .chat, .mail, .secrets:
             return true
         case .overview, .send, .cash, .transactions,
              .contacts, .news, .helpBeginners, .proofs, .tokens, .files,
@@ -239,7 +245,7 @@ enum WalletPane: String, Hashable, CaseIterable, Identifiable {
     /// open.
     var closedReason: String? {
         switch self {
-        case .chat, .mail:
+        case .todo, .chat, .mail:
             return String(localized: "Watch-only identity — no key to open a DOCK with, or to decrypt what it holds. Switch to your main FID.")
         case .secrets:
             return String(localized: "Watch-only identity — no key to decrypt these with. Switch to your main FID.")
@@ -254,6 +260,7 @@ enum WalletPane: String, Hashable, CaseIterable, Identifiable {
         case .send:         return "paperplane"
         case .cash:         return "banknote"
         case .transactions: return "list.bullet"
+        case .todo:         return "checklist"
         case .contacts:     return "person.2"
         case .chat:         return "bubble.left.and.bubble.right"
         case .mail:         return "envelope"
