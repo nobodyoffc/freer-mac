@@ -18,22 +18,29 @@ import FCUI
 /// see ``ComposeStatementSheet`` and FEIP8's `confirm` phrase.
 struct PublishStatementView: View {
     @Environment(\.inspectFid) private var inspectFid
+    @Environment(AppState.self) private var appState
     let session: ActiveSession
 
     private static let pageSize = 25
 
     private enum Tab: String, CaseIterable, Identifiable {
+        /// Statements by contacts with See statement on — read from
+        /// ``FollowingStore``, filled by ``FollowingSync``.
+        case following = "Following"
         case mine = "Mine"
         case discover = "Discover"
         case drafts = "Drafts"
         var id: String { rawValue }
 
         var isMine: Bool { self == .mine }
+        /// Whether the rows come from this Mac rather than a chain query.
+        var isLocal: Bool { self == .drafts || self == .following }
     }
 
-    @State private var tab: Tab = .mine
+    @State private var tab: Tab = .following
     @State private var rows: [Statement] = []
     @State private var drafts: [Statement] = []
+    @State private var followed: [Followed<Statement>] = []
     @State private var total: Int64?
     @State private var cursor: [String]?
     @State private var hasMore = false
@@ -60,7 +67,15 @@ struct PublishStatementView: View {
 
     // MARK: - derived
 
-    private var source: [Statement] { tab == .drafts ? drafts : rows }
+    private var source: [Statement] {
+        switch tab {
+        case .drafts: return drafts
+        case .following: return followed.map(\.record)
+        default: return rows
+        }
+    }
+
+    private var unreadIds: Set<String> { Set(followed.filter(\.unread).map(\.id)) }
 
     private var filtered: [Statement] {
         let q = searchText.trimmingCharacters(in: .whitespaces)
@@ -107,14 +122,17 @@ struct PublishStatementView: View {
             guard !didAutoLoad else { return }
             didAutoLoad = true
             loadLocal()
-            Task { await refresh() }
+            // Following is the first tab: what the people you follow
+            // published is what this pane opens on.
+            loadFollowing()
         }
+        .onChange(of: appState.followingRevision) { _, _ in loadFollowing() }
         .onChange(of: tab) { _, _ in
             clearRows()
-            if tab == .drafts {
-                loadLocal()
-            } else {
-                Task { await refresh() }
+            switch tab {
+            case .drafts: loadLocal()
+            case .following: loadFollowing()
+            default: Task { await refresh() }
             }
         }
         .sheet(isPresented: $showComposer) {
@@ -162,18 +180,18 @@ struct PublishStatementView: View {
     private var toolbar: some View {
         HStack(spacing: 12) {
             Picker("", selection: $tab) {
-                ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(Tab.allCases) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(width: 250)
+            .frame(width: 340)
 
             Spacer(minLength: 8)
 
             SearchField(String(localized: "Search title, content, FID…"), text: $searchText, minWidth: 150)
                 .help("Filters the rows loaded here. Search chain looks through the whole index.")
 
-            if tab != .drafts {
+            if !tab.isLocal {
                 Menu {
                     Picker("Search in", selection: $inField) {
                         Text("Any field").tag(PublishService.Field?.none)
@@ -196,7 +214,17 @@ struct PublishStatementView: View {
                 }
                 .menuStyle(.borderlessButton)
                 .fixedSize()
+            }
 
+            if tab == .following {
+                Button {
+                    appState.syncFollowing(force: true)
+                } label: {
+                    Label("Refresh", systemImage: "arrow.clockwise")
+                }
+                .disabled(appState.followingSyncing)
+                .help("Ask the chain what the contacts you follow have stated since the last check")
+            } else if tab != .drafts {
                 Button {
                     Task { await refresh() }
                 } label: {
@@ -238,6 +266,13 @@ struct PublishStatementView: View {
 
     @ViewBuilder
     private var statusLine: some View {
+        if tab == .following {
+            FollowingStatusLine(
+                kind: .statement, count: followed.count,
+                unread: unreadIds.count,
+                markAllRead: markAllFollowedRead
+            )
+        } else {
         HStack(spacing: 10) {
             if tab == .drafts {
                 Text("\(drafts.count) draft\(drafts.count == 1 ? "" : "s") — nothing here is on the chain")
@@ -250,6 +285,7 @@ struct PublishStatementView: View {
                 }
             }
             Spacer(minLength: 0)
+        }
         }
     }
 
@@ -279,7 +315,7 @@ struct PublishStatementView: View {
                         .padding(.horizontal, 16)
                     Divider()
                 }
-                if tab != .drafts {
+                if !tab.isLocal {
                     footer
                         .padding(.vertical, 12)
                         .frame(maxWidth: .infinity)
@@ -321,6 +357,9 @@ struct PublishStatementView: View {
                         .truncationMode(.middle)
 
                     if statement.publisher == session.liveFid { chip(String(localized: "Mine"), color: .blue) }
+                    if tab == .following, unreadIds.contains(statement.id) {
+                        chip(FollowingTab.newLabel, color: .green)
+                    }
                     if statement.onChain == false {
                         chip(String(localized: "Draft"), color: .gray)
                     } else if statement.onChain == nil {
@@ -362,14 +401,14 @@ struct PublishStatementView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture {
-            if statement.onChain == false { editingDraft = statement } else { reading = statement }
+            if statement.onChain == false { editingDraft = statement } else { open(statement) }
         }
         .contextMenu {
             if statement.onChain == false {
                 Button("Edit draft") { editingDraft = statement }
                 Button("Discard draft", role: .destructive) { discardDraft(statement) }
             } else {
-                Button("Read") { reading = statement }
+                Button("Read") { open(statement) }
             }
             Button("Copy statement ID") { copyToPasteboard(statement.id) }
             if let publisher = statement.publisher {
@@ -414,7 +453,7 @@ struct PublishStatementView: View {
     }
 
     private func refresh() async {
-        guard tab != .drafts else { return }
+        guard !tab.isLocal else { return }
         loading = true
         defer { loading = false }
         do {
@@ -534,6 +573,29 @@ struct PublishStatementView: View {
         }
     }
 
+    // MARK: - following
+
+    private func loadFollowing() {
+        followed = (try? session.following.statements()) ?? []
+        let records = followed.map(\.record)
+        Task { await resolveNames(for: records) }
+    }
+
+    /// Open the reader, and mark a followed row read on the way.
+    private func open(_ statement: Statement) {
+        reading = statement
+        if (try? session.following.markRead(.statement, id: statement.id)) == true {
+            if let i = followed.firstIndex(where: { $0.id == statement.id }) { followed[i].unread = false }
+            appState.reloadFollowingUnread()
+        }
+    }
+
+    private func markAllFollowedRead() {
+        try? session.following.markAllRead(.statement)
+        loadFollowing()
+        appState.reloadFollowingUnread()
+    }
+
     private func discardDraft(_ statement: Statement) {
         _ = try? session.statements.remove(id: statement.id)
         loadLocal()
@@ -572,6 +634,8 @@ struct PublishStatementView: View {
     private var emptyCard: some View {
         card {
             switch tab {
+            case .following:
+                FollowingEmptyContent(kind: .statement)
             case .mine:
                 Label("You haven't made a statement", systemImage: "text.quote")
                     .font(.headline)

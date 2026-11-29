@@ -23,6 +23,7 @@ import FCUI
 /// publisher clause and shows the whole chain, which is what a
 /// published work is *for*. Drafts never touch the chain.
 struct PublishMediaView: View {
+    @Environment(AppState.self) private var appState
     let session: ActiveSession
     /// Which of the three protocols this pane is. Everything else here
     /// is identical between them.
@@ -31,21 +32,27 @@ struct PublishMediaView: View {
     private static let pageSize = 25
 
     private enum Tab: String, CaseIterable, Identifiable {
+        /// Records by contacts with See writings on — read from
+        /// ``FollowingStore``, filled by ``FollowingSync``.
+        case following = "Following"
         case mine = "Mine"
         case discover = "Discover"
         case deleted = "Deleted"
         case drafts = "Drafts"
         var id: String { rawValue }
 
+        /// Whether the rows come from this Mac rather than a chain query.
+        var isLocal: Bool { self == .drafts || self == .following }
         /// What the chain query's `deleted` flag should be.
-        var wantsDeleted: Bool? { self == .drafts ? nil : (self == .deleted) }
+        var wantsDeleted: Bool? { isLocal ? nil : (self == .deleted) }
         /// Whether the query is scoped to the live FID.
         var isMine: Bool { self == .mine || self == .deleted }
     }
 
-    @State private var tab: Tab = .mine
+    @State private var tab: Tab = .following
     @State private var rows: [MediaRecord] = []
     @State private var drafts: [MediaRecord] = []
+    @State private var followed: [Followed<MediaRecord>] = []
     @State private var total: Int64?
     @State private var cursor: [String]?
     @State private var hasMore = false
@@ -80,7 +87,19 @@ struct PublishMediaView: View {
 
     // MARK: - derived
 
-    private var source: [MediaRecord] { tab == .drafts ? drafts : rows }
+    private var source: [MediaRecord] {
+        switch tab {
+        case .drafts: return drafts
+        case .following: return followed.map(\.record)
+        default: return rows
+        }
+    }
+
+    private var followedKind: FollowedKind { FollowedKind(kind) }
+
+    private var followedById: [String: Followed<MediaRecord>] {
+        Dictionary(followed.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+    }
 
     private var filtered: [MediaRecord] {
         let q = searchText.trimmingCharacters(in: .whitespaces)
@@ -131,8 +150,11 @@ struct PublishMediaView: View {
             guard !didAutoLoad else { return }
             didAutoLoad = true
             loadLocal()
-            Task { await refresh() }
+            // Following is the first tab: what the people you follow
+            // published is what this pane opens on.
+            loadFollowing()
         }
+        .onChange(of: appState.followingRevision) { _, _ in loadFollowing() }
         .onChange(of: tab) { _, _ in
             selection = []
             selecting = false
@@ -140,10 +162,10 @@ struct PublishMediaView: View {
             // that tab*: leaving the old rows up while the new fetch is
             // in flight is how a Deleted tab comes to show live records.
             clearRows()
-            if tab == .drafts {
-                loadLocal()
-            } else {
-                Task { await refresh() }
+            switch tab {
+            case .drafts: loadLocal()
+            case .following: loadFollowing()
+            default: Task { await refresh() }
             }
         }
         .sheet(isPresented: $showComposer) {
@@ -214,18 +236,18 @@ struct PublishMediaView: View {
     private var toolbar: some View {
         HStack(spacing: 12) {
             Picker("", selection: $tab) {
-                ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(Tab.allCases) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(width: 330)
+            .frame(width: 420)
 
             Spacer(minLength: 8)
 
             SearchField(String(localized: "Search title, summary, FID…"), text: $searchText, minWidth: 150)
                 .help("Filters the rows loaded here. Search chain looks through the whole index.")
 
-            if tab != .drafts {
+            if !tab.isLocal {
                 Menu {
                     Picker("Search in", selection: $inField) {
                         Text("Any field").tag(PublishService.Field?.none)
@@ -249,7 +271,17 @@ struct PublishMediaView: View {
                 .menuStyle(.borderlessButton)
                 .fixedSize()
                 .help("Take this text to the chain index, with a field and sort of your choosing")
+            }
 
+            if tab == .following {
+                Button {
+                    appState.syncFollowing(force: true)
+                } label: {
+                    Label("Refresh", systemImage: "arrow.clockwise")
+                }
+                .disabled(appState.followingSyncing)
+                .help("Ask the chain what the contacts you follow have published since the last check")
+            } else if tab != .drafts {
                 Button {
                     Task { await refresh() }
                 } label: {
@@ -299,6 +331,13 @@ struct PublishMediaView: View {
 
     @ViewBuilder
     private var statusLine: some View {
+        if tab == .following {
+            FollowingStatusLine(
+                kind: followedKind, count: followed.count,
+                unread: followed.filter(\.unread).count,
+                markAllRead: markAllFollowedRead
+            )
+        } else {
         HStack(spacing: 10) {
             if tab == .drafts {
                 Text("\(drafts.count) draft\(drafts.count == 1 ? "" : "s") — nothing here is on the chain")
@@ -326,6 +365,7 @@ struct PublishMediaView: View {
                 }
             }
             Spacer(minLength: 0)
+        }
         }
     }
 
@@ -357,7 +397,7 @@ struct PublishMediaView: View {
                         .padding(.horizontal, 16)
                     Divider()
                 }
-                if tab != .drafts {
+                if !tab.isLocal {
                     footer
                         .padding(.vertical, 12)
                         .frame(maxWidth: .infinity)
@@ -457,13 +497,13 @@ struct PublishMediaView: View {
             // A draft's tap opens the editor: everything on it is still
             // changeable, so "look at it" and "work on it" are the same
             // gesture. A carved record opens the reader.
-            if record.onChain == false { editing = record } else { reading = record }
+            if record.onChain == false { editing = record } else { open(record) }
         }
         .contextMenu {
             if record.onChain == false {
                 Button("Edit draft") { editing = record }
             } else {
-                Button("View") { reading = record }
+                Button("View") { open(record) }
                 if record.canUpdate(as: session.liveFid) && session.canSign {
                     Button("Publish a new edition…") { editing = record }
                 }
@@ -501,7 +541,7 @@ struct PublishMediaView: View {
                     .controlSize(.regular)
             } else {
                 Button {
-                    reading = record
+                    open(record)
                 } label: {
                     Label("View", systemImage: "eye")
                 }
@@ -537,6 +577,10 @@ struct PublishMediaView: View {
     private func chips(for record: MediaRecord) -> [(String, Color)] {
         var out: [(String, Color)] = []
         if record.publisher == session.liveFid { out.append((String(localized: "Mine"), .blue)) }
+        if tab == .following, let f = followedById[record.id],
+           let c = FollowingTab.chip(f.change, unread: f.unread) {
+            out.append(c)
+        }
 
         if record.isDeleted {
             out.append((String(localized: "Deleted"), .red))
@@ -611,7 +655,7 @@ struct PublishMediaView: View {
     }
 
     private func refresh() async {
-        guard tab != .drafts else { return }
+        guard !tab.isLocal else { return }
         loading = true
         defer { loading = false }
         do {
@@ -776,6 +820,30 @@ struct PublishMediaView: View {
         }
     }
 
+    // MARK: - following
+
+    private func loadFollowing() {
+        followed = (try? session.following.media(kind)) ?? []
+        let records = followed.map(\.record)
+        Task { await resolveNames(for: records) }
+    }
+
+    /// Open the viewer, and mark a followed row read on the way. The
+    /// file itself is not fetched until asked for there.
+    private func open(_ record: MediaRecord) {
+        reading = record
+        if (try? session.following.markRead(followedKind, id: record.id)) == true {
+            if let i = followed.firstIndex(where: { $0.id == record.id }) { followed[i].unread = false }
+            appState.reloadFollowingUnread()
+        }
+    }
+
+    private func markAllFollowedRead() {
+        try? session.following.markAllRead(followedKind)
+        loadFollowing()
+        appState.reloadFollowingUnread()
+    }
+
     private func discardDraft(_ record: MediaRecord) {
         _ = try? session.media(kind).remove(id: record.id)
         loadLocal()
@@ -814,6 +882,8 @@ struct PublishMediaView: View {
     private var emptyCard: some View {
         card {
             switch tab {
+            case .following:
+                FollowingEmptyContent(kind: followedKind)
             case .mine:
                 Label("You haven't published \(kind == .image ? "an" : "a") \(kind.noun)", systemImage: kind.symbol)
                     .font(.headline)

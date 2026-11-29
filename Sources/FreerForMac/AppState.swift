@@ -350,6 +350,57 @@ final class AppState {
 
     func clearNewcomersWaiting() { newcomersWaiting = 0 }
 
+    // MARK: - following
+
+    /// Unread records by followed contacts, per Publish kind — the
+    /// sidebar badges. See ``FollowingSync``.
+    private(set) var followingUnread: [FollowedKind: Int] = [:]
+    /// Bumped when a sync stored something, so an open Publish pane
+    /// reloads its Following tab.
+    private(set) var followingRevision = 0
+    /// Whether a sync is running, for the Following tabs' Refresh.
+    private(set) var followingSyncing = false
+    /// The session generation the login check last ran for: the check
+    /// is once per login, and a reconnect is not one.
+    @ObservationIgnored private var followingCheckedGeneration: Int?
+
+    /// Fetch what followed contacts published since the last check.
+    /// Once per login, from the first connection; `force` is a Refresh.
+    func syncFollowing(force: Bool = false) {
+        guard let session = activeSession, !followingSyncing else { return }
+        let generation = sessionGeneration
+        if !force {
+            guard followingCheckedGeneration != generation else { return }
+            followingCheckedGeneration = generation
+        }
+        followingSyncing = true
+        let sync = session.followingSync
+        Task { @MainActor in
+            let report = await sync.run()
+            guard isCurrent(session, generation) else { return }
+            followingSyncing = false
+            for (kind, error) in report.failures {
+                SystemLog.shared.info(SystemSource.fapi, "Following \(kind.rawValue): \(error)")
+            }
+            followingRevision &+= 1
+            reloadFollowingUnread()
+        }
+    }
+
+    /// Re-count the badges — after a sync, and after a row is read.
+    func reloadFollowingUnread() {
+        guard let session = activeSession else {
+            followingUnread = [:]
+            return
+        }
+        var counts: [FollowedKind: Int] = [:]
+        for kind in FollowedKind.allCases {
+            let n = session.following.unreadCount(kind)
+            if n > 0 { counts[kind] = n }
+        }
+        if counts != followingUnread { followingUnread = counts }
+    }
+
     /// DOCKs that answered 402 on the last pass: our prepaid balance
     /// with them ran out, and their messages wait until it is topped up.
     /// Drives the Overview's "Server balance" tile and ``DockTopUpSheet``.
@@ -780,6 +831,8 @@ final class AppState {
         onboardingStarted = false
         onboardingCompleted = false
         clearLiveFidInfo()
+        followingUnread = [:]
+        followingSyncing = false
         configureSession?.lock()
         configureSession = nil
         configures = (try? manager.listConfigures()) ?? configures
@@ -1446,6 +1499,8 @@ final class AppState {
         // …and the first moment the board is reachable, for an
         // identity that asked to be told when somebody is waiting.
         checkFirstFchBoardIfOptedIn()
+        // …and to ask what followed contacts have published.
+        syncFollowing()
         SystemLog.shared.info(
             SystemSource.fapi, "Connected to \(host):\(port)"
         )

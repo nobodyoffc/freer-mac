@@ -48,6 +48,11 @@ public struct PublishService {
     /// mapping. A `terms` query against a field the mapping does not
     /// have matches nothing rather than erroring, so carrying both
     /// costs nothing and survives the reindex in either direction.
+    ///
+    /// **The server side is fixed:** FeipParser's
+    /// `IndicesFEIP.rebuildStatementIfPublisherIsText` rebuilds an old
+    /// index from the corrected mapping when it starts. The second
+    /// field stays until every BASE this app might reach has run it.
     static let statementPublisherFields = ["publisher", "publisher.keyword"]
 
     public enum Failure: Error, CustomStringConvertible {
@@ -439,6 +444,106 @@ public struct PublishService {
         _ ids: [String], timeoutMs: Int = 15_000
     ) async throws -> [String: Remark] {
         try await byIds(index: Self.remarkIndex, ids: ids, timeoutMs: timeoutMs, as: Remark.self)
+    }
+
+    // MARK: - followed publishers
+
+    /// Records by any of `publishers` at or above `fromHeight`, **oldest
+    /// first** — the incremental half of ``FollowingSync``.
+    ///
+    /// **One query for every followed FID.** `equals` takes a list of
+    /// values, so this costs one request per index however many
+    /// contacts are followed, rather than one per contact.
+    ///
+    /// **Ascending, and `gte` rather than `gt`.** Ascending means a
+    /// sync that stops early (a page cap, a dropped connection) has
+    /// still seen everything below the last height it read, so its
+    /// cursor can advance that far and no further. `gte` re-reads the
+    /// cursor's own block, because the indexer may have been part-way
+    /// through it last time; the caller deduplicates by id.
+    ///
+    /// `deleted` is not filtered: a followed record being deleted is
+    /// one of the things the sync is looking for.
+    public func fetchFollowedTexts(
+        publishers: [String], fromHeight: Int64, after: [String]? = nil,
+        size: Int = 100, timeoutMs: Int = 15_000
+    ) async throws -> Page<TextRecord> {
+        let dict = followedRequest(
+            index: Self.textIndex, publisherFields: [Field.publisher.name],
+            publishers: publishers, heightField: .lastHeight,
+            fromHeight: fromHeight, after: after, size: size
+        )
+        return try await run(dict, timeoutMs: timeoutMs, as: TextRecord.self)
+    }
+
+    /// The media counterpart of ``fetchFollowedTexts(publishers:fromHeight:after:size:timeoutMs:)``.
+    public func fetchFollowedMedia(
+        kind: MediaKind, publishers: [String], fromHeight: Int64,
+        after: [String]? = nil, size: Int = 100, timeoutMs: Int = 15_000
+    ) async throws -> Page<MediaRecord> {
+        let dict = followedRequest(
+            index: kind.index, publisherFields: [Field.publisher.name],
+            publishers: publishers, heightField: .lastHeight,
+            fromHeight: fromHeight, after: after, size: size
+        )
+        return try await run(dict, timeoutMs: timeoutMs, as: MediaRecord.self).stamped(kind)
+    }
+
+    /// Statements by any of `publishers` at or above `fromHeight`,
+    /// oldest first. On `birthHeight`, the only height a statement has.
+    public func fetchFollowedStatements(
+        publishers: [String], fromHeight: Int64, after: [String]? = nil,
+        size: Int = 100, timeoutMs: Int = 15_000
+    ) async throws -> Page<Statement> {
+        let dict = followedRequest(
+            index: Self.statementIndex, publisherFields: Self.statementPublisherFields,
+            publishers: publishers, heightField: .birthHeight,
+            fromHeight: fromHeight, after: after, size: size
+        )
+        return try await run(dict, timeoutMs: timeoutMs, as: Statement.self)
+    }
+
+    /// The op behind each history row: `publish`, `update`, `delete`,
+    /// `recover` or `rate`, keyed by history id (which is the txid).
+    ///
+    /// For the one question a record row cannot answer: a followed
+    /// record we have never stored whose `lastHeight` moved could have
+    /// a new edition or just a new rating, and those look the same
+    /// from the record. Its `lastTxId` names the history row that says.
+    public func historyOps(
+        index: String, txids: [String], timeoutMs: Int = 15_000
+    ) async throws -> [String: String] {
+        let rows = try await byIds(
+            index: index + "_history", ids: txids, timeoutMs: timeoutMs, as: HistoryOp.self
+        )
+        return rows.compactMapValues(\.op)
+    }
+
+    private struct HistoryOp: Decodable, Sendable {
+        let op: String?
+    }
+
+    private func followedRequest(
+        index: String, publisherFields: [String], publishers: [String],
+        heightField: Field, fromHeight: Int64, after: [String]?, size: Int
+    ) -> [String: Any] {
+        var query: [String: Any] = [
+            "equals": ["fields": publisherFields, "values": publishers]
+        ]
+        if fromHeight > 0 {
+            query["range"] = ["fields": [heightField.name], "gte": String(fromHeight)]
+        }
+        var dict: [String: Any] = [
+            "entity": index,
+            "query": query,
+            "sort": [
+                ["field": heightField.name, "order": "asc"],
+                ["field": Field.id.name, "order": "asc"]
+            ],
+            "size": String(size)
+        ]
+        if let after, !after.isEmpty { dict["after"] = after }
+        return dict
     }
 
     // MARK: - request shapes

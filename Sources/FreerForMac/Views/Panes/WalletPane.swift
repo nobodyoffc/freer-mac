@@ -1,4 +1,5 @@
 import Foundation
+import FCDomain
 
 /// Sidebar selection in ``HomeView``. Each case maps to one detail
 /// pane.
@@ -285,6 +286,21 @@ enum WalletPane: String, Hashable, CaseIterable, Identifiable {
         case .releaseSync:  return "shippingbox"
         case .logs:         return "exclamationmark.bubble"
         case .settings:     return "gearshape"
+        }
+    }
+}
+
+extension WalletPane {
+    /// The Publish kind whose followed records this pane's Following
+    /// tab shows, for its sidebar badge.
+    var followedKind: FollowedKind? {
+        switch self {
+        case .publishText: return .text
+        case .publishStatement: return .statement
+        case .publishImage: return .image
+        case .publishSound: return .sound
+        case .publishVideo: return .video
+        default: return nil
         }
     }
 }

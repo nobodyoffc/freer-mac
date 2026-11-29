@@ -84,7 +84,10 @@ struct HomeView: View {
         // The Todo badge: on arrival and per identity, after a background
         // collect files something, and on leaving a pane — answering in
         // Chat or a sheet is what takes a row away.
-        .task(id: appState.liveFid) { reloadTodoCount(session) }
+        .task(id: appState.liveFid) {
+            reloadTodoCount(session)
+            appState.reloadFollowingUnread()
+        }
         .onChange(of: appState.inboxRevision) { _, _ in reloadTodoCount(session) }
         .onChange(of: appState.selectedPane) { _, _ in reloadTodoCount(session) }
         .sheet(isPresented: $showQrTool) {
@@ -244,9 +247,10 @@ struct HomeView: View {
                             // pane is shut.
                             Image(systemName: closed ? "lock" : pane.systemImage)
                         }
-                        // Only Todo carries a count: it is the one entry
-                        // whose whole content is "this many want you".
-                        .badge(pane == .todo && !closed ? todoCount : 0)
+                        // Todo carries a count because its whole content
+                        // is "this many want you"; the Publish five carry
+                        // their Following tab's unread records.
+                        .badge(closed ? 0 : badgeCount(for: pane))
                         .tag(pane)
                         .disabled(closed)
                         .foregroundStyle(closed ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
@@ -256,6 +260,12 @@ struct HomeView: View {
             }
         }
         .listStyle(.sidebar)
+    }
+
+    private func badgeCount(for pane: WalletPane) -> Int {
+        if pane == .todo { return todoCount }
+        guard let kind = pane.followedKind else { return 0 }
+        return appState.followingUnread[kind] ?? 0
     }
 
     @ViewBuilder

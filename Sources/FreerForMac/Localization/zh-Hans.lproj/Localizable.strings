@@ -3950,3 +3950,18 @@
 "History request" = "历史记录请求";
 "History not added" = "历史记录未添加";
 "Mentioned you" = "有人@我";
+
+/* FollowingTab.swift, Publish panes — Following */
+"Following" = "关注";
+"Drafts" = "草稿";
+"following.chip.new" = "新";
+"Updated" = "已更新";
+"%lld from contacts you follow" = "来自你关注的联系人：%lld 条";
+"%lld unread" = "%lld 条未读";
+"Checking for new items…" = "正在检查新内容…";
+"Nothing from the contacts you follow" = "你关注的联系人暂无内容";
+"Turn on %@ in a contact and their %@ appear here. They are checked when you log in, and when you press Refresh on this tab. The first check for a contact brings their latest ten; after that, only what is new, updated or deleted." = "在联系人中打开“%1$@”，其%2$@就会出现在这里。登录时会检查一次，在此标签页点“刷新”也会检查。首次检查一个联系人时取回其最新的十条；之后只取新发布、已更新或已删除的。";
+"statements" = "声明";
+"texts" = "文本";
+"Ask the chain what the contacts you follow have published since the last check" = "向链上查询你关注的联系人自上次检查以来发布的内容";
+"Ask the chain what the contacts you follow have stated since the last check" = "向链上查询你关注的联系人自上次检查以来发表的声明";

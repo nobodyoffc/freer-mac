@@ -455,6 +455,15 @@ public final class ActiveSession {
     public func media(_ kind: MediaKind) -> MediaStore {
         MediaStore(kv: storage, kind: kind)
     }
+    /// Records by contacts followed with `seeStatement` / `seeWritings`,
+    /// and how far each index has been read. See ``FollowingSync``.
+    public lazy var following: FollowingStore = FollowingStore(kv: storage)
+
+    /// A pass over every followed contact's new records — at login, and
+    /// from a Following tab's Refresh.
+    public var followingSync: FollowingSync {
+        FollowingSync(publish: publish, store: following, contacts: contacts)
+    }
     public lazy var tokens: TokensStore    = TokensStore(kv: storage)
     public lazy var mails: MailsStore      = MailsStore(kv: storage)
     public lazy var hats: HatsStore        = HatsStore(kv: storage)
