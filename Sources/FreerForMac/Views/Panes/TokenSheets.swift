@@ -352,6 +352,7 @@ struct IssueTokenSheet: View {
     @State private var pick: FidPickerRequest?
     @State private var busy = false
     @State private var error: String?
+    @State private var linesHeight: CGFloat = 0
 
     private var transfers: [TokenTransfer] {
         lines
@@ -449,8 +450,17 @@ struct IssueTokenSheet: View {
                         }
                     }
                 }
+                // Room for the focus ring, which the scroll view clips.
+                .padding(4)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                    linesHeight = $0
+                }
             }
-            .frame(maxHeight: 220)
+            // A bare `maxHeight` gives the scroll view no ideal height, so
+            // the sheet squeezes it to almost nothing as soon as anything
+            // below grows (the validation line, say) and covers the fields.
+            // Size it to its rows, scrolling only past the cap.
+            .frame(height: min(max(linesHeight, 36), 220))
 
             HStack {
                 Button {
