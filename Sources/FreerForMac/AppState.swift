@@ -763,7 +763,20 @@ final class AppState {
                 try manager.openConfigure(passwordName: passwordName, password: password)
             }.value
             self.configureSession = cs
-            self.route = .chooseMain
+            // With only one main FID there is nothing to choose: open it
+            // straight away, as Android and iOS do, from the password
+            // screen so the chooser does not flash on the way. If that
+            // fails, the chooser shows the error next to the row.
+            let mains = cs.listMains()
+            if mains.count == 1 {
+                await unlockMain(fid: mains[0].fid)
+                // Unless it worked, or a lock came in during the unlock.
+                if activeSession == nil, configureSession === cs {
+                    self.route = .chooseMain
+                }
+            } else {
+                self.route = .chooseMain
+            }
         } catch {
             lastError = String(localized: "Couldn't open vault.")
         }
