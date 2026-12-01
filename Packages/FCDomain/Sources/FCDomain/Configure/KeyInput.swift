@@ -160,43 +160,11 @@ public enum KeyInput {
         return .backup
     }
 
-    /// Split concatenated JSON objects — the shape a backup file has, one object per
-    /// line or none at all. Brace-depth scan that honors strings and escapes; an
-    /// object left unterminated at the end contributes nothing, so half a paste reads
-    /// as "not JSON" rather than as a truncated key.
+    /// Split concatenated JSON objects — the shape a backup file has. A damaged
+    /// object (a lost QR code) is skipped rather than swallowing the ones after it;
+    /// see ``JsonObjectSplitter``.
     static func readJsonObjects(_ text: String) -> [String] {
-        var objects: [String] = []
-        var depth = 0
-        var inString = false
-        var escaped = false
-        var start: String.Index?
-
-        for index in text.indices {
-            let character = text[index]
-            if inString {
-                if escaped { escaped = false }
-                else if character == "\\" { escaped = true }
-                else if character == "\"" { inString = false }
-                continue
-            }
-            switch character {
-            case "\"":
-                inString = true
-            case "{":
-                if depth == 0 { start = index }
-                depth += 1
-            case "}":
-                guard depth > 0 else { return objects }
-                depth -= 1
-                if depth == 0, let from = start {
-                    objects.append(String(text[from ... index]))
-                    start = nil
-                }
-            default:
-                break
-            }
-        }
-        return objects
+        JsonObjectSplitter.split(text)
     }
 
     /// A JSON cipher without a type was always treated as password-encrypted before.
