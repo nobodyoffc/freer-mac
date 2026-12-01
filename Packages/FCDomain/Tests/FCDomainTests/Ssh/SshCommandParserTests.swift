@@ -12,9 +12,9 @@ final class SshCommandParserTests: XCTestCase {
 
     /// The line this feature was asked for.
     func testTheWholeLine() throws {
-        let p = try parse("ssh -p 2222 -i ~/.ssh/id_ed25519 user@203.0.113.7")
+        let p = try parse("ssh -p 2222 -i ~/.ssh/id_ed25519 deploy@203.0.113.7")
         XCTAssertEqual(p.host, "203.0.113.7")
-        XCTAssertEqual(p.user, "user")
+        XCTAssertEqual(p.user, "deploy")
         XCTAssertEqual(p.port, 2222)
         XCTAssertEqual(p.identityFile, "~/.ssh/id_ed25519")
         XCTAssertTrue(p.ignored.isEmpty)
@@ -128,9 +128,9 @@ final class SshCommandParserTests: XCTestCase {
     }
 
     func testUrlForm() throws {
-        let p = try parse("ssh ssh://user@203.0.113.7:2222")
+        let p = try parse("ssh ssh://deploy@203.0.113.7:2222")
         XCTAssertEqual(p.host, "203.0.113.7")
-        XCTAssertEqual(p.user, "user")
+        XCTAssertEqual(p.user, "deploy")
         XCTAssertEqual(p.port, 2222)
     }
 
@@ -164,10 +164,10 @@ final class SshCommandParserTests: XCTestCase {
     /// `ssh` parses options again after the target, so a line written
     /// this way round means the same thing.
     func testOptionsAfterTheHost() throws {
-        let p = try parse("ssh 203.0.113.7 -p 2222 -l user")
+        let p = try parse("ssh 203.0.113.7 -p 2222 -l deploy")
         XCTAssertEqual(p.host, "203.0.113.7")
         XCTAssertEqual(p.port, 2222)
-        XCTAssertEqual(p.user, "user")
+        XCTAssertEqual(p.user, "deploy")
         XCTAssertTrue(p.ignored.isEmpty)
     }
 
@@ -203,9 +203,9 @@ final class SshCommandParserTests: XCTestCase {
     /// command they came from, or the pane is filling the form with
     /// something that connects elsewhere.
     func testRoundTripThroughSshLaunch() throws {
-        let p = try parse("ssh -p 2222 user@203.0.113.7")
+        let p = try parse("ssh -p 2222 deploy@203.0.113.7")
         let server = SshServer(host: p.host, port: p.port ?? 22, user: p.user ?? "")
         let args = SshLaunch.arguments(for: server, credential: .systemDefaults)
-        XCTAssertEqual(args, ["-p", "2222", "user@203.0.113.7"])
+        XCTAssertEqual(args, ["-p", "2222", "deploy@203.0.113.7"])
     }
 }

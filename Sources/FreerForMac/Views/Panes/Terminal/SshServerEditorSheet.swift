@@ -226,7 +226,7 @@ struct SshServerEditorSheet: View {
             hintIsError: commandError != nil
         ) {
             HStack(spacing: 8) {
-                TextField("ssh -p 2222 -i ~/.ssh/box user@203.0.113.7", text: $command)
+                TextField("ssh -p 2222 -i ~/.ssh/id_ed25519 user@example.com", text: $command)
                     .fieldInputStyle()
                     .autocorrectionDisabled()
                     .font(.system(.callout, design: .monospaced))
