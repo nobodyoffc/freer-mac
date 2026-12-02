@@ -399,32 +399,23 @@ struct AskMembersSheet: View {
         if ask == .shareRoomInfo { return share() }
         do {
             let versions = wantedVersions
-            // **Every question sent is recorded before it goes.** A key
-            // arriving from a member who is not the entity's owner is
-            // admitted only as the answer to a request this device made
-            // (FIMP §4.2), matched by `requestId` against
-            // ``KeyAsksStore``. An ask that sent messages without
-            // recording them would therefore have every answer dropped
-            // on arrival — the request would go out, the member would
-            // answer, and nothing would happen, for good.
-            //
-            // The cooldown is asked first, per person per version
-            // (§7.4), so a second press inside two minutes does not pay
-            // to ask the same people the same thing again.
-            let asked = Array(chosen)
-            let recordedVersions = versions.isEmpty
-                ? [KeyAsksStore.currentVersion]
-                : versions
-            var allowed: Set<String> = []
-            var waiting: [(fid: String, until: Date)] = []
-            for version in recordedVersions {
-                let gate = try session.keyAsks.askable(
-                    asked, entityId: conversation.targetId, version: version
-                )
-                allowed.formUnion(gate.allowed)
-                waiting.append(contentsOf: gate.waiting)
-            }
-            guard !allowed.isEmpty else {
+            // ``KeyAsksStore/ask(entityId:versions:kind:of:from:now:)``
+            // holds every rule here, shared with automatic recovery: the
+            // cooldown per person per version (§7.4), one `SYMKEY` per
+            // person naming every version still askable of them (never
+            // the deprecated `SYMKEY_HISTORY`), and the ask recorded
+            // before it is queued — an unrecorded ask has every answer
+            // dropped on arrival (§4.2). No versions, because nothing is
+            // sealed, asks for the current key: the new joiner's case.
+            let gate = try session.keyAsks.ask(
+                entityId: conversation.targetId,
+                versions: versions,
+                kind: ask.requestType,
+                of: Array(chosen),
+                from: session.liveFid
+            )
+            let waiting = gate.waiting
+            guard !gate.outbound.isEmpty else {
                 let soonest = waiting.map(\.until).min() ?? Date()
                 let seconds = max(1, Int(soonest.timeIntervalSinceNow.rounded(.up)))
                 error = String(localized: """
@@ -433,50 +424,11 @@ struct AskMembersSheet: View {
                     """)
                 return
             }
-
-            // Three shapes, and which one it is depends on what is
-            // actually missing:
-            //
-            // - several versions → one `SYMKEY_HISTORY` naming them all
-            //   (FIMP4V3 §5.2). One message instead of one per version,
-            //   on somebody's DOCK, paid for by us.
-            // - exactly one → a plain `SYMKEY` naming it (§5.1).
-            // - none, because nothing is sealed → a version-less
-            //   `SYMKEY`, which asks for the current key. That is the new
-            //   joiner who holds nothing, and it is what they need.
-            var outbound: [ImMessage] = []
-            if versions.count > 1 {
-                outbound = KeyExchange.historyRequests(
-                    entityId: conversation.targetId,
-                    versions: versions,
-                    from: session.liveFid,
-                    to: Array(allowed)
-                )
-            } else {
-                outbound = KeyExchange.requests(
-                    entityId: conversation.targetId,
-                    kind: ask.requestType,
-                    version: versions.first,
-                    from: session.liveFid,
-                    to: Array(allowed)
-                )
-            }
-            var sent: [(fid: String, requestId: String)] = []
-            for message in outbound {
+            var sent: [String] = []
+            for message in gate.outbound {
                 guard let to = message.targetId else { continue }
                 try session.outbox.enqueue(message, in: Conversation.id(type: .p2p, targetId: to))
-                if let requestId = message.id { sent.append((fid: to, requestId: requestId)) }
-            }
-            // One request may name several versions, and an answer to any
-            // of them carries that one request's id — so each version
-            // asked about records the same ids.
-            for version in recordedVersions {
-                try session.keyAsks.record(
-                    entityId: conversation.targetId,
-                    version: version,
-                    kind: ask.requestType,
-                    sent: sent
-                )
+                sent.append(to)
             }
             Task { _ = try? await session.courier.drainOutbox(as: session.liveFid) }
             let forWhat = versions.isEmpty

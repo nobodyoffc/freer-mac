@@ -184,6 +184,9 @@ public struct SignalRouter {
     private func routeRoom(
         _ message: ImMessage, as liveFid: String, now: Date
     ) throws -> Outcome {
+        if message.contentType == .roomInfo, let refused = try refusedRoomInfo(message, as: liveFid, now: now) {
+            return refused
+        }
         switch try roomService.handle(message, as: liveFid, pubkeys: pubkeys, now: now) {
         case .memberLeft(let fid, let outbound):
             try mirrorRoom(named: message.content)
@@ -203,9 +206,9 @@ public struct SignalRouter {
             // seal one to us, so this is also how a rotation lands.
             if let roomId = room.id {
                 try roomConversations.sync(roomId)
-                // A `ROOM_INFO` does not say which request it answers, so
-                // what settles an outstanding ask is whether the key it
-                // brought is the one we were waiting for.
+                // Settled by what the key opened up rather than by the
+                // request id: an owner's update answers an outstanding
+                // ask as well as a member's reply does.
                 _ = try keyAsks?.resolve(
                     entityId: roomId, heldVersions: Set(try symkeys.versions(for: roomId))
                 )
@@ -230,6 +233,37 @@ public struct SignalRouter {
         case .ignored:
             return .nothing
         }
+    }
+
+    /// FIMP2V3 §4.4 and §8.6 for a `ROOM_INFO` about a room we hold: it
+    /// is taken from the owner **on our record** — never the `owner` the
+    /// message itself claims — from our own FID, or as the answer to a
+    /// request we made. Anything else carries a key nobody asked for, and
+    /// is dropped whole. A room we do not hold is an invitation, which a
+    /// person decides on, so it passes.
+    ///
+    /// Returns nil when the message may go on to ``RoomService``.
+    private func refusedRoomInfo(
+        _ message: ImMessage, as liveFid: String, now: Date
+    ) throws -> Outcome? {
+        guard let senderFid = message.senderId,
+              let json = message.content,
+              let info = try? RoomInfo.fromJson(json), let roomId = info.id,
+              let room = try rooms.get(id: roomId)
+        else { return nil }
+        if room.isOwner(senderFid) || senderFid == liveFid { return nil }
+        let version = info.symkeyVersion ?? SymkeyStore.minimumVersion
+        if try keyAsks?.isSolicited(
+            entityId: roomId, version: version, requestId: message.requestId
+        ) == true { return nil }
+        if info.symkey != nil {
+            try note(
+                entityId: roomId, version: version, counterparty: senderFid,
+                direction: .received, outcome: .refused, solicited: false,
+                requestId: message.requestId, now: now
+            )
+        }
+        return Outcome(note: "room details for \(roomId) from \(senderFid), who is not its owner and was not asked — dropped")
     }
 
     /// Carry a changed room record across into the row the chat list
@@ -409,54 +443,61 @@ public struct SignalRouter {
         if requestType == .history {
             return try routeHistoryRequest(message, as: liveFid, now: now)
         }
-        guard let senderFid = message.senderId else { return .nothing }
-
-        // A batch names a comma-separated list, so it parses differently
-        // from everything else here.
-        if requestType == .symkeyHistory {
-            guard let asked = SymkeyShare.requestedHistory(message.content) else { return .nothing }
-            return try answerSymkeyHistoryRequest(
-                entityId: asked.entityId, versions: asked.versions,
-                from: senderFid, as: liveFid, answering: message.id, now: now
-            )
+        guard let senderFid = message.senderId,
+              let asked = SymkeyShare.requested(message.content)
+        else { return .nothing }
+        // A disbanded, left or removed room answers nothing (FIMP2V3
+        // §3.7, §5.1): the request is ignored, not refused, so the
+        // asker keeps waiting for a member who is still in it.
+        if let room = try rooms.get(id: asked.entityId), room.active == false {
+            return Outcome(note: "asked about \(asked.entityId), which is closed here")
         }
 
-        guard let asked = SymkeyShare.requested(message.content) else { return .nothing }
-        let entityId = asked.entityId
-
         switch requestType {
-        case .symkey:
+        // One parser and one path for every form (FIMP4V3 §5.1);
+        // `SYMKEY_HISTORY` is the deprecated alias of a list (§5.2).
+        case .symkey, .symkeyHistory:
             return try answerSymkeyRequest(
-                entityId: entityId, version: asked.version,
-                from: senderFid, as: liveFid, answering: message.id, now: now
+                entityId: asked.entityId, versions: asked.versions,
+                from: senderFid, as: liveFid, answering: message.answerId, now: now
             )
         case .roomInfo:
             return try answerRoomInfoRequest(
-                roomId: entityId, from: senderFid, as: liveFid, now: now
+                roomId: asked.entityId, from: senderFid, as: liveFid,
+                answering: message.answerId, now: now
             )
         default:
             return .nothing
         }
     }
 
-    /// `version` is the one the requester named, or nil for "whatever
-    /// you have now" — FIMP4V3 §5.1.
+    /// Answer a key request — one `SYMKEY` per version we hold, each
+    /// carrying the request's id (FIMP4V3 §5.1, FIMP2V3 §5.2).
+    ///
+    /// `versions` is what the requester named, already de-duplicated and
+    /// capped by ``SymkeyShare/requested(_:)``; empty means "whatever
+    /// you hold now".
     ///
     /// **A named version is answered with that version or not at all.**
-    /// Substituting our current key for the one asked for is worse than
-    /// silence: it looks like a successful exchange, the requester
-    /// stores a key it very likely already had, and the messages it
-    /// cannot read stay unreadable with nothing to show why. Silence at
-    /// least leaves the request outstanding for a member who does hold
-    /// it.
+    /// Substituting our current key is worse than silence: it looks like
+    /// a successful exchange, the requester stores a key it very likely
+    /// already had, and the messages it cannot read stay unreadable with
+    /// nothing to show why. Versions we lack are **absent** from the
+    /// answer rather than failing it — five of eight is five keys they
+    /// needed — and each gets a ledger row (§9.7), since a member asking
+    /// for a version nobody holds is a stalled recovery someone can fix.
+    ///
+    /// The membership check is made once: it is a property of the
+    /// asker, not of any version.
     private func answerSymkeyRequest(
-        entityId: String, version wanted: Int64? = nil,
+        entityId: String, versions named: [Int64] = [],
         from senderFid: String, as liveFid: String,
-        answering requestId: String? = nil, now: Date
+        answering requestId: String?, now: Date
     ) throws -> Outcome {
+        let firstAsked = named.first ?? KeyAsksStore.currentVersion
         guard isMember(of: entityId, fid: liveFid), isMember(of: entityId, fid: senderFid) else {
             try note(
-                entityId: entityId, version: wanted ?? KeyAsksStore.currentVersion,
+                entityId: entityId, version: firstAsked,
                 counterparty: senderFid, direction: .sent, outcome: .notAMember,
                 solicited: true, requestId: requestId, now: now
             )
@@ -467,82 +508,20 @@ public struct SignalRouter {
         }
         guard let pubkey = try pubkeys(senderFid) else {
             try note(
-                entityId: entityId, version: wanted ?? KeyAsksStore.currentVersion,
+                entityId: entityId, version: firstAsked,
                 counterparty: senderFid, direction: .sent, outcome: .noPubkey,
                 solicited: true, requestId: requestId, now: now
             )
             return Outcome(note: "no pubkey to seal a key to \(senderFid)")
         }
 
-        let version = try wanted ?? symkeys.currentVersion(for: entityId)
-        guard version >= SymkeyStore.minimumVersion,
-              try symkeys.has(entityId: entityId, version: version)
-        else {
-            try note(
-                entityId: entityId, version: version, counterparty: senderFid,
-                direction: .sent, outcome: .notHeld, solicited: true,
-                requestId: requestId, now: now
-            )
-            return Outcome(note: "asked for \(entityId) key v\(version), which we do not hold")
-        }
-        let replies = try KeyExchange.share(
-            entityId: entityId, version: version, to: senderFid,
-            recipientPubkey: pubkey, from: liveFid, symkeys: symkeys,
-            answering: requestId, now: now
-        )
-        guard !replies.isEmpty else { return Outcome(note: "could not seal the key") }
-
-        try note(
-            entityId: entityId, version: version, counterparty: senderFid,
-            direction: .sent, outcome: .shared, solicited: true,
-            requestId: requestId, now: now
-        )
-        return Outcome(outbound: replies, note: "shared \(entityId) key v\(version)")
-    }
-
-    /// Answer a batch — one `SYMKEY` per version we hold, all carrying
-    /// the request's id (FIMP4V3 §5.2, FIMP2V3 §5.3).
-    ///
-    /// **Versions we do not hold are simply absent from the answer**, as
-    /// for a single version: a batch of eight where we hold five is five
-    /// keys the asker needs, and refusing because of the other three
-    /// would leave them with none. The asker learns what arrived by what
-    /// opens, which is the only thing they can act on anyway.
-    ///
-    /// The membership check is the same one and is made once: it is a
-    /// property of the asker, not of any version.
-    private func answerSymkeyHistoryRequest(
-        entityId: String, versions: [Int64],
-        from senderFid: String, as liveFid: String,
-        answering requestId: String?, now: Date
-    ) throws -> Outcome {
-        guard isMember(of: entityId, fid: liveFid), isMember(of: entityId, fid: senderFid) else {
-            try note(
-                entityId: entityId, version: KeyAsksStore.currentVersion,
-                counterparty: senderFid, direction: .sent, outcome: .notAMember,
-                solicited: true, requestId: requestId, now: now
-            )
-            return Outcome(
-                recheckMembership: recheckable(entityId),
-                note: "key history request from a non-member"
-            )
-        }
-        guard let pubkey = try pubkeys(senderFid) else {
-            try note(
-                entityId: entityId, version: KeyAsksStore.currentVersion,
-                counterparty: senderFid, direction: .sent, outcome: .noPubkey,
-                solicited: true, requestId: requestId, now: now
-            )
-            return Outcome(note: "no pubkey to seal keys to \(senderFid)")
-        }
-
+        let versions = named.isEmpty ? [try symkeys.currentVersion(for: entityId)] : named
         var outbound: [ImMessage] = []
         var shared: [Int64] = []
         for version in versions {
-            guard try symkeys.has(entityId: entityId, version: version) else {
-                // A row per version asked for and not held: a member
-                // asking repeatedly for a version nobody has is a stalled
-                // recovery somebody can act on.
+            guard version >= SymkeyStore.minimumVersion,
+                  try symkeys.has(entityId: entityId, version: version)
+            else {
                 try note(
                     entityId: entityId, version: version, counterparty: senderFid,
                     direction: .sent, outcome: .notHeld, solicited: true,
@@ -582,7 +561,8 @@ public struct SignalRouter {
     /// delivers the part that was usually missing, while only the
     /// owner's can rewrite who is in the room.
     private func answerRoomInfoRequest(
-        roomId: String, from senderFid: String, as liveFid: String, now: Date
+        roomId: String, from senderFid: String, as liveFid: String,
+        answering requestId: String?, now: Date
     ) throws -> Outcome {
         guard let room = try rooms.get(id: roomId) else {
             return Outcome(note: "asked about a room we do not have")
@@ -597,9 +577,12 @@ public struct SignalRouter {
         // The same envelope an invitation uses, so the answer carries
         // the membership and the current key together — there is no
         // version of this where they should be applied separately.
-        let reply = try roomService.invitation(
+        var reply = try roomService.invitation(
             for: room, to: senderFid, from: liveFid, pubkeys: pubkeys, now: now
         )
+        // A non-owner's answer is accepted only as an answer (FIMP2V3
+        // §4.2), so it has to say which request it answers.
+        reply.requestId = requestId
         return Outcome(outbound: [reply], note: "sent room details for \(roomId)")
     }
 

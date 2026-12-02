@@ -273,6 +273,33 @@ public struct ImMessage: Codable, Equatable, Sendable, Identifiable {
         return copy
     }
 
+    /// The id an answer to this request must carry as its `requestId`.
+    ///
+    /// FIMP4V3 §5 says the request's own `id`, and that is what the Mac
+    /// records when it asks. Android keeps its ask under a separate
+    /// nonce in the request's `requestId` and matches answers against
+    /// that, so an answer echoing only the `id` reached Android and was
+    /// dropped as unsolicited — silently, unless it came from the owner.
+    /// When a request carries a `requestId` it is the asker telling us
+    /// what it will match, so that wins; ``namedAsking()`` makes the
+    /// two the same on our own requests, so either reading works there.
+    public var answerId: String? {
+        if let requestId, !requestId.isEmpty { return requestId }
+        return id
+    }
+
+    /// ``named()``, with the id also written to `requestId`.
+    ///
+    /// For key and room-info requests: a responder that echoes the
+    /// request's `requestId` — current Android — and one that echoes its
+    /// `id` — the spec, and every Mac — then both answer with the id we
+    /// recorded in ``KeyAsksStore``.
+    public func namedAsking() -> ImMessage {
+        var copy = named()
+        copy.requestId = copy.id
+        return copy
+    }
+
     /// Whether a FUDP-shaped id has been assigned. A 64-char hash would
     /// answer `false` here, which is exactly the accident this guards.
     public var hasFudpId: Bool { id?.count == 16 }

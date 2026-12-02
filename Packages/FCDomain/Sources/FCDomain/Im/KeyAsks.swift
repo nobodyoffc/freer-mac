@@ -203,6 +203,74 @@ public struct KeyAsksStore {
         return ask
     }
 
+    /// The one way this device asks for keys — automatic recovery, the
+    /// "ask members" sheet and a meeting's key request all come here, so
+    /// the rules below hold for every ask there is.
+    ///
+    /// For each person: the versions **they** were asked about inside
+    /// the cooldown are dropped and the rest still go (FIMP4V3 §7.4 —
+    /// per `(entity, version, responder)`). Dropping the whole request
+    /// because one of its versions was asked a minute ago would throttle
+    /// recovery rather than traffic; sending it whole would re-ask what
+    /// the limit forbids. What is left is **one** request per person,
+    /// recorded here under every version it names, *before* the caller
+    /// queues it — an answer that beats the record would be dropped as
+    /// unsolicited, permanently.
+    ///
+    /// `versions` empty asks for the current key; a `ROOM_INFO` ask
+    /// ignores versions, since its answer carries the current key.
+    public func ask(
+        entityId: String,
+        versions: [Int64] = [],
+        kind: RequestType = .symkey,
+        of fids: [String],
+        from liveFid: String,
+        now: Date = Date()
+    ) throws -> (outbound: [ImMessage], waiting: [(fid: String, until: Date)]) {
+        let wanted = kind == .symkey ? SymkeyShare.wantedVersions(versions) : []
+        let keys = wanted.isEmpty ? [Self.currentVersion] : wanted
+        let existing = try Dictionary(
+            keys.compactMap { v in try ask(entityId: entityId, version: v).map { (v, $0) } },
+            uniquingKeysWith: { a, _ in a }
+        )
+        var outbound: [ImMessage] = []
+        var waiting: [(fid: String, until: Date)] = []
+        var seen: Set<String> = []
+        for fid in fids where !fid.isEmpty && seen.insert(fid).inserted {
+            var fresh: [Int64] = []
+            var soonest: Date?
+            for version in keys {
+                if let last = existing[version]?.askedAt[fid] {
+                    let readyAt = Date(timeIntervalSince1970: Double(last) / 1000 + Self.cooldown)
+                    if readyAt > now {
+                        soonest = min(soonest ?? readyAt, readyAt)
+                        continue
+                    }
+                }
+                fresh.append(version)
+            }
+            guard !fresh.isEmpty else {
+                if let soonest { waiting.append((fid, soonest)) }
+                continue
+            }
+            let request = kind == .roomInfo
+                ? KeyExchange.roomInfoRequest(roomId: entityId, from: liveFid, to: fid, now: now)
+                : KeyExchange.request(
+                    entityId: entityId, versions: wanted.isEmpty ? [] : fresh,
+                    from: liveFid, to: fid, now: now
+                )
+            guard let requestId = request.id else { continue }
+            for version in fresh {
+                try record(
+                    entityId: entityId, version: version, kind: kind,
+                    sent: [(fid: fid, requestId: requestId)], now: now
+                )
+            }
+            outbound.append(request)
+        }
+        return (outbound, waiting)
+    }
+
     // MARK: - admitting an answer
 
     /// Whether a key arriving for `(entityId, version)` under

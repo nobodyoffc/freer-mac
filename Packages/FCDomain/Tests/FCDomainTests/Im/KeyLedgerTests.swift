@@ -216,7 +216,7 @@ final class KeyLedgerTests: XCTestCase {
 
         var request = ImMessage.request(
             type: .p2p, from: bob, to: session.liveFid, requestType: .symkey,
-            data: SymkeyShare.request(entityId: room, version: key.version), now: t0
+            data: SymkeyShare.request(entityId: room, versions: [key.version]), now: t0
         )
         request.id = "0000000000009002"
 
@@ -241,7 +241,7 @@ final class KeyLedgerTests: XCTestCase {
         )
         var request = ImMessage.request(
             type: .p2p, from: bob, to: session.liveFid, requestType: .symkey,
-            data: SymkeyShare.request(entityId: room, version: 42), now: t0
+            data: SymkeyShare.request(entityId: room, versions: [42]), now: t0
         )
         request.id = "0000000000009003"
 

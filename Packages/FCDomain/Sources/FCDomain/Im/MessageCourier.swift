@@ -256,19 +256,14 @@ public struct MessageCourier {
         // row is already telling us we do not need.
         guard let version, version >= SymkeyStore.minimumVersion else { return }
 
-        let askable = (try? keyAsks.askable([sender], entityId: entityId, version: version, now: now))
-        guard let allowed = askable?.allowed, !allowed.isEmpty else { return }
-
-        let request = KeyExchange.request(
-            entityId: entityId, version: version, from: liveFid, to: sender, now: now
-        )
-        guard let requestId = request.id else { return }
         do {
-            try outbox.enqueue(request, in: Conversation.id(type: .p2p, targetId: sender))
-            try keyAsks.record(
-                entityId: entityId, version: version, kind: .symkey,
-                sent: [(fid: sender, requestId: requestId)], now: now
+            let asked = try keyAsks.ask(
+                entityId: entityId, versions: [version], of: [sender], from: liveFid, now: now
             )
+            guard !asked.outbound.isEmpty else { return }
+            for request in asked.outbound {
+                try outbox.enqueue(request, in: Conversation.id(type: .p2p, targetId: sender))
+            }
             SystemLog.shared.info(
                 SystemSource.messages,
                 "Asked \(sender.middleElided()) for the key v\(version) that \(entityId.middleElided()) needs"

@@ -79,19 +79,19 @@ public enum KeyExchange {
     /// (``share(entityId:version:to:recipientPubkey:from:symkeys:now:)``,
     /// which ``SignalRouter`` calls) and ask one.
 
-    /// Ask someone for the key to `entityId`, optionally naming the
-    /// version wanted.
+    /// Ask someone for keys to `entityId` — FIMP4V3 §5.1, FIMP2V3 §5.2.
     ///
-    /// **Naming the version is the whole point of asking.** A request
-    /// with no version means "whatever you have now" (FIMP4V3 §5.1), and
-    /// a responder answers with its current key — which is useless to
-    /// the member who is missing an *old* version, since the current one
-    /// is usually the one they already hold. FIMP4V3 §7.4 is explicit
-    /// that recovery asks for the **missing** version, so a caller that
-    /// knows which version it cannot open should say so.
+    /// **Naming the versions is the whole point of asking.** No versions
+    /// means "whatever you have now", which a responder answers with its
+    /// current key — useless to a member missing an *old* version, since
+    /// the current one is usually the one they already hold. Several are
+    /// one request, not one each: the batch costs one message on the
+    /// responder's DOCK instead of a burst their cooldown is entitled to
+    /// throttle. `SYMKEY_HISTORY` is never sent (§5.2); the list rides a
+    /// plain `SYMKEY`.
     public static func request(
         entityId: String,
-        version: Int64? = nil,
+        versions: [Int64] = [],
         from senderFid: String,
         to fid: String,
         now: Date = Date()
@@ -99,68 +99,18 @@ public enum KeyExchange {
         ImMessage.request(
             type: .p2p, from: senderFid, to: fid,
             requestType: .symkey,
-            data: SymkeyShare.request(entityId: entityId, version: version),
+            data: SymkeyShare.request(entityId: entityId, versions: versions),
             now: now
-        ).named()
-    }
-
-    /// Ask someone for several versions of an entity's key at once —
-    /// FIMP4V3 §5.2, FIMP2V3 §5.3.
-    ///
-    /// **One question, not one per version.** A member recovering a
-    /// transcript that spans several rotations is missing a *run* of
-    /// versions, and asking with ``request(entityId:version:from:to:)``
-    /// once per version costs a message each, on the responder's DOCK,
-    /// paid for by us — and arrives as a burst the responder's cooldown
-    /// is entitled to throttle. The batch is one message, and the answer
-    /// is one `SYMKEY` per version the responder actually holds.
-    ///
-    /// Returns nil when `versions` names nothing worth asking for; the
-    /// caller wants the single-version form instead.
-    public static func historyRequest(
-        entityId: String,
-        versions: [Int64],
-        from senderFid: String,
-        to fid: String,
-        now: Date = Date()
-    ) -> ImMessage? {
-        guard let content = SymkeyShare.historyRequest(
-            entityId: entityId, versions: versions
-        ) else { return nil }
-        return ImMessage.request(
-            type: .p2p, from: senderFid, to: fid,
-            requestType: .symkeyHistory, data: content, now: now
-        ).named()
-    }
-
-    /// Ask several people for the same batch. Whoever answers first
-    /// wins; the rest are no-ops, as for a single version.
-    public static func historyRequests(
-        entityId: String,
-        versions: [Int64],
-        from senderFid: String,
-        to fids: [String],
-        now: Date = Date()
-    ) -> [ImMessage] {
-        var seen = Set<String>()
-        return fids.compactMap { fid in
-            guard !fid.isEmpty, seen.insert(fid).inserted else { return nil }
-            return historyRequest(
-                entityId: entityId, versions: versions,
-                from: senderFid, to: fid, now: now
-            )
-        }
+        ).namedAsking()
     }
 
     /// Ask someone for a room's details — its name, its membership and
     /// the key, in one answer.
     ///
-    /// Distinct from ``request(entityId:from:to:now:)`` because the two
-    /// answers are different sizes: a key share is a key, while a
-    /// `ROOM_INFO` is the whole record. Asking the **owner** is what
-    /// repairs a stale membership, since only their answer may rewrite
-    /// who is in the room; any member's answer still carries the key,
-    /// which is usually the part that was actually missing.
+    /// Asking the **owner** is what repairs a stale membership, since
+    /// only their answer may rewrite who is in the room; any member's
+    /// answer still carries the key, which is usually the part that was
+    /// actually missing.
     public static func roomInfoRequest(
         roomId: String,
         from senderFid: String,
@@ -170,33 +120,22 @@ public enum KeyExchange {
         ImMessage.request(
             type: .p2p, from: senderFid, to: fid,
             requestType: .roomInfo, data: roomId, now: now
-        ).named()
+        ).namedAsking()
     }
 
-    /// Ask several people at once. Whoever answers first wins, and the
-    /// rest are harmless: ``SymkeyStore`` refuses to overwrite a version
-    /// it already holds unless the sender owns the entity, so a second
-    /// answer is an ordinary no-op rather than a race.
+    /// Ask several people the same question, one request each.
     ///
-    /// **Our own FID is a legitimate target**, and used to be dropped
-    /// here. An identity is not a device: signing in on a second Mac
-    /// gives it the FID but none of the group keys, and the only holder
-    /// is the *first* device — which is reached by addressing a request
-    /// to the FID we share. It travels the ordinary P2P route (sealed
-    /// one-way to our own pubkey, put on our own DOCK, fetched by every
-    /// device polling that FID), and the responder side already answers
-    /// it: ``SignalRouter`` asks only whether both parties are members,
-    /// which a request from ourselves trivially is. Skipping it here was
-    /// the whole of the bug, and it is fatal precisely for the case that
-    /// has nobody else to ask — a re-installed **owner**, whose other
-    /// device is the only copy of the key in existence.
-    ///
-    /// Duplicates are still dropped: a list naming the same FID twice
-    /// would otherwise pay for the same question twice.
+    /// **Our own FID is a legitimate target.** An identity is not a
+    /// device: a second device signed in as this FID holds none of the
+    /// group keys, and the only holder may be the first — reached by
+    /// addressing a request to the FID we share. Skipping it is fatal
+    /// precisely for the case with nobody else to ask, a reinstalled
+    /// owner. Duplicates are dropped: the same FID twice would pay for
+    /// the same question twice.
     public static func requests(
         entityId: String,
         kind: RequestType,
-        version: Int64? = nil,
+        versions: [Int64] = [],
         from senderFid: String,
         to fids: [String],
         now: Date = Date()
@@ -206,7 +145,7 @@ public enum KeyExchange {
             guard !fid.isEmpty, seen.insert(fid).inserted else { return nil }
             switch kind {
             case .symkey:
-                return request(entityId: entityId, version: version, from: senderFid, to: fid, now: now)
+                return request(entityId: entityId, versions: versions, from: senderFid, to: fid, now: now)
             case .roomInfo:
                 return roomInfoRequest(roomId: entityId, from: senderFid, to: fid, now: now)
             default:

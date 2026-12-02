@@ -259,6 +259,7 @@ final class SignalRouterTests: XCTestCase {
     private func request(for entityId: String, from sender: String) -> ImMessage {
         var m = KeyExchange.request(entityId: entityId, from: sender, to: me, now: t0)
         m.id = ImMessage.hexId(fudpId: 9_100)
+        m.requestId = m.id  // as namedAsking() builds it
         return m
     }
 
@@ -337,9 +338,10 @@ final class SignalRouterTests: XCTestCase {
         for entityId: String, version: Int64?, from sender: String
     ) -> ImMessage {
         var m = KeyExchange.request(
-            entityId: entityId, version: version, from: sender, to: me, now: t0
+            entityId: entityId, versions: version.map { [$0] } ?? [], from: sender, to: me, now: t0
         )
         m.id = ImMessage.hexId(fudpId: 9_101)
+        m.requestId = m.id  // as namedAsking() builds it
         return m
     }
 
@@ -385,12 +387,15 @@ final class SignalRouterTests: XCTestCase {
 
     // MARK: - SYMKEY_HISTORY
 
+    /// The deprecated `SYMKEY_HISTORY` form, built by hand: we never send
+    /// it any more (§5.2), but must still answer it as an alias.
     private func historyRequest(
         for entityId: String, versions: [Int64], from sender: String
     ) throws -> ImMessage {
-        var m = try XCTUnwrap(KeyExchange.historyRequest(
-            entityId: entityId, versions: versions, from: sender, to: me, now: t0
-        ))
+        var m = ImMessage.request(
+            type: .p2p, from: sender, to: me, requestType: .symkeyHistory,
+            data: SymkeyShare.request(entityId: entityId, versions: versions), now: t0
+        )
         m.id = ImMessage.hexId(fudpId: 9_200)
         return m
     }
@@ -478,6 +483,88 @@ final class SignalRouterTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(outcome.outbound.first).requestId, ask.id)
     }
 
+    /// The request as Android sends it: a FUDP `id` assigned by the
+    /// transport, and the nonce it recorded its ask under in
+    /// `requestId`. The answer must carry the nonce — echoing the `id`
+    /// is what left a team key requested from Android unanswered, since
+    /// Android drops a non-owner's share that matches no nonce it holds.
+    func testAnAndroidRequestIsAnsweredWithItsNonce() throws {
+        try bobsRoom()  // Bob owns it, so our answer is a non-owner's.
+        _ = try session.symkeys.store(
+            Data(repeating: 0x5B, count: 32), for: roomId, version: 1_792_907_077
+        )
+        var ask = ImMessage.request(
+            type: .p2p, from: carol, to: me, requestType: .symkey,
+            data: "\(roomId):1792907077", now: t0
+        )
+        ask.id = "8795057db4d90022"
+        ask.requestId = "bf2a44808dfd438d"
+
+        let outcome = try router().route(ask, as: me, now: at(10))
+        let reply = try XCTUnwrap(outcome.outbound.first)
+        XCTAssertEqual(reply.symkeyVersion, 1_792_907_077)
+        XCTAssertEqual(reply.requestId, "bf2a44808dfd438d")
+    }
+
+    /// A request that carries no `requestId` — the spec's shape — is
+    /// still answered with its `id`.
+    func testARequestWithoutARequestIdIsAnsweredWithItsId() throws {
+        try bobsRoom()
+        _ = try session.symkeys.store(
+            Data(repeating: 0x5C, count: 32), for: roomId, version: 1
+        )
+        var ask = request(for: roomId, from: carol)
+        ask.requestId = nil
+        let outcome = try router().route(ask, as: me, now: at(10))
+        XCTAssertEqual(try XCTUnwrap(outcome.outbound.first).requestId, ask.id)
+    }
+
+    /// Our own requests carry their id in `requestId` as well, so a
+    /// responder that echoes either field answers with the id we record.
+    func testOurRequestsCarryTheirIdAsRequestId() throws {
+        let single = KeyExchange.request(entityId: roomId, versions: [3], from: me, to: bob, now: t0)
+        let batch = KeyExchange.request(entityId: roomId, versions: [1, 2], from: me, to: bob, now: t0)
+        XCTAssertEqual(batch.requestType, .symkey, "a list rides a plain SYMKEY; SYMKEY_HISTORY is never sent")
+        XCTAssertEqual(batch.content, "\(roomId):1,2")
+        let info = KeyExchange.roomInfoRequest(roomId: roomId, from: me, to: bob, now: t0)
+        for m in [single, batch, info] {
+            XCTAssertNotNil(m.id)
+            XCTAssertEqual(m.requestId, m.id)
+        }
+    }
+
+    /// FIMP4V3 §5.1: a plain `SYMKEY` request may name several versions,
+    /// and is answered per version — not read as "no version" and
+    /// answered with the current key.
+    func testASymkeyRequestNamingAListIsAnsweredPerVersion() throws {
+        try bobsRoom()
+        for version in Int64(1) ... 3 {
+            _ = try session.symkeys.store(
+                Data(repeating: UInt8(0x70 + version), count: 32), for: roomId, version: version
+            )
+        }
+        var ask = ImMessage.request(
+            type: .p2p, from: carol, to: me, requestType: .symkey,
+            data: "\(roomId):1,2", now: t0
+        )
+        ask.id = ImMessage.hexId(fudpId: 9_400)
+        ask.requestId = "0123456789abcdef"
+
+        let outcome = try router().route(ask, as: me, now: at(10))
+        XCTAssertEqual(outcome.outbound.compactMap(\.symkeyVersion).sorted(), [1, 2])
+        XCTAssertTrue(outcome.outbound.allSatisfy { $0.requestId == "0123456789abcdef" })
+    }
+
+    /// A non-owner's `ROOM_INFO` answer says which request it answers,
+    /// or Android refuses it as unsolicited.
+    func testARoomInfoAnswerCarriesTheRequestId() throws {
+        try bobsRoom()
+        var ask = roomInfoRequest(for: roomId, from: carol)
+        ask.requestId = "fedcba9876543210"
+        let outcome = try router().route(ask, as: me, now: at(10))
+        XCTAssertEqual(try XCTUnwrap(outcome.outbound.first).requestId, "fedcba9876543210")
+    }
+
     /// Asked for a version we do not hold, we say nothing — rather than
     /// substituting the one we do have.
     ///
@@ -504,6 +591,7 @@ final class SignalRouterTests: XCTestCase {
     private func roomInfoRequest(for roomId: String, from sender: String) -> ImMessage {
         var m = KeyExchange.roomInfoRequest(roomId: roomId, from: sender, to: me, now: t0)
         m.id = ImMessage.hexId(fudpId: 9_150)
+        m.requestId = m.id  // as namedAsking() builds it
         return m
     }
 
@@ -722,6 +810,73 @@ final class SignalRouterTests: XCTestCase {
         let row = try XCTUnwrap(try session.conversations.get(type: .room, targetId: roomId))
         XCTAssertEqual(row.memberNum, 4)
         XCTAssertEqual(row.displayName, "Bob's other place")
+    }
+
+    /// A `ROOM_INFO` carrying a key sealed to us, as `sender` builds it.
+    private func roomInfo(
+        from sender: String, claimingOwner owner: String, name: String,
+        key: Data, version: Int64, answering requestId: String? = nil
+    ) throws -> ImMessage {
+        var info = RoomInfo(name: name, owner: owner, members: [owner, me])
+        info.id = roomId
+        info.symkey = try AsyOneWayCipher.encrypt(plaintext: key, toPubkey: try pubkey(alicePriv))
+        info.symkeyVersion = version
+        var message = ImMessage.roomNotice(.roomInfo, from: sender, to: me, content: info.wireJson(), now: t0)
+        message.type = .p2p
+        message.id = ImMessage.hexId(fudpId: 9_260)
+        message.requestId = requestId
+        return message
+    }
+
+    /// FIMP2V3 §4.4 / §8.6: a member who was not asked cannot push a key
+    /// through `ROOM_INFO` either — and naming themselves `owner` inside
+    /// the message changes nothing, because the owner is the one on our
+    /// record.
+    func testAnUnaskedMembersRoomInfoIsDroppedWhoeverItClaimsOwnsTheRoom() throws {
+        try bobsRoom()
+        let outcome = try router().route(
+            try roomInfo(from: carol, claimingOwner: carol, name: "Carol's now",
+                         key: Data(repeating: 0x7A, count: 32), version: 9),
+            as: me, now: at(10)
+        )
+        XCTAssertNil(outcome.learnedKeyFor)
+        XCTAssertFalse(try session.symkeys.has(entityId: roomId, version: 9))
+        let room = try XCTUnwrap(try session.rooms.get(id: roomId))
+        XCTAssertEqual(room.owner, bob)
+        XCTAssertEqual(room.name, "Bob's place")
+        XCTAssertEqual(room.members, [bob, me, carol])
+    }
+
+    /// Asked, a member's `ROOM_INFO` gives us the key — and only the key:
+    /// name, `home`, owner and members are the owner's to change.
+    func testAnAskedMembersRoomInfoDeliversOnlyTheKey() throws {
+        try bobsRoom()
+        let asked = try session.keyAsks.ask(
+            entityId: roomId, kind: .roomInfo, of: [carol], from: me, now: t0
+        )
+        let requestId = try XCTUnwrap(asked.outbound.first?.id)
+
+        let outcome = try router().route(
+            try roomInfo(from: carol, claimingOwner: carol, name: "Carol's now",
+                         key: Data(repeating: 0x7B, count: 32), version: 9, answering: requestId),
+            as: me, now: at(10)
+        )
+        XCTAssertEqual(outcome.learnedKeyFor, roomId)
+        XCTAssertTrue(try session.symkeys.has(entityId: roomId, version: 9))
+        let room = try XCTUnwrap(try session.rooms.get(id: roomId))
+        XCTAssertEqual(room.owner, bob)
+        XCTAssertEqual(room.name, "Bob's place")
+        XCTAssertEqual(room.members, [bob, me, carol])
+    }
+
+    /// A room closed here answers nothing (FIMP2V3 §3.7, §5.1).
+    func testAClosedRoomAnswersNoRequest() throws {
+        try session.rooms.upsert(
+            Room(owner: bob, name: "Bob's place", members: [bob, me, carol], active: false, id: roomId)
+        )
+        _ = try session.symkeys.store(Data(repeating: 0x5D, count: 32), for: roomId, version: 1)
+        XCTAssertTrue(try router().route(request(for: roomId, from: carol), as: me, now: at(10)).outbound.isEmpty)
+        XCTAssertTrue(try router().route(roomInfoRequest(for: roomId, from: carol), as: me, now: at(10)).outbound.isEmpty)
     }
 
     /// Anything else is left alone rather than guessed at.

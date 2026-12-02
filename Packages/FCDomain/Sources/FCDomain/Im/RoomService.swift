@@ -666,16 +666,16 @@ public struct RoomService {
         }
         guard room.isMember(senderFid) else { return .ignored(reason: "sender is not a member") }
 
-        let fromOwner = room.isOwner(senderFid)
-        // Only the owner may rewrite who is in the room. A member's
-        // update can still carry name, description and the key.
-        var applied = info
-        if !fromOwner {
-            applied.members = nil
-            applied.owner = nil
+        // Only the owner may change the room — its membership, and also
+        // its name, description and `home`: a member rewriting `home`
+        // would redirect where everyone's copy of the room posts. A
+        // member's `ROOM_INFO` is an answer to our request (checked by
+        // ``SignalRouter`` before this), and what we asked for is the
+        // key, so the key is all that is taken from it.
+        if room.isOwner(senderFid) {
+            info.apply(to: &room, now: now)
+            try rooms.upsert(room)
         }
-        applied.apply(to: &room, now: now)
-        try rooms.upsert(room)
 
         if let symkey = info.symkey {
             let version = info.symkeyVersion ?? SymkeyStore.minimumVersion
@@ -689,7 +689,8 @@ public struct RoomService {
             _ = try? keyLedger?.record(
                 entityId: roomId, version: version, counterparty: senderFid,
                 direction: .received, outcome: stored ? .stored : .duplicate,
-                solicited: false, now: now
+                // A non-owner's details only get this far as an answer.
+                solicited: !room.isOwner(senderFid), now: now
             )
         }
         return .updated(room)

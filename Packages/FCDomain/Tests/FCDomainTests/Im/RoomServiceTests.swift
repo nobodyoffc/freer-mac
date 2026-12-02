@@ -569,9 +569,10 @@ final class RoomServiceTests: XCTestCase {
         XCTAssertEqual(try rooms.get(id: roomId)?.members, [alice, bob])
     }
 
-    /// A member may update the name; only the owner may rewrite who is
-    /// in the room.
-    func testOnlyTheOwnerMayRewriteTheMemberList() throws {
+    /// Only the owner may change the room (FIMP2V3 §1, §3.5, §8.6) — its
+    /// membership, and its name and `home` too: a member's `ROOM_INFO`
+    /// is an answer to a request, and what it may deliver is the key.
+    func testOnlyTheOwnerMayChangeTheRoom() throws {
         let roomId = try XCTUnwrap(try aliceRoom(with: [bob, carol]).id)
         var fromBob = RoomInfo.from(try XCTUnwrap(try rooms.get(id: roomId)))
         fromBob.name = "Bob's Rename"
@@ -582,7 +583,7 @@ final class RoomServiceTests: XCTestCase {
             infoMessage(fromBob, from: bob), as: carol, now: at(60)
         ) else { return XCTFail("expected updated") }
 
-        XCTAssertEqual(updated.name, "Bob's Rename", "a member may rename")
+        XCTAssertEqual(updated.name, "The Usual Place", "a member may not rename")
         XCTAssertEqual(updated.owner, alice, "but not take ownership")
         XCTAssertEqual(updated.members, [alice, bob, carol], "nor rewrite the membership")
     }

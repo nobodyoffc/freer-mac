@@ -147,15 +147,15 @@ public extension ActiveSession {
 
     /// Ask `fid`, who holds it, for a version of the entity's key this device lacks (§8).
     func requestMeetingSymkey(entityId: String, version: UInt64, from fid: String, now: Date = Date()) {
-        guard fid != liveFid, version >= UInt64(SymkeyStore.minimumVersion),
-              let allowed = try? keyAsks.askable([fid], entityId: entityId, version: Int64(version), now: now).allowed,
-              !allowed.isEmpty else { return }
-        let request = KeyExchange.request(entityId: entityId, version: Int64(version), from: liveFid, to: fid, now: now)
-        guard let requestId = request.id else { return }
+        guard fid != liveFid, version >= UInt64(SymkeyStore.minimumVersion) else { return }
         do {
-            try outbox.enqueue(request, in: Conversation.id(type: .p2p, targetId: fid), now: now)
-            try keyAsks.record(entityId: entityId, version: Int64(version), kind: .symkey,
-                               sent: [(fid: fid, requestId: requestId)], now: now)
+            let asked = try keyAsks.ask(
+                entityId: entityId, versions: [Int64(version)], of: [fid], from: liveFid, now: now
+            )
+            guard !asked.outbound.isEmpty else { return }
+            for request in asked.outbound {
+                try outbox.enqueue(request, in: Conversation.id(type: .p2p, targetId: fid), now: now)
+            }
             drainMeetingOutbox()
         } catch {
             SystemLog.shared.warning(SystemSource.messages, "Could not ask for a meeting key", detail: "\(error)")
