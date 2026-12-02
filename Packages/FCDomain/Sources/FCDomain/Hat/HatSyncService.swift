@@ -209,19 +209,76 @@ public struct HatSyncService {
     }
 
     /// Prepare a HAT for sharing over IM: the recipient gets the
-    /// plaintext key and the DISK locations of the cipher copies, so
+    /// plaintext key and the DISK locations of the cipher copy, so
     /// they can fetch and decrypt without any key of their own.
     ///
     /// The returned HAT is what belongs in the message body; it is not
     /// stored, because the local copy has no business carrying a
     /// plaintext key.
     public func shareableHat(from result: UploadResult) throws -> Hat {
-        var hat = result.rawHat
-        hat.key = result.symkey.map { String(format: "%02x", $0) }.joined()
-        for loca in result.cipherHat.locas ?? [] {
-            hat.addLoca(loca)
-        }
+        Self.wireHat(raw: result.rawHat, cipherHat: result.cipherHat, symkey: result.symkey)
+    }
+
+    /// What goes on the wire for `raw`, opened by `symkey` through `cipherHat`.
+    ///
+    /// It names **exactly one** cipher copy — the one `symkey` opens — with
+    /// that copy's locations. Listing every copy ever uploaded beside one key
+    /// would send recipients to copies the key cannot open. And no
+    /// `local://` locations: they are absolute paths on this Mac (the user's
+    /// name among them), useless to a recipient.
+    public static func wireHat(raw: Hat, cipherHat: Hat, symkey: Data) -> Hat {
+        var hat = raw
+        hat.key = symkey.map { String(format: "%02x", $0) }.joined()
+        hat.cipherIds = cipherHat.id.map { [$0] }
+        var locas = raw.remoteLocas
+        for loca in cipherHat.remoteLocas where !locas.contains(loca) { locas.append(loca) }
+        hat.locas = locas.isEmpty ? nil : locas
         return hat
+    }
+
+    // MARK: - reusing a copy already on DISK
+
+    /// How long a copy already on DISK must still have to live for a new
+    /// share to reuse it rather than upload again: the new recipients need
+    /// time to fetch it. Android's `REUSE_MIN_REMAINING_MS`.
+    public static let reuseMinRemainingMs: Int64 = 7 * 24 * 60 * 60 * 1000
+
+    /// An encrypted copy of a file already on DISK, and the key that opens it.
+    public struct ReusableCopy: Sendable {
+        public var rawHat: Hat
+        public var cipherHat: Hat
+        /// The file's symkey. A secret: hand it on only in a message the
+        /// owner meant to share.
+        public var symkey: Data
+    }
+
+    /// A copy of `hatId`'s file this identity uploaded before and the DISK
+    /// service still holds for at least ``reuseMinRemainingMs``, or nil when
+    /// there is none and the file has to be uploaded.
+    ///
+    /// Handing that copy's key to a new audience reveals nothing a fresh
+    /// upload would not: it opens only this file, which they are being given.
+    /// The key comes from the cipher HAT's `kCipher`, sealed to our own pubkey,
+    /// so it is never stored in the clear. Only copies on this service are
+    /// considered: it is the one this client can ask.
+    public func reusableCopy(hatId: String, privkey: Data, now: Date = Date()) async -> ReusableCopy? {
+        guard let rawHat = try? hats.hat(id: hatId) else { return nil }
+        let nowMs = Int64(now.timeIntervalSince1970 * 1000)
+        // Newest upload first: it is the likeliest to still be there.
+        for cipherId in (rawHat.cipherIds ?? []).reversed() {
+            guard let cipherHat = try? hats.hat(id: cipherId),
+                  cipherHat.rawDid == hatId,
+                  cipherHat.remoteLocas.contains(currentLocation),
+                  let kCipher = cipherHat.kCipher, !kCipher.isEmpty,
+                  let symkey = try? AsyOneWayCipher.decrypt(cipherString: kCipher, privkey: privkey),
+                  symkey.count == FileCipher.keyLength
+            else { continue }
+            guard let item = try? await disk.check(did: cipherId) else { continue }
+            // No expiry: carved, kept for good.
+            if let expire = item.expire, expire - nowMs < Self.reuseMinRemainingMs { continue }
+            return ReusableCopy(rawHat: rawHat, cipherHat: cipherHat, symkey: symkey)
+        }
+        return nil
     }
 
     // MARK: - download

@@ -39,6 +39,14 @@ struct TranscriptView: View {
     var onWithdraw: (ImMessage) -> Void = { _ in }
     /// Quote a message in the reply being written.
     var onReply: (ImMessage) -> Void = { _ in }
+    /// Forward these messages to other chats. The pane opens the sheet.
+    var onForward: ([ImMessage]) -> Void = { _ in }
+    /// Start picking messages to forward, with this one picked.
+    var onSelect: (ImMessage) -> Void = { _ in }
+    /// The ids picked to forward; non-nil while picking, when a click on a
+    /// row picks it instead of acting on what is in it.
+    var picked: Set<String>? = nil
+    var onTogglePick: (ImMessage) -> Void = { _ in }
     /// Write `@` and this FID's name into the draft. Nil in a P2P
     /// thread, where there is nobody else to point at.
     var onMention: ((String) -> Void)? = nil
@@ -91,10 +99,12 @@ struct TranscriptView: View {
                             .font(.caption)
                     }
                     ForEach(Array(page.messages.enumerated()), id: \.element.id) { index, message in
-                        if message.isWithdrawn {
-                            withdrawnRow(message)
-                        } else {
-                            bubble(message, after: index > 0 ? page.messages[index - 1] : nil)
+                        pickable(message) {
+                            if message.isWithdrawn {
+                                withdrawnRow(message)
+                            } else {
+                                bubble(message, after: index > 0 ? page.messages[index - 1] : nil)
+                            }
                         }
                     }
                     if page.messages.isEmpty {
@@ -342,7 +352,7 @@ struct TranscriptView: View {
                     if mine { statusLabel(message) }
                     // Visible, not only on right-click: a right-click on
                     // selectable text opens the text's own menu instead.
-                    if copyable(message) != nil || canReply(message)
+                    if copyable(message) != nil || canReply(message) || canForward(message)
                         || (mine && session.chat.canAmend(message, as: session.liveFid)) {
                         Menu { messageMenu(message, mine: mine) } label: {
                             Image(systemName: "ellipsis.circle")
@@ -391,6 +401,12 @@ struct TranscriptView: View {
                 NSPasteboard.general.setString(copy.text, forType: .string)
             }
         }
+        if canForward(message) {
+            Button { onForward([message]) } label: {
+                Label("Forward…", systemImage: "arrowshape.turn.up.right")
+            }
+            Button("Select…") { onSelect(message) }
+        }
         if mine, session.chat.canAmend(message, as: session.liveFid) {
             amendItems(message)
         }
@@ -410,6 +426,39 @@ struct TranscriptView: View {
             return fromNobody ? nil : (String(localized: "Copy HAT JSON"), content)
         default:
             return nil
+        }
+    }
+
+    /// Whether a message can be forwarded from here: ``MessageForward``'s rules,
+    /// and not a nobody's file or voice, which is never drawn as something to
+    /// act on.
+    func canForward(_ message: ImMessage) -> Bool {
+        guard let id = message.id, !id.isEmpty, MessageForward.isForwardable(message) else { return false }
+        let fromNobody = !message.isOutgoing(from: session.liveFid)
+            && senderFid(of: message).map(names.isNobody) == true
+        return !(fromNobody && message.contentType != .text)
+    }
+
+    /// A row as drawn while picking messages to forward: a tick in front, and
+    /// the whole row one click target, so a click picks it rather than opening
+    /// a file or a link inside it. Rows that cannot be forwarded are dimmed
+    /// and do nothing.
+    @ViewBuilder
+    private func pickable<Row: View>(_ message: ImMessage, @ViewBuilder _ row: () -> Row) -> some View {
+        if let picked {
+            let can = canForward(message)
+            let on = message.id.map(picked.contains) ?? false
+            HStack(alignment: .center, spacing: 8) {
+                Image(systemName: on ? "checkmark.circle.fill" : (can ? "circle" : "circle.slash"))
+                    .foregroundStyle(on ? AnyShapeStyle(style.tint) : AnyShapeStyle(.tertiary))
+                row().allowsHitTesting(false)
+            }
+            .opacity(can ? 1 : 0.45)
+            .background(RoundedRectangle(cornerRadius: 12).fill(on ? style.tint.opacity(0.08) : .clear))
+            .contentShape(Rectangle())
+            .onTapGesture { if can { onTogglePick(message) } }
+        } else {
+            row()
         }
     }
 

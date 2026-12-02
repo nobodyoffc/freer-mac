@@ -158,6 +158,33 @@ public struct ChatService {
         return stored
     }
 
+    /// Forward `sources` (oldest first) into `conversation`: each goes as a
+    /// new message of its own type from `liveFid` — see ``MessageForward`` —
+    /// then `comment`, when given, as a text after them. Each is sealed for
+    /// `conversation` the way any message to it is. Returns them as stored.
+    @discardableResult
+    public func forward(
+        _ sources: [ImMessage],
+        to conversation: Conversation,
+        as liveFid: String,
+        keys: Keys = .none,
+        comment: String? = nil,
+        now: Date = Date()
+    ) throws -> [ImMessage] {
+        let startMs = Self.millis(now)
+        var drafts = MessageForward.copies(
+            of: sources, type: conversation.type, from: liveFid, to: conversation.targetId,
+            nowMs: startMs
+        )
+        let note = (comment ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !note.isEmpty {
+            var text = ImMessage.text(type: conversation.type, from: liveFid, to: conversation.targetId, note)
+            text.timestamp = startMs + Int64(drafts.count)
+            drafts.append(text)
+        }
+        return try drafts.map { try send($0, in: conversation, as: liveFid, keys: keys, now: now) }
+    }
+
     /// **Writing to someone accepts them**, as it does on Android: their
     /// replies, and their calls, must not come back as a stranger's. An
     /// explicit block wins — messaging a blocked peer does not quietly

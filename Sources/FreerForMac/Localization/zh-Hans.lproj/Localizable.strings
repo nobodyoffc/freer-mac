@@ -3990,3 +3990,25 @@
 "Previous page" = "上一页";
 "Next page" = "下一页";
 "Go" = "前往";
+
+/* Forwarding messages */
+"Forward…" = "转发…";
+"Select…" = "多选…";
+"Forward to" = "转发到";
+"Squares are not encrypted, so files can't be forwarded to them." = "广场消息不加密，因此文件不能转发到广场。";
+"No chats to forward to" = "没有可转发的会话";
+"Add a message (optional)" = "附言（可选）";
+"Send (%lld)" = "发送 (%lld)";
+"Everyone in these chats will be able to open the forwarded files." = "这些会话中的所有人都将能打开转发的文件。";
+"Forwarding: %@" = "转发：%@";
+"Forwarding %lld messages" = "转发 %lld 条消息";
+"Forward to %lld chats?" = "转发到 %lld 个会话？";
+"[File]" = "[文件]";
+"[Voice]" = "[语音]";
+"[Stream]" = "[数据流]";
+"Stop selecting" = "退出多选";
+"Click messages to select them" = "点按消息以选择";
+"Tap messages to select them" = "点按消息以选择";
+"You can forward up to %lld messages at a time" = "一次最多转发 %lld 条消息";
+"Forward failed" = "转发失败";
+"Forwarded to %lld chats" = "已转发到 %lld 个会话";

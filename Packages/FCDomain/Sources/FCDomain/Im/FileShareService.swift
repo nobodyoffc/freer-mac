@@ -49,11 +49,18 @@ public struct FileShareService {
     /// and keeping the two apart means an upload that succeeded while
     /// the send failed leaves a file on DISK and a message in the
     /// outbox, rather than a half-done operation with no name.
+    ///
+    /// **A file we uploaded before is not uploaded again** while DISK still
+    /// holds that copy for long enough: given `privkey`, the copy's key is
+    /// recovered and handed on instead — see
+    /// ``HatSyncService/reusableCopy(hatId:privkey:now:)``. Without it,
+    /// every share uploads.
     public func share(
         fileAt url: URL,
         in conversation: Conversation,
         as liveFid: String,
         ownPubkey: Data,
+        privkey: Data? = nil,
         desc: String? = nil,
         permanent: Bool = false,
         onPrepared: (@Sendable (Hat) -> Void)? = nil,
@@ -69,6 +76,21 @@ public struct FileShareService {
         )
         guard let hatId = registered.id else { throw Failure.registrationFailed(name) }
         onPrepared?(registered)
+
+        if let privkey, let reuse = await sync.reusableCopy(hatId: hatId, privkey: privkey, now: now) {
+            let shareable = HatSyncService.wireHat(
+                raw: reuse.rawHat, cipherHat: reuse.cipherHat, symkey: reuse.symkey
+            )
+            let size = registered.size ?? 0
+            progress?(size, size)
+            return ImMessage.hat(
+                type: conversation.type,
+                from: liveFid,
+                to: conversation.targetId,
+                hatJson: shareable.wireJson(),
+                now: now
+            )
+        }
 
         let result = try await sync.upload(
             hatId: hatId,
@@ -101,10 +123,9 @@ public struct FileShareService {
     /// **The record is stored as it arrived, plaintext key included.**
     /// That key is not a secret being leaked: it is a capability the
     /// sender chose to hand us, and it is the only way to open the
-    /// bytes. What it must never do is travel further — nothing
-    /// re-shares a received HAT without going through
-    /// ``share(fileAt:in:as:ownPubkey:desc:permanent:onPrepared:progress:now:)``
-    /// again, which uploads a fresh copy under a fresh key.
+    /// bytes. It travels further only when the user forwards the message
+    /// (``MessageForward``), and then only inside a message sealed for the
+    /// new chat — never to a square, whose messages are not sealed.
     @discardableResult
     public func accept(_ message: ImMessage) throws -> Hat? {
         guard message.contentType == .hat,

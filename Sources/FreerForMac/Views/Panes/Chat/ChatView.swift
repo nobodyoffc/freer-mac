@@ -104,6 +104,10 @@ struct ChatView: View {
     /// Bumped to give the composer the keyboard back, as the mention list closes.
     @State private var composerFocus = 0
     @State private var confirmWithdraw: ImMessage?
+    /// Messages being picked to forward, in the order picked; see ``Picking``.
+    @State private var picking: Picking?
+    /// The messages the Forward sheet is open for.
+    @State private var forwarding: Forwarding?
     @State private var showNewChat = false
     @State private var showDetails = false
     @State private var showRequests = false
@@ -448,6 +452,18 @@ struct ChatView: View {
         .onChange(of: appState.meetingCenter.cardsRevision) { _, _ in
             reload()
             openSelected()
+        }
+        .sheet(item: $forwarding) { request in
+            ForwardSheet(
+                session: session,
+                names: names,
+                sources: request.sources,
+                onSend: { targets, comment in
+                    forwarding = nil
+                    forward(request.sources, to: targets, comment: comment)
+                },
+                onClose: { forwarding = nil }
+            )
         }
         .sheet(item: $mentionPicker, onDismiss: { composerFocus += 1 }) { pick in
             MentionPickerSheet(
@@ -1550,6 +1566,10 @@ struct ChatView: View {
                         onEdit: { beginEdit($0, in: conversation) },
                         onWithdraw: { confirmWithdraw = $0 },
                         onReply: { beginReply($0, in: conversation) },
+                        onForward: { openForward($0) },
+                        onSelect: { beginPicking($0, in: conversation) },
+                        picked: picking?.conversationId == conversation.id ? Set(picking?.ids ?? []) : nil,
+                        onTogglePick: { togglePick($0) },
                         onMention: conversation.type == .p2p ? nil : { fid in
                             drafts[conversation.id] = Mentions.complete(
                                 drafts[conversation.id] ?? "", with: Mentions.handle(for: fid, names: names)
@@ -1560,6 +1580,9 @@ struct ChatView: View {
                     )
                 }
 
+                if let picking, picking.conversationId == conversation.id {
+                    pickBar(picking)
+                } else {
                 if let editing, editing.conversationId == conversation.id {
                     editBanner(editing)
                 } else if let replying, replying.conversationId == conversation.id {
@@ -1592,6 +1615,7 @@ struct ChatView: View {
                           Mentions.pendingQuery(in: new) == ""
                     else { return }
                     mentionPicker = mentionPick(for: conversation)
+                }
                 }
             }
         } else {
@@ -2111,6 +2135,109 @@ struct ChatView: View {
         replying = nil
     }
 
+    // MARK: - forward
+
+    /// Messages being picked to forward, in one conversation. The composer
+    /// gives way to a bar while it lasts.
+    struct Picking: Equatable {
+        let conversationId: String
+        var ids: [String]
+    }
+
+    /// What the Forward sheet is open for.
+    struct Forwarding: Identifiable {
+        let id = UUID()
+        let sources: [ImMessage]
+    }
+
+    private func beginPicking(_ message: ImMessage, in conversation: Conversation) {
+        guard let id = message.id else { return }
+        if editing != nil { endEdit() }
+        replying = nil
+        picking = Picking(conversationId: conversation.id, ids: [id])
+    }
+
+    private func togglePick(_ message: ImMessage) {
+        guard let id = message.id, var current = picking else { return }
+        if let at = current.ids.firstIndex(of: id) {
+            current.ids.remove(at: at)
+        } else if current.ids.count < MessageForward.maxMessages {
+            current.ids.append(id)
+        } else {
+            sendError = String(localized: "You can forward up to \(MessageForward.maxMessages) messages at a time")
+            return
+        }
+        picking = current
+    }
+
+    private func pickBar(_ current: Picking) -> some View {
+        HStack(spacing: 10) {
+            Button { picking = nil } label: { Image(systemName: "xmark.circle.fill") }
+                .buttonStyle(.borderless)
+                .help("Stop selecting")
+                .keyboardShortcut(.cancelAction)
+            Text(current.ids.isEmpty
+                 ? String(localized: "Click messages to select them")
+                 : String(localized: "\(current.ids.count) selected"))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+            Spacer()
+            Button {
+                let sources = current.ids.compactMap {
+                    try? session.messages.get(messageId: $0, in: current.conversationId)
+                }
+                openForward(sources)
+            } label: {
+                Label("Forward…", systemImage: "arrowshape.turn.up.right")
+            }
+            .disabled(current.ids.isEmpty)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(RoundedRectangle(cornerRadius: 8).fill(style.tint.opacity(0.08)))
+    }
+
+    /// Open the Forward sheet for `messages`, oldest first.
+    private func openForward(_ messages: [ImMessage]) {
+        let sources = messages
+            .filter(MessageForward.isForwardable)
+            .sorted { ($0.timestamp ?? 0) < ($1.timestamp ?? 0) }
+        guard !sources.isEmpty else { return }
+        forwarding = Forwarding(sources: Array(sources.prefix(MessageForward.maxMessages)))
+    }
+
+    /// Send the copies to each chat, each sealed for it — a P2P copy with that
+    /// person's pubkey, which ``sendKeys(for:)`` fetches and caches.
+    private func forward(_ sources: [ImMessage], to targets: [Conversation], comment: String) {
+        sendError = nil
+        Task {
+            var failed: [String] = []
+            var reached = 0
+            for target in targets {
+                do {
+                    let keys = try await sendKeys(for: target)
+                    let sent = try session.chat.forward(
+                        sources, to: target, as: session.liveFid, keys: keys, comment: comment
+                    )
+                    if !sent.isEmpty { reached += 1 }
+                } catch {
+                    failed.append("\(ChatFormat.title(of: target)): \(error)")
+                }
+            }
+            _ = try? await session.courier.drainOutbox(as: session.liveFid)
+            await MainActor.run {
+                picking = nil
+                if !failed.isEmpty {
+                    sendError = String(localized: "Forward failed") + " — " + failed.joined(separator: "; ")
+                } else if reached > 0 {
+                    syncSummary = String(localized: "Forwarded to \(reached) chats")
+                }
+                reload()
+                openSelected()
+            }
+        }
+    }
+
     // MARK: - reply and mention
 
     /// A message the next send quotes.
@@ -2336,12 +2463,14 @@ struct ChatView: View {
                         sampleRate: recording.sampleRate
                     )
                 } else {
-                    let pubkey = try Secp256k1.publicKey(fromPrivateKey: try session.livePrikey())
+                    let privkey = try session.livePrikey()
+                    let pubkey = try Secp256k1.publicKey(fromPrivateKey: privkey)
                     message = try await session.fileShare.share(
                         fileAt: recording.url,
                         in: conversation,
                         as: session.liveFid,
                         ownPubkey: pubkey,
+                        privkey: privkey,
                         desc: "Voice note, \(VoiceNote.formatDuration(recording.durationMs))",
                         progress: { sent, total in
                             Task { @MainActor in attachProgress = (sent, total) }
@@ -2399,12 +2528,14 @@ struct ChatView: View {
         sendError = nil
         Task {
             do {
-                let pubkey = try Secp256k1.publicKey(fromPrivateKey: try session.livePrikey())
+                let privkey = try session.livePrikey()
+                let pubkey = try Secp256k1.publicKey(fromPrivateKey: privkey)
                 let message = try await session.fileShare.share(
                     fileAt: url,
                     in: conversation,
                     as: session.liveFid,
                     ownPubkey: pubkey,
+                    privkey: privkey,
                     progress: { sent, total in
                         Task { @MainActor in attachProgress = (sent, total) }
                     }

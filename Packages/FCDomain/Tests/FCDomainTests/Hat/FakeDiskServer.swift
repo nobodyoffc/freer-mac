@@ -27,6 +27,9 @@ final class FakeDiskServer: FapiCalling, @unchecked Sendable {
     var failGet = false
     /// Fail every store with a server error.
     var failStore = false
+    /// The expiry `disk.check` reports for every item (epoch ms); nil is
+    /// "carved, kept for good".
+    var expireOnCheck: Int64?
 
     private(set) var putCount = 0
     private(set) var carveCount = 0
@@ -53,6 +56,11 @@ final class FakeDiskServer: FapiCalling, @unchecked Sendable {
         return did
     }
 
+    /// Forget a blob, as a server does once its time is up.
+    func drop(did: String) {
+        lock.lock(); blobs[did] = nil; lock.unlock()
+    }
+
     static func did(of data: Data) -> String {
         Hash.doubleSha256(data).map { String(format: "%02x", $0) }.joined()
     }
@@ -77,7 +85,7 @@ final class FakeDiskServer: FapiCalling, @unchecked Sendable {
             checkBatches.append(ids)
             let found = ids.compactMap { id -> (String, DiskItem)? in
                 guard let blob = blobs[id] else { return nil }
-                return (id, DiskItem(id: id, since: 1, expire: nil, size: Int64(blob.count)))
+                return (id, DiskItem(id: id, since: 1, expire: expireOnCheck, size: Int64(blob.count)))
             }
             lock.unlock()
             let map = Dictionary(uniqueKeysWithValues: found)
