@@ -3965,3 +3965,28 @@
 "texts" = "文本";
 "Ask the chain what the contacts you follow have published since the last check" = "向链上查询你关注的联系人自上次检查以来发布的内容";
 "Ask the chain what the contacts you follow have stated since the last check" = "向链上查询你关注的联系人自上次检查以来发表的声明";
+
+/* Mnemonic import (AddMainView → Mnemonic) */
+"Mnemonic" = "助记词";
+"Bitcoin" = "比特币";
+"Bitcoin SegWit 3…" = "比特币隔离见证 3…";
+"Bitcoin SegWit bc1…" = "比特币隔离见证 bc1…";
+"Bitcoin Cash" = "比特币现金";
+"Ethereum" = "以太坊";
+"Dogecoin" = "狗狗币";
+"Litecoin" = "莱特币";
+"TRON" = "波场";
+"Custom path" = "自定义路径";
+"Not a BIP39 word: %@" = "不是 BIP39 单词：%@";
+"%lld words; a phrase has 12, 15, 18, 21 or 24" = "%lld 个单词；助记词应为 12、15、18、21 或 24 个";
+"Checksum fails: a word is wrong or out of order" = "校验失败：有单词错误或顺序不对";
+"Mnemonic phrase of 12–24 words" = "12–24 个单词的助记词";
+"BIP39 passphrase (optional)" = "BIP39 密码（可选）";
+"Derivation path" = "派生路径";
+"Path; i is the address index, e.g. m/44'/60'/i'/0/0" = "路径，i 为地址序号，如 m/44'/60'/i'/0/0";
+"Show as" = "显示为";
+"Freer saves only the private keys of the addresses you tick, not the phrase. Keep your phrase as the backup. Tap an address to copy it." = "Freer 只保存所勾选地址的私钥，不保存助记词。请自行保管助记词作为备份。点击地址可复制。";
+"Valid %lld-word phrase. Tick the addresses to import." = "有效的 %lld 词助记词。请勾选要导入的地址。";
+"Previous page" = "上一页";
+"Next page" = "下一页";
+"Go" = "前往";
