@@ -24,8 +24,21 @@ enum WalletPane: String, Hashable, CaseIterable, Identifiable {
     case cash
     case transactions
 
+    // Chat. One entry per flavour rather than one pane with four tabs:
+    // the four are four security models — a square is public, a room is
+    // sealed to a membership only its owner knows, a team to one the
+    // chain publishes, a talk to one person — and the defence against
+    // posting a private message into a public square is that the two are
+    // never one tab-click apart. Android keeps them as four activities
+    // for the same reason. All four render the same ``ChatView``, kept
+    // alive across them so drafts and queued sends survive the switch;
+    // see ``HomeView``'s detail column.
+    case talk
+    case square
+    case room
+    case team
+
     // Society
-    case chat
     case contacts
     case mail
     case news
@@ -91,6 +104,9 @@ enum WalletPane: String, Hashable, CaseIterable, Identifiable {
     enum Group: String, CaseIterable, Identifiable {
         /// Your own money: what you hold, what you move, what moved.
         case wallet = "Wallet"
+        /// Talk, Square, Room and Team — the four kinds of conversation,
+        /// each over a DOCK.
+        case chat = "Chat"
         /// Everything addressed to or from other people.
         case society = "Society"
         /// Yours alone: nothing here is sent anywhere by opening it.
@@ -117,13 +133,31 @@ enum WalletPane: String, Hashable, CaseIterable, Identifiable {
         case system = "System"
 
         var id: String { rawValue }
+
+        /// The heading as shown. The raw value is the identity and stays
+        /// English; this is what the sidebar draws.
+        var title: String {
+            switch self {
+            case .wallet:    return String(localized: "Wallet")
+            case .chat:      return String(localized: "Chat")
+            case .society:   return String(localized: "Society")
+            case .personal:  return String(localized: "Personal")
+            case .finance:   return String(localized: "Finance")
+            case .publish:   return String(localized: "Publish")
+            case .construct: return String(localized: "Construct")
+            case .tools:     return String(localized: "Tools")
+            case .system:    return String(localized: "System")
+            }
+        }
     }
 
     var group: Group {
         switch self {
         case .overview, .send, .cash, .transactions:
             return .wallet
-        case .contacts, .chat, .mail, .news, .helpBeginners:
+        case .talk, .square, .room, .team:
+            return .chat
+        case .contacts, .mail, .news, .helpBeginners:
             return .society
         case .todo, .files, .secrets:
             return .personal
@@ -153,7 +187,10 @@ enum WalletPane: String, Hashable, CaseIterable, Identifiable {
         case .transactions: return String(localized: "Transactions")
         case .todo:         return String(localized: "Todo")
         case .contacts:     return String(localized: "Contacts")
-        case .chat:         return String(localized: "Chat")
+        case .talk:         return String(localized: "Talk")
+        case .square:       return String(localized: "Square")
+        case .room:         return String(localized: "Room")
+        case .team:         return String(localized: "Team")
         case .mail:         return String(localized: "Cmail")
         case .news:         return String(localized: "News")
         case .helpBeginners: return String(localized: "Help beginners")
@@ -231,7 +268,7 @@ enum WalletPane: String, Hashable, CaseIterable, Identifiable {
     /// really does close it: a main FID with no privkey.
     var needsKey: Bool {
         switch self {
-        case .todo, .chat, .mail, .secrets:
+        case .todo, .talk, .square, .room, .team, .mail, .secrets:
             return true
         case .overview, .send, .cash, .transactions,
              .contacts, .news, .helpBeginners, .proofs, .tokens, .files,
@@ -246,7 +283,7 @@ enum WalletPane: String, Hashable, CaseIterable, Identifiable {
     /// open.
     var closedReason: String? {
         switch self {
-        case .todo, .chat, .mail:
+        case .todo, .talk, .square, .room, .team, .mail:
             return String(localized: "Watch-only identity — no key to open a DOCK with, or to decrypt what it holds. Switch to your main FID.")
         case .secrets:
             return String(localized: "Watch-only identity — no key to decrypt these with. Switch to your main FID.")
@@ -263,7 +300,8 @@ enum WalletPane: String, Hashable, CaseIterable, Identifiable {
         case .transactions: return "list.bullet"
         case .todo:         return "checklist"
         case .contacts:     return "person.2"
-        case .chat:         return "bubble.left.and.bubble.right"
+        case .talk, .square, .room, .team:
+            return ChatModeStyle.of(chatMode ?? .p2p).systemImage
         case .mail:         return "envelope"
         case .news:         return "newspaper"
         case .helpBeginners: return "hand.raised"
@@ -291,6 +329,27 @@ enum WalletPane: String, Hashable, CaseIterable, Identifiable {
 }
 
 extension WalletPane {
+    /// The chat flavour this pane shows, or nil for every non-chat pane.
+    var chatMode: ImType? {
+        switch self {
+        case .talk: return .p2p
+        case .square: return .square
+        case .room: return .room
+        case .team: return .team
+        default: return nil
+        }
+    }
+
+    /// The pane that shows `mode`.
+    init(chatMode mode: ImType) {
+        switch mode {
+        case .p2p: self = .talk
+        case .square: self = .square
+        case .room: self = .room
+        case .team: self = .team
+        }
+    }
+
     /// The Publish kind whose followed records this pane's Following
     /// tab shows, for its sidebar badge.
     var followedKind: FollowedKind? {

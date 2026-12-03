@@ -19,9 +19,14 @@ import FCUI
 /// a private message into a public square is that the two never look
 /// alike and are never one mis-click apart.
 ///
-/// So: a tab per flavour, each with its own list, its own selection, its
-/// own draft and its own colour; ``ChatModeStyle`` is the single place
-/// that colour and wording are decided.
+/// So: a sidebar entry per flavour — Talk, Square, Room, Team — each
+/// with its own list, its own selection, its own draft and its own
+/// colour; ``ChatModeStyle`` is the single place that colour and wording
+/// are decided. They began as four tabs inside one Chat pane, and moved
+/// to the sidebar so that each has an unread badge you can see from
+/// anywhere. ``HomeView`` keeps this one view alive across the four and
+/// changes only ``mode``, so per-flavour selections, drafts and queued
+/// sends survive the switch as they did between tabs.
 ///
 /// **What you may send is a decision, not a view condition.** The pane
 /// used to check whether we had left the group and let everything else
@@ -41,8 +46,9 @@ struct ChatView: View {
     /// the open conversation lives on (so that one is polled fastest).
     @Environment(AppState.self) private var appState
 
-    /// Which flavour's tab is showing. Everything below is scoped to it.
-    @State private var mode: ImType = .p2p
+    /// Which flavour is showing — chosen in the sidebar. Everything
+    /// below is scoped to it.
+    let mode: ImType
 
     /// Threads per flavour. Kept apart rather than filtered out of one
     /// array so that nothing — a stale index, a sort, a search — can put
@@ -154,9 +160,6 @@ struct ChatView: View {
     /// Teams and squares carved for and not yet shown by the chain, per
     /// flavour — Android's pending rows.
     @State private var pending: [ImType: [PendingGroup]] = [:]
-    /// Invitations and agreements waiting on an answer, per flavour, for
-    /// the tab badges.
-    @State private var awaiting: [ImType: Int] = [:]
     /// Groups whose DOCK refused the last connection, per flavour.
     @State private var unreachable: [ImType: Set<String>] = [:]
     /// Choosing several threads to leave, close or disband together.
@@ -308,15 +311,10 @@ struct ChatView: View {
         }
     }
 
-    private func unread(_ type: ImType) -> Int {
-        (threads[type] ?? []).reduce(0) { $0 + ($1.unreadCount ?? 0) }
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             PaneHeader(session: session)
             Divider()
-            modeTabs
             toolbar
 
             if mode == .p2p, !requests.isEmpty {
@@ -390,12 +388,7 @@ struct ChatView: View {
         .padding()
         .frame(minWidth: 720)
         .onAppear {
-            // An Overview tile can ask for a specific flavour. Consume it
-            // before the first reload so the pane never paints the wrong
-            // tab first.
-            if let requested = appState.consumePendingChatMode() { mode = requested }
-            if appState.consumePendingNewChat() { showNewChat = true }
-            if appState.consumePendingTeamOffers() { showTeamOffers = true }
+            consumeDeepLink()
             reload()
             if let id = appState.consumePendingConversationId() {
                 selection[mode] = id
@@ -421,6 +414,13 @@ struct ChatView: View {
         // into a square, and the search box belongs to the list that was
         // being searched.
         .onChange(of: mode) { _, _ in
+            // A deep link can land on a flavour while this view is
+            // already up (the four panes share it), so onAppear is not
+            // the only place one arrives.
+            consumeDeepLink()
+            if let id = appState.consumePendingConversationId() {
+                selection[mode] = id
+            }
             recorder.cancel()
             player.stop()
             search = ""
@@ -752,11 +752,10 @@ struct ChatView: View {
                 onOpened: { id, note in
                     showNewChat = false
                     reload()
-                    if let opened = try? session.conversations.get(id: id) {
-                        mode = opened.type
-                    }
-                    selection[mode] = id
+                    let type = (try? session.conversations.get(id: id))?.type ?? mode
+                    selection[type] = id
                     syncSummary = note
+                    if type != mode { appState.openChat(mode: type) }
                 },
                 onBroadcast: { note in
                     showNewChat = false
@@ -789,65 +788,18 @@ struct ChatView: View {
         }
     }
 
-    /// The four flavours, as tabs rather than as rows in one list.
-    private var modeTabs: some View {
-        HStack(spacing: 6) {
-            ForEach(ChatModeStyle.all) { candidate in
-                let count = unread(candidate.mode)
-                Button {
-                    mode = candidate.mode
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: candidate.systemImage)
-                        Text(candidate.title)
-                        if count > 0 {
-                            Text("\(count)")
-                                .font(.caption2.bold())
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 1)
-                                .background(Capsule().fill(candidate.tint))
-                                .foregroundStyle(.white)
-                        }
-                        // Not unread messages: invitations and agreements
-                        // waiting on an answer, which otherwise show only
-                        // inside the tab they belong to.
-                        if let asks = awaiting[candidate.mode], asks > 0 {
-                            HStack(spacing: 2) {
-                                Image(systemName: "envelope.badge")
-                                Text("\(asks)")
-                            }
-                            .font(.caption2.bold())
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 1)
-                            .background(Capsule().fill(Color.orange))
-                            .foregroundStyle(.white)
-                            .help("\(asks) invitation\(asks == 1 ? "" : "s") or request\(asks == 1 ? "" : "s") waiting for your answer")
-                        }
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(
-                        RoundedRectangle(cornerRadius: 7)
-                            .fill(candidate.mode == mode
-                                  ? candidate.tint.opacity(0.18)
-                                  : Color(NSColor.controlBackgroundColor))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 7)
-                            .stroke(candidate.mode == mode ? candidate.tint : .clear, lineWidth: 1)
-                    )
-                    .foregroundStyle(candidate.mode == mode ? AnyShapeStyle(candidate.tint) : AnyShapeStyle(.primary))
-                }
-                .buttonStyle(.plain)
-                .help(candidate.summary)
-            }
-            Spacer(minLength: 0)
-        }
+    /// The one-shot sheets a deep link can ask for alongside its flavour.
+    private func consumeDeepLink() {
+        if appState.consumePendingNewChat() { showNewChat = true }
+        if appState.consumePendingTeamOffers() { showTeamOffers = true }
     }
 
     private var toolbar: some View {
         HStack(spacing: 12) {
-            Text(style.title)
+            // The sidebar entry's name, so the pane is headed with the
+            // word that was clicked. `style.title` stays the plural noun
+            // the sentences below are built from.
+            Text(WalletPane(chatMode: mode).title)
                 .font(.headline)
                 .foregroundStyle(style.isPublic ? AnyShapeStyle(style.tint) : AnyShapeStyle(.primary))
 
@@ -1483,7 +1435,7 @@ struct ChatView: View {
     @ViewBuilder
     private var emptyCard: some View {
         card {
-            Label(style.emptyTitle, systemImage: style.systemImage)
+            Label { Text(style.emptyTitle) } icon: { ChatModeIcon(mode: mode) }
                 .foregroundStyle(style.isPublic ? AnyShapeStyle(style.tint) : AnyShapeStyle(.secondary))
             Text(style.summary)
                 .font(.caption)
@@ -1931,15 +1883,15 @@ struct ChatView: View {
                 squares: session.squares, conversations: session.conversations
             )
             var waitingOnChain: [ImType: [PendingGroup]] = [:]
-            var asks: [ImType: Int] = [:]
             for style in ChatModeStyle.all {
                 waitingOnChain[style.mode] = (try? session.pendingGroups.all(
                     fid: session.liveFid, type: style.mode
                 )) ?? []
-                asks[style.mode] = session.awaitingAnswer(type: style.mode)
             }
             pending = waitingOnChain
-            awaiting = asks
+            // The sidebar's per-flavour badges; reading a thread is
+            // what lowers them, and every read ends in this reload.
+            appState.reloadChatUnread()
             refreshUnreachable()
             historyRequests = try session.historyShares.incoming()
             historyFailures = try session.historyShares.received().filter(\.waitsForRetry)

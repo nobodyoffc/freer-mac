@@ -127,7 +127,7 @@ struct GroupSettingsSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                Image(systemName: style.systemImage).foregroundStyle(style.tint)
+                ChatModeIcon(mode: style.mode).foregroundStyle(style.tint)
                 Text(mode == .team ? "Team settings" : "Square settings").font(.title3.bold())
                 Spacer()
             }

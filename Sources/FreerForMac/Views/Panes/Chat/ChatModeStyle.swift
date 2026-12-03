@@ -24,7 +24,9 @@ struct ChatModeStyle: Identifiable {
 
     var id: String { mode.rawValue }
 
-    /// The tab label, and the pane heading.
+    /// The plural noun, for sentences ("Search freers…"). The pane
+    /// heading and the Overview tile use the sidebar name instead —
+    /// ``WalletPane/title``.
     var title: String {
         switch mode {
         case .p2p:    return String(localized: "Freers")
@@ -44,6 +46,8 @@ struct ChatModeStyle: Identifiable {
         }
     }
 
+    /// The SF Symbol fallback. Draw a flavour with ``ChatModeIcon``,
+    /// which uses the iOS app's icons for Room, Team and Square.
     var systemImage: String {
         switch mode {
         case .p2p:    return "bubble.left.and.bubble.right"

@@ -170,7 +170,7 @@ struct ForwardSheet: View {
             }
             Spacer()
             // The list mixes every kind of chat, so each row says which.
-            Image(systemName: style.systemImage)
+            ChatModeIcon(mode: style.mode)
                 .font(.caption)
                 .foregroundStyle(style.tint)
                 .help(style.noun)

@@ -171,22 +171,14 @@ final class AppState {
         selectedPane = .helpBeginners
     }
 
-    /// A chat flavour the Chat pane should open on, set by whoever
-    /// navigated there. One-shot: the pane reads it and clears it, so
-    /// coming back to Chat later lands on whatever tab the user last
-    /// used rather than re-running an old deep link.
-    private(set) var pendingChatMode: ImType?
-
-    /// Open the Chat pane on `mode`. The two writes belong together —
-    /// setting the tab without switching panes does nothing visible.
+    /// Open the pane for one chat flavour — Talk, Square, Room or Team.
     func openChat(mode: ImType) {
-        pendingChatMode = mode
-        selectedPane = .chat
+        selectedPane = WalletPane(chatMode: mode)
     }
 
-    /// Set with ``pendingChatMode`` when the Chat pane should also open its
-    /// new-chat sheet — the checklist's "Join a square", which is otherwise
-    /// a tab with a button on it to find.
+    /// Set with ``openChat(mode:)`` when the chat pane should also open
+    /// its new-chat sheet — the checklist's "Join a square", which is
+    /// otherwise a pane with a button on it to find.
     private(set) var pendingNewChat = false
 
     func openJoinSquare() {
@@ -199,7 +191,7 @@ final class AppState {
         return pendingNewChat
     }
 
-    /// Set with ``pendingChatMode`` when the Chat pane should also open
+    /// Set with ``openChat(mode:)`` when the Team pane should also open
     /// the team offers sheet.
     ///
     /// The Overview tile counts invitations and hand-overs that are
@@ -219,7 +211,7 @@ final class AppState {
         return pendingTeamOffers
     }
 
-    /// Set with ``pendingChatMode`` when the Chat pane should open on one
+    /// Set with ``openChat(mode:)`` when the chat pane should open on one
     /// thread — the Overview's "mentioned you", which is answered by
     /// reading it.
     private(set) var pendingConversationId: String?
@@ -234,10 +226,6 @@ final class AppState {
         return pendingConversationId
     }
 
-    func consumePendingChatMode() -> ImType? {
-        defer { pendingChatMode = nil }
-        return pendingChatMode
-    }
 
     var route: AppRoute
     var lastError: String?
@@ -355,6 +343,26 @@ final class AppState {
     /// Unread records by followed contacts, per Publish kind — the
     /// sidebar badges. See ``FollowingSync``.
     private(set) var followingUnread: [FollowedKind: Int] = [:]
+
+    /// Unread messages per chat flavour — the Talk, Square, Room and
+    /// Team sidebar badges.
+    private(set) var chatUnread: [ImType: Int] = [:]
+
+    /// Re-count the chat badges: on arrival, after a collect files
+    /// something, and whenever the chat pane reloads (opening a thread
+    /// is what reads it).
+    func reloadChatUnread() {
+        guard let session = activeSession else {
+            if !chatUnread.isEmpty { chatUnread = [:] }
+            return
+        }
+        var counts: [ImType: Int] = [:]
+        for style in ChatModeStyle.all {
+            let n = (try? session.conversations.unread(type: style.mode)) ?? 0
+            if n > 0 { counts[style.mode] = n }
+        }
+        if counts != chatUnread { chatUnread = counts }
+    }
     /// Bumped when a sync stored something, so an open Publish pane
     /// reloads its Following tab.
     private(set) var followingRevision = 0
@@ -1872,7 +1880,7 @@ final class AppState {
     /// Set when a pane asks for the private-key backup sheet. ``HomeView`` owns
     /// the sheet — one presented from inside a pane or a popover dies with it —
     /// so it watches this and clears it, the same one-shot shape as
-    /// ``pendingChatMode``.
+    /// ``pendingNewChat``.
     private(set) var backupPrikeyRequested = false
 
     func openBackupPrikey() { backupPrikeyRequested = true }

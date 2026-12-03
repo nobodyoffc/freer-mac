@@ -3701,6 +3701,14 @@
 "Overview" = "概览";
 "Transactions" = "交易";
 "Chat" = "聊天";
+"Talk" = "对话";
+"Wallet" = "钱包";
+"Society" = "社交";
+"Personal" = "个人";
+"Finance" = "金融";
+"Construct" = "构建";
+"Tools" = "工具";
+"System" = "系统";
 "Proofs" = "凭据";
 "Tokens" = "通证";
 "Files" = "文件";

@@ -228,6 +228,9 @@ struct OverviewView: View {
         let count: Int
         let systemImage: String
         let tint: Color
+        /// Set for a chat flavour's tile: draws that flavour's own icon
+        /// (``ChatModeIcon``) in place of `systemImage`.
+        var chatMode: ImType? = nil
         let open: () -> Void
         /// Whether this counts things waiting on an answer rather than
         /// things unread. The two clear differently, and saying "unread"
@@ -336,8 +339,9 @@ struct OverviewView: View {
             let count = unreadChat[style.mode] ?? 0
             guard count > 0 else { continue }
             tiles.append(AttentionTile(
-                id: style.id, title: style.title, count: count,
+                id: style.id, title: WalletPane(chatMode: style.mode).title, count: count,
                 systemImage: style.systemImage, tint: style.tint,
+                chatMode: style.mode,
                 open: { appState.openChat(mode: style.mode) }
             ))
         }
@@ -370,7 +374,13 @@ struct OverviewView: View {
     private func attentionTile(_ tile: AttentionTile) -> some View {
         Button(action: tile.open) {
             HStack(spacing: 10) {
-                Image(systemName: tile.systemImage)
+                Group {
+                    if let mode = tile.chatMode {
+                        ChatModeIcon(mode: mode)
+                    } else {
+                        Image(systemName: tile.systemImage)
+                    }
+                }
                     .font(.title3)
                     .foregroundStyle(tile.tint)
                     .frame(width: 24)

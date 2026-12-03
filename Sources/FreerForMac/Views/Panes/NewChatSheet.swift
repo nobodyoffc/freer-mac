@@ -130,7 +130,7 @@ struct NewChatSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 8) {
-                Image(systemName: style.systemImage).foregroundStyle(style.tint)
+                ChatModeIcon(mode: style.mode).foregroundStyle(style.tint)
                 Text(title).font(.title3.bold())
             }
 

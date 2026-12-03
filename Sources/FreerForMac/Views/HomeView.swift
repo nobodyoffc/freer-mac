@@ -87,8 +87,12 @@ struct HomeView: View {
         .task(id: appState.liveFid) {
             reloadTodoCount(session)
             appState.reloadFollowingUnread()
+            appState.reloadChatUnread()
         }
-        .onChange(of: appState.inboxRevision) { _, _ in reloadTodoCount(session) }
+        .onChange(of: appState.inboxRevision) { _, _ in
+            reloadTodoCount(session)
+            appState.reloadChatUnread()
+        }
         .onChange(of: appState.selectedPane) { _, _ in reloadTodoCount(session) }
         .sheet(isPresented: $showQrTool) {
             QrToolSheet { showQrTool = false }
@@ -234,7 +238,7 @@ struct HomeView: View {
         let canSign = session.canSign
         return List(selection: $state.selectedPane) {
             ForEach(WalletPane.Group.allCases) { group in
-                Section(group.rawValue) {
+                Section(group.title) {
                     ForEach(WalletPane.panes(in: group)) { pane in
                         let closed = pane.needsKey && !canSign
                         Label {
@@ -245,11 +249,18 @@ struct HomeView: View {
                             // size two icons in a row is mush, and the
                             // one fact worth reading here is that the
                             // pane is shut.
-                            Image(systemName: closed ? "lock" : pane.systemImage)
+                            if closed {
+                                Image(systemName: "lock")
+                            } else if let mode = pane.chatMode {
+                                ChatModeIcon(mode: mode)
+                            } else {
+                                Image(systemName: pane.systemImage)
+                            }
                         }
                         // Todo carries a count because its whole content
-                        // is "this many want you"; the Publish five carry
-                        // their Following tab's unread records.
+                        // is "this many want you"; the four chat panes
+                        // carry their unread messages, and the Publish
+                        // five their Following tab's unread records.
                         .badge(closed ? 0 : badgeCount(for: pane))
                         .tag(pane)
                         .disabled(closed)
@@ -264,12 +275,28 @@ struct HomeView: View {
 
     private func badgeCount(for pane: WalletPane) -> Int {
         if pane == .todo { return todoCount }
+        if let mode = pane.chatMode { return appState.chatUnread[mode] ?? 0 }
         guard let kind = pane.followedKind else { return 0 }
         return appState.followingUnread[kind] ?? 0
     }
 
+    /// The four chat panes share **one** ``ChatView``, outside the
+    /// switch: a `switch` arm is a view identity of its own, so four arms
+    /// would tear the view down on every Talk → Room click and take the
+    /// unsent drafts and the still-queued bubbles with it. Here the view
+    /// survives and only its `mode` changes — what the tab row it
+    /// replaces used to do.
     @ViewBuilder
     private func detail(for session: ActiveSession) -> some View {
+        if let mode = appState.selectedPane.chatMode {
+            ChatView(session: session, mode: mode)
+        } else {
+            nonChatDetail(for: session)
+        }
+    }
+
+    @ViewBuilder
+    private func nonChatDetail(for session: ActiveSession) -> some View {
         switch appState.selectedPane {
         case .overview:
             OverviewView(session: session)
@@ -289,8 +316,9 @@ struct HomeView: View {
             TodoView(session: session) { count in
                 if count != todoCount { todoCount = count }
             }
-        case .chat:
-            ChatView(session: session)
+        case .talk, .square, .room, .team:
+            // Drawn by ``detail(for:)``, never reached.
+            EmptyView()
         case .mail:
             MailView(session: session)
         case .news:
