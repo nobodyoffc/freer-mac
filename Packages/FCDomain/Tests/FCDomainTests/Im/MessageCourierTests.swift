@@ -271,7 +271,9 @@ final class MessageCourierTests: XCTestCase {
         _ = try await bob.courier.collect(
             as: bob.liveFid, recipientIds: [bob.liveFid], privkey: bobPriv, now: at(60)
         )
-        XCTAssertTrue(server.items.isEmpty)
+        // Deleted after the walk, in the background, so as not to hold
+        // back the messages behind it.
+        await eventually("the filed item is deleted") { self.server.items.isEmpty }
 
         // …and a second collect finds nothing rather than the same
         // message again.
@@ -280,6 +282,24 @@ final class MessageCourierTests: XCTestCase {
         )
         XCTAssertEqual(again.fetched, 0)
         XCTAssertEqual(try bob.chat.page(Conversation.id(type: .p2p, targetId: alice.liveFid)).messages.count, 1)
+    }
+
+    /// A receipt is sealed to the key the message was signed with, so it
+    /// does not wait on — or depend on — the sender's record on the
+    /// chain. Here the chain publishes no key for Alice at all.
+    func testAReceiptUsesTheSignersKeyWithoutAChainLookup() async throws {
+        let alice = try makeSession(privkey: alicePriv, label: "alice")
+        let bob = try makeSession(privkey: bobPriv, label: "bob")
+        server.homeByFid[bob.liveFid] = [ServiceName.dock: "https://dock.bob"]
+        try await send(from: alice, to: bob, "one")
+        XCTAssertNil(server.pubkeyByFid[alice.liveFid])
+        XCTAssertEqual(try bob.outbox.count(), 0)
+
+        let received = try await bob.courier.collect(
+            as: bob.liveFid, recipientIds: [bob.liveFid], privkey: bobPriv, now: at(60)
+        )
+        XCTAssertEqual(received.filed, 1)
+        XCTAssertEqual(try bob.outbox.count(), 1, "the delivery receipt is queued")
     }
 
     /// **A message we could not store is not a message we have had.**
@@ -622,7 +642,22 @@ final class MessageCourierTests: XCTestCase {
         _ = try await alice.courier.collect(
             as: alice.liveFid, recipientIds: [alice.liveFid], privkey: alicePriv
         )
-        XCTAssertTrue(server.items.isEmpty)
+        await eventually("the signal is deleted") { self.server.items.isEmpty }
+    }
+
+    /// Wait until `condition` holds, or fail — for the deletes a collect
+    /// leaves running behind it.
+    private func eventually(
+        _ description: String,
+        timeout: TimeInterval = 2,
+        _ condition: @escaping () -> Bool
+    ) async {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if condition() { return }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        XCTFail("timed out waiting for: \(description)")
     }
 
     // MARK: - failure handling

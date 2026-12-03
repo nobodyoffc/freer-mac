@@ -379,13 +379,21 @@ public struct MessageCourier {
     /// Failing to acknowledge must not fail the collect: the message is
     /// already filed, and losing a receipt costs the sender a status
     /// update, not the message. So every path here logs and returns.
+    ///
+    /// `signerPubkey` is the key the message's verified signature was made
+    /// with. When it is the sender's — its FID derives from it — the
+    /// receipt is sealed to it directly; looking the same key up on the
+    /// chain cost a round trip per message, seconds each on a phone.
     private func acknowledgeDelivery(
-        of message: ImMessage, as liveFid: String, privkey: Data?, now: Date
+        of message: ImMessage, as liveFid: String, privkey: Data?, signerPubkey: Data? = nil, now: Date
     ) async {
         guard message.type == .p2p else { return }
         guard let senderId = message.senderId, senderId != liveFid else { return }
         guard let privkey else { return }
-        guard let pubkey = await peerPubkey(senderId) else {
+        let signedBySender = signerPubkey.flatMap { try? FchAddress(publicKey: $0).fid } == senderId
+        var resolved = signedBySender ? signerPubkey : nil
+        if resolved == nil { resolved = await peerPubkey(senderId) }
+        guard let pubkey = resolved else {
             SystemLog.shared.warning(
                 SystemSource.messages,
                 "No pubkey for \(senderId.middleElided()), so their message cannot be acknowledged",
@@ -804,8 +812,17 @@ public struct MessageCourier {
         }
 
         for target in await registry.fetchTargets() where docks.includes(target.dockUrl) {
-            if await registry.isAwaitingPayment(target.dockUrl, now: now) { continue }
-            guard let client = await registry.client(for: target.dockUrl, now: now) else { continue }
+            if await registry.isAwaitingPayment(target.dockUrl, now: now) {
+                await Self.traceFirstCollect(target, registry: registry, outcome: "skipped, waiting for payment")
+                await registry.recordCollect(target.dockUrl, ok: false, reason: String(localized: "waiting for a top-up"))
+                continue
+            }
+            StartupTrace.shared.markOnce("dock-begin:\(target.dockUrl)", "collect begins: \(target.dockUrl)")
+            guard let client = await registry.client(for: target.dockUrl, now: now) else {
+                await Self.traceFirstCollect(target, registry: registry, outcome: "skipped, no connection")
+                await registry.recordCollect(target.dockUrl, ok: false, reason: String(localized: "unreachable"))
+                continue
+            }
             do {
                 let report = try await collect(
                     from: DockService(fapi: client), dockUrl: target.dockUrl,
@@ -814,12 +831,15 @@ public struct MessageCourier {
                 )
                 total = total.adding(report)
                 await registry.markPaid(target.dockUrl)
+                await registry.recordCollect(target.dockUrl, ok: true)
+                await Self.traceFirstCollect(target, registry: registry, outcome: "\(report.fetched) items, \(report.filed) filed")
             } catch let failure as DockService.Failure where failure.paymentRequiredMessage != nil {
                 // The server is up and answering; it wants paying. Saying
                 // "could not collect" here sent people looking for a
                 // network fault. The cursor stays put, as below, so the
                 // messages are all still there once the top-up lands.
                 let message = failure.paymentRequiredMessage ?? ""
+                await registry.recordCollect(target.dockUrl, ok: false, reason: message)
                 let wasUnpaid = await registry.unpaidDocks().contains { FudpUrl.sameEndpoint($0.dockUrl, target.dockUrl) }
                 await registry.markUnpaid(target.dockUrl, message: message, now: now)
                 if !wasUnpaid {
@@ -835,6 +855,8 @@ public struct MessageCourier {
                 // and the cursor is deliberately left where it is so
                 // recovery resumes rather than re-reading everything.
                 await registry.markFailed(target.dockUrl, now: now)
+                await registry.recordCollect(target.dockUrl, ok: false, reason: String(describing: error))
+                await Self.traceFirstCollect(target, registry: registry, outcome: "failed")
                 SystemLog.shared.error(
                     SystemSource.dock,
                     "Could not collect from \(target.dockUrl)",
@@ -843,6 +865,30 @@ public struct MessageCourier {
             }
         }
         return total
+    }
+
+    /// Delete these items from the DOCK in the background, after the walk
+    /// that found them; see `toDelete` in the walk.
+    private static func deleteLater(_ ids: [String], via dock: DockService, timeoutMs: Int) {
+        guard !ids.isEmpty else { return }
+        let fapi = dock.fapi, sid = dock.sid
+        Task.detached(priority: .utility) {
+            let service = DockService(fapi: fapi, sid: sid)
+            for id in ids {
+                _ = try? await service.delete(id: id, timeoutMs: timeoutMs)
+            }
+        }
+    }
+
+    /// Note in the startup timeline how each DOCK's first collect of this
+    /// unlock went.
+    private static func traceFirstCollect(_ target: DockRegistry.Target, registry: DockRegistry, outcome: String) async {
+        let own = await registry.isOwnDock(target.dockUrl)
+        StartupTrace.shared.markOnce(
+            "dock:\(target.dockUrl)",
+            "first collect from \(own ? "my own" : "a group") DOCK: \(outcome)",
+            detail: "\(target.dockUrl), asking for \(target.recipientIds.count) recipient(s)"
+        )
     }
 
     /// One server's worth of collecting: page through what it holds for
@@ -865,6 +911,13 @@ public struct MessageCourier {
         // where it is and the walk ends, so the page that failed is read
         // again next pass rather than skipped for good.
         var localFailure = false
+        // Items to take off the DOCK once this walk is over. A delete is a
+        // round trip per item, and made inline it held every later message
+        // back by it — a minute per sixty of a backlog. Deleting is only
+        // tidying: an item the app quits before deleting is fetched again,
+        // recognised as already seen, and deleted then.
+        var toDelete: [String] = []
+        defer { Self.deleteLater(toDelete, via: dock, timeoutMs: timeoutMs) }
 
         for _ in 0..<maxPages {
             let page = try await dock.fetch(
@@ -884,8 +937,9 @@ public struct MessageCourier {
                 // sender's. Learned before any filtering below: a key
                 // request is answered by sealing to it, and the router
                 // otherwise only knows the pubkeys of contacts.
+                let signerPubkey = ImMessage.signerPubkey(ofVerifiedWire: payload)
                 if let learnSigner, let sender = message.senderId, !sender.isEmpty,
-                   let pubkey = ImMessage.signerPubkey(ofVerifiedWire: payload) {
+                   let pubkey = signerPubkey {
                     learnSigner(sender, pubkey)
                 }
                 var named = message
@@ -917,7 +971,7 @@ public struct MessageCourier {
                    (try? seen.hasSeen(sender: sender, id: messageId)) == true {
                     other += 1
                     if let dockId = item.id, isOursAlone(item, named, liveFid: liveFid) {
-                        _ = try? await dock.delete(id: dockId, timeoutMs: timeoutMs)
+                        toDelete.append(dockId)
                     }
                     continue
                 }
@@ -956,7 +1010,9 @@ public struct MessageCourier {
                 switch received {
                 case .message(let stored):
                     filed += 1
-                    await acknowledgeDelivery(of: stored, as: liveFid, privkey: privkey, now: now)
+                    await acknowledgeDelivery(
+                        of: stored, as: liveFid, privkey: privkey, signerPubkey: signerPubkey, now: now
+                    )
                 case .sealed(let stored, let symkeyVersion):
                     sealed += 1
                     ask(for: stored, version: symkeyVersion, as: liveFid, now: now)
@@ -976,7 +1032,7 @@ public struct MessageCourier {
                     try? seen?.markSeen(sender: sender, id: messageId, now: now)
                 }
                 if let dockId = item.id, isOursAlone(item, named, liveFid: liveFid) {
-                    _ = try? await dock.delete(id: dockId, timeoutMs: timeoutMs)
+                    toDelete.append(dockId)
                 }
             }
 

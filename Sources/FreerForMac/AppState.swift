@@ -1051,6 +1051,7 @@ final class AppState {
             return
         }
         lastError = nil
+        StartupTrace.shared.begin()
         let factory = self.fapiFactory
         let generation = sessionGeneration
         do {
@@ -1480,13 +1481,17 @@ final class AppState {
             source: opened.endpoint.source,
             homeBaseDown: opened.endpoint.source != .home && candidates[0].0.source == .home
         )
+        StartupTrace.shared.mark("BASE connected: \(host):\(port)")
         // Our own DOCK is whatever server we just connected to; the
         // registry needs it by URL so a put aimed there is a plain
         // store rather than a forward to ourselves.
         await session.dockRegistry.configure(
             ownDockUrl: "\(host):\(port)", ownClient: client, connect: connect
         )
+        // Local work plus remembered addresses: a lookup only for a group
+        // whose DOCK has never been seen (see DockRegistry.refresh).
         await session.refreshDockRegistry()
+        StartupTrace.shared.mark("DOCK registry built: \(await session.dockRegistry.registrationCount) entries")
         // The registry work suspends too, so the same question again
         // before starting anything on a timer. What is closed here is
         // the client this call built, never whatever ``liveFapi``
@@ -1501,6 +1506,16 @@ final class AppState {
         // anything lives would spend its first passes fetching from
         // nowhere.
         startFetchScheduler(for: session, generation: generation)
+        StartupTrace.shared.mark("collecting started")
+        // The addresses the registry remembered from earlier launches are
+        // checked now, with collecting already under way; a group that has
+        // moved is collected from its new DOCK at once.
+        Task { @MainActor [weak self] in
+            let moved = await session.dockRegistry.recheckAddresses()
+            guard let self, self.isCurrent(session, generation) else { return }
+            StartupTrace.shared.mark(moved ? "group DOCK addresses re-checked: some moved" : "group DOCK addresses re-checked")
+            if moved { self.fetchInboxNow() }
+        }
         // First moment the bar can actually get real numbers: the
         // cached row went up at unlock, this replaces it. Living as
         // the main, that refresh also brings the home this follows;

@@ -89,6 +89,99 @@ final class DockRegistryTests: XCTestCase {
         try Secp256k1.publicKey(fromPrivateKey: privkey)
     }
 
+    // MARK: - startup
+
+    /// A relaunch rebuilds the map from addresses it remembered, with no
+    /// lookup in the way of the first collect; only a SID never seen
+    /// before costs one, shared by every group that names it.
+    func testAddressesAreLookedUpOnceAndRememberedAcrossLaunches() async throws {
+        let sid = String(repeating: "ab", count: 32)
+        network.serviceById[sid] = ["id": sid, "home": ["API": "https://dock.square"]]
+        let otherSquare = "7f6e5d4c" + String(repeating: "0", count: 56)
+        let bob = try await makeSession(privkey: bobPriv, label: "bob", ownDock: bobDock)
+        for id in [squareId, otherSquare] {
+            try bob.squares.upsert(Square(
+                name: "Square", members: [bob.liveFid],
+                home: [ServiceName.dock: "(sid)\(sid)"], id: id
+            ))
+        }
+
+        await bob.refreshDockRegistry()
+        XCTAssertEqual(network.serviceLookups, 1, "both squares resolved in one round trip")
+        let url1 = await bob.dockRegistry.entry(type: .square, id: squareId)?.dockUrl
+        XCTAssertEqual(url1, "fudp://dock.square:8500")
+
+        // A fresh resolver, as after a relaunch: nothing cached in memory.
+        await bob.homeServices.clearCache()
+        await bob.refreshDockRegistry()
+        XCTAssertEqual(network.serviceLookups, 1, "remembered, not looked up again")
+        let url2 = await bob.dockRegistry.entry(type: .square, id: otherSquare)?.dockUrl
+        XCTAssertEqual(url2, "fudp://dock.square:8500")
+    }
+
+    /// A remembered address is checked once collecting is under way, and
+    /// a group whose service has moved follows it.
+    func testRecheckFollowsAServiceThatMoved() async throws {
+        let sid = String(repeating: "cd", count: 32)
+        network.serviceById[sid] = ["id": sid, "home": ["API": "https://dock.square"]]
+        let bob = try await makeSession(privkey: bobPriv, label: "bob", ownDock: bobDock)
+        try bob.squares.upsert(Square(
+            name: "Square", members: [bob.liveFid],
+            home: [ServiceName.dock: "(sid)\(sid)"], id: squareId
+        ))
+        await bob.refreshDockRegistry()
+        let unchanged = await bob.dockRegistry.recheckAddresses()
+        XCTAssertFalse(unchanged)
+
+        network.serviceById[sid] = ["id": sid, "home": ["API": "https://dock.moved"]]
+        let moved = await bob.dockRegistry.recheckAddresses()
+        XCTAssertTrue(moved)
+        let url3 = await bob.dockRegistry.entry(type: .square, id: squareId)?.dockUrl
+        XCTAssertEqual(url3, "fudp://dock.moved:8500")
+    }
+
+    /// Our own DOCK is collected first, whatever its name sorts as.
+    func testOwnDockIsTheFirstTarget() async throws {
+        let bob = try await makeSession(privkey: bobPriv, label: "bob", ownDock: "zz.bob:8500")
+        try bob.squares.upsert(Square(
+            name: "Square", members: [bob.liveFid],
+            home: [ServiceName.dock: squareDock], id: squareId
+        ))
+        await bob.refreshDockRegistry()
+        let targets = await bob.dockRegistry.fetchTargets()
+        XCTAssertEqual(targets.map(\.dockUrl), ["fudp://zz.bob:8500", "fudp://dock.square:8500"])
+    }
+
+    /// The home tiles: waiting until a DOCK's first collect ends, then
+    /// its result, and a group tile only partly failed when one of its
+    /// DOCKs refuses and another answers.
+    func testTileHealthFollowsEachDocksLastCollect() async throws {
+        let bob = try await makeSession(privkey: bobPriv, label: "bob", ownDock: bobDock)
+        let otherSquare = "7f6e5d4c" + String(repeating: "0", count: 56)
+        try bob.squares.upsert(Square(name: "A", members: [bob.liveFid], home: [ServiceName.dock: squareDock], id: squareId))
+        try bob.squares.upsert(Square(name: "B", members: [bob.liveFid], home: [ServiceName.dock: "https://dock.other"], id: otherSquare))
+        network.refuseConnections.insert("fudp://dock.other:8500")
+        await bob.refreshDockRegistry()
+        let registry = bob.dockRegistry
+
+        let before = await registry.health(for: .square)
+        XCTAssertEqual(before, .loading)
+        let noRooms = await registry.health(for: .room)
+        XCTAssertNil(noRooms, "no DOCK behind the tile, nothing to show")
+
+        _ = try await bob.courier.collect(as: bob.liveFid, privkey: bobPriv, now: at(60))
+        let own = await registry.health(for: .p2p)
+        XCTAssertEqual(own, .ok)
+        let squares = await registry.health(for: .square)
+        XCTAssertEqual(squares, .partial)
+        let failing = await registry.failingDocks(for: .square)
+        XCTAssertEqual(failing, ["fudp://dock.other:8500"])
+
+        await registry.markRetrying(failing)
+        let retrying = await registry.health(for: .square)
+        XCTAssertEqual(retrying, .loading)
+    }
+
     // MARK: - sending
 
     /// The failure this whole seam exists for: a message for someone on
@@ -497,6 +590,10 @@ private final class DockNetwork: @unchecked Sendable {
     /// Square records as the chain holds them, answered to
     /// `base.getByIds` by whichever server is asked.
     var squareById: [String: [String: Any]] = [:]
+    /// Service records as the chain holds them, by SID.
+    var serviceById: [String: [String: Any]] = [:]
+    /// How many `base.getByIds` lookups of services were made.
+    var serviceLookups = 0
     /// URLs that refuse to accept a connection at all.
     var refuseConnections: Set<String> = []
     /// How many times opening a new client was *attempted* — successes
@@ -592,10 +689,14 @@ private final class DockServer: FapiCalling, @unchecked Sendable {
 
         case "base.getByIds":
             let body = json(fcdsl)
-            guard body["entity"] as? String == "square" else { return reply(nil, code: 404, message: "no such entity") }
+            let entity = body["entity"] as? String
+            guard entity == "square" || entity == "service" else { return reply(nil, code: 404, message: "no such entity") }
+            if entity == "service" { network.serviceLookups += 1 }
             let ids = body["ids"] as? [String] ?? []
             var out: [String: Any] = [:]
-            for id in ids { if let record = network.squareById[id] { out[id] = record } }
+            for id in ids {
+                if let record = entity == "service" ? network.serviceById[id] : network.squareById[id] { out[id] = record }
+            }
             return out.isEmpty ? reply(nil, code: 404, message: "not found") : reply(out)
 
         case "dock.put":

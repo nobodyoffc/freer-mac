@@ -249,6 +249,52 @@ public actor HomeServiceResolver {
 
     // MARK: - cache
 
+    /// Prime the cache with addresses learned in an earlier launch, so a
+    /// relaunch does not look up on the chain what it knew a minute ago.
+    /// An address already known this launch is newer and is kept.
+    /// ``refetch(sids:timeoutMs:)`` is how a primed address gets checked.
+    public func seed(urlsBySid: [String: String]) {
+        for (sid, url) in urlsBySid where urlBySid[sid] == nil {
+            urlBySid[sid] = url
+        }
+    }
+
+    /// The address a SID resolved to, if it has been resolved or seeded.
+    public func cachedUrl(sid: String) -> String? {
+        urlBySid[sid]
+    }
+
+    /// Look these SIDs up on the chain again, whatever the cache says, in
+    /// one round trip. Returns what each now resolves to — a SID with no
+    /// record or no address is left out, and forgotten — or nil when the
+    /// lookup itself failed, in which case the cache is left as it was.
+    public func refetch(sids: [String], timeoutMs: Int = 5_000) async -> [String: String]? {
+        guard !sids.isEmpty else { return [:] }
+        let services: [String: Service]
+        do {
+            services = try await directory.serviceByIds(sids, timeoutMs: timeoutMs)
+        } catch {
+            SystemLog.shared.warning(
+                SystemSource.directory,
+                "Could not re-check \(sids.count) service address(es)",
+                detail: String(describing: error)
+            )
+            return nil
+        }
+        var found: [String: String] = [:]
+        for sid in sids {
+            guard let service = services[sid], let url = service.apiUrl else {
+                urlBySid[sid] = nil
+                serviceBySid[sid] = nil
+                continue
+            }
+            serviceBySid[sid] = service
+            urlBySid[sid] = url
+            found[sid] = url
+        }
+        return found
+    }
+
     /// A service record we have already fetched, if any.
     public func cachedService(sid: String) -> Service? {
         serviceBySid[sid]

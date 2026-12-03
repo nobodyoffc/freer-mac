@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// One thing the app wants to tell you about itself.
 public struct SystemMessage: Identifiable, Equatable, Sendable {
@@ -79,6 +80,10 @@ public final class SystemLog: @unchecked Sendable {
     /// long session, small enough to stay a memory rounding error.
     public static let capacity = 500
 
+    #if DEBUG
+    private static let debugLog = Logger(subsystem: "cash.freer", category: "SystemLog")
+    #endif
+
     private let lock = NSLock()
     private var entries: [SystemMessage] = []
     private var observers: [UUID: @Sendable (SystemMessage) -> Void] = [:]
@@ -101,6 +106,12 @@ public final class SystemLog: @unchecked Sendable {
     // MARK: - writing
 
     public func record(_ message: SystemMessage) {
+        #if DEBUG
+        // A debug build also writes the summary to the unified log, so a
+        // device's run can be followed from a connected Mac. Never the
+        // detail, and never in a release build.
+        Self.debugLog.notice("[\(message.source, privacy: .public)] \(message.summary, privacy: .public)")
+        #endif
         lock.lock()
         entries.append(message)
         if entries.count > Self.capacity {
@@ -168,4 +179,6 @@ public enum SystemSource {
     public static let groups = "Groups"
     public static let wallet = "Wallet"
     public static let mail = "Mail"
+    /// ``StartupTrace``: how long each step of an unlock took.
+    public static let startup = "Startup"
 }

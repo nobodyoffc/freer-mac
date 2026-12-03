@@ -126,6 +126,8 @@ public actor DockRegistry {
         self.connect = connect
         clients.removeAll()
         failedAt.removeAll()
+        // A new connection: every DOCK's first answer is awaited again.
+        lastCollect.removeAll()
         // A different server set owes nothing the old one asked for.
         unpaid.removeAll()
         if let normalized, let ownClient {
@@ -152,9 +154,35 @@ public actor DockRegistry {
     /// *moved* its DOCK and a group we have *left* both have to
     /// disappear from the old server's recipient list, and a patch that
     /// only adds would keep polling it forever.
+    ///
+    /// **Fast on purpose, because nothing is collected until it is done.**
+    /// The groups come from local stores, and their DOCK addresses from
+    /// the ones learned in earlier launches (``addressNamespace``), so a
+    /// relaunch builds the whole map without a round trip. Only a SID not
+    /// seen before is looked up, all of them in one `base.getByIds`.
+    /// Remembered addresses are re-checked afterwards, off the critical
+    /// path, by ``recheckAddresses()``.
+    ///
+    /// Building the full map before the first pass, rather than starting
+    /// on our own DOCK alone, is what keeps groups on our own server from
+    /// losing messages: the cursor is one per DOCK, so a pass that asked
+    /// only for our FID would walk it past their items for good.
     public func refresh(ownFid: String, groups: [GroupRef]) async {
         loadCursorsIfNeeded(for: ownFid)
         self.ownFid = ownFid
+        lastGroups = groups
+
+        // Every group's DOCK home value, resolved in one batch: remembered
+        // SIDs are answered from the cache, the rest in a single lookup.
+        await resolver.seed(urlsBySid: rememberedAddresses())
+        var dockValues: [String: String] = [:]
+        for group in groups {
+            if let value = group.home?[ServiceName.dock], !value.isEmpty {
+                dockValues["\(group.type.rawValue):\(group.id)"] = value
+            }
+        }
+        let resolvedByKey = await resolver.resolveBatch(dockValues)
+        await rememberAddresses(of: Array(dockValues.values))
 
         var rebuilt: [String: Entry] = [:]
         if let ownDockUrl {
@@ -166,7 +194,7 @@ public actor DockRegistry {
             )
         }
         for group in groups {
-            guard let resolved = await resolver.dockUrl(home: group.home),
+            guard let resolved = resolvedByKey["\(group.type.rawValue):\(group.id)"],
                   let url = FudpUrl.normalize(resolved)
             else {
                 // A group missing from the registry is a conversation
@@ -190,6 +218,128 @@ public actor DockRegistry {
         entries = rebuilt
     }
 
+    // MARK: - health, for the home tiles
+
+    /// What a tile served by some DOCKs should say about them.
+    public enum Health: Sendable, Equatable {
+        /// Waiting for the first answer since the connection was made.
+        case loading
+        case ok
+        /// Some of the tile's DOCKs failed, the others answered.
+        case partial
+        case failed
+    }
+
+    /// Each DOCK's last collect since ``configure(ownDockUrl:ownClient:connect:)``:
+    /// whether it got through, and why not. Absent until the first one ends.
+    private var lastCollect: [String: (ok: Bool, reason: String?)] = [:]
+
+    /// Record how a collect from `dockUrl` ended.
+    public func recordCollect(_ dockUrl: String, ok: Bool, reason: String? = nil) {
+        guard let url = FudpUrl.normalize(dockUrl) else { return }
+        lastCollect[url] = (ok, ok ? nil : reason)
+    }
+
+    /// A retry the user asked for: show these DOCKs as waiting until they answer.
+    public func markRetrying(_ dockUrls: [String]) {
+        for url in dockUrls.compactMap(FudpUrl.normalize) { lastCollect[url] = nil }
+    }
+
+    /// The DOCKs a tile of this kind depends on: our own for P2P, every
+    /// registered DOCK of that group type otherwise.
+    public func dockUrls(for type: ImType) -> [String] {
+        if type == .p2p { return ownDockUrl.map { [$0] } ?? [] }
+        guard let entityType = Self.entityType(of: type) else { return [] }
+        return Array(Set(entries.values.filter { $0.entityType == entityType }.map(\.dockUrl))).sorted()
+    }
+
+    /// Nil when there is no DOCK behind such a tile, so nothing to show.
+    public func health(for type: ImType) -> Health? {
+        let urls = dockUrls(for: type)
+        guard !urls.isEmpty else { return nil }
+        var failed = 0
+        for url in urls {
+            guard let last = lastCollect[url] else { return .loading }
+            if !last.ok { failed += 1 }
+        }
+        if failed == 0 { return .ok }
+        return failed == urls.count ? .failed : .partial
+    }
+
+    /// "url: reason" for each failing DOCK behind a tile of this kind.
+    public func failureReasons(for type: ImType) -> [String] {
+        dockUrls(for: type).compactMap { url in
+            guard let last = lastCollect[url], !last.ok else { return nil }
+            return last.reason.map { "\(url): \($0)" } ?? url
+        }
+    }
+
+    /// The failing DOCKs behind a tile of this kind.
+    public func failingDocks(for type: ImType) -> [String] {
+        dockUrls(for: type).filter { lastCollect[$0]?.ok == false }
+    }
+
+    // MARK: - remembered addresses
+
+    /// Where the DOCK addresses that group SIDs resolved to are kept
+    /// between launches. A service record is a chain fact, the same for
+    /// every identity, so there is one map for all of them.
+    public static let addressNamespace = "im.dock.sidUrls.v1"
+    private static let addressKey = "all"
+
+    /// The groups of the last ``refresh(ownFid:groups:)``, for a re-check
+    /// that finds an address has moved to rebuild from.
+    private var lastGroups: [GroupRef] = []
+
+    private func rememberedAddresses() -> [String: String] {
+        (try? kv.get([String: String].self, namespace: Self.addressNamespace, key: Self.addressKey)) ?? [:]
+    }
+
+    /// Save what these home values' SIDs resolve to now.
+    private func rememberAddresses(of homeValues: [String]) async {
+        var saved = rememberedAddresses()
+        var changed = false
+        for value in homeValues {
+            guard let sid = HomeServiceResolver.extractSid(value),
+                  let url = await resolver.cachedUrl(sid: sid),
+                  saved[sid] != url
+            else { continue }
+            saved[sid] = url
+            changed = true
+        }
+        if changed {
+            try? kv.put(saved, namespace: Self.addressNamespace, key: Self.addressKey)
+        }
+    }
+
+    /// Ask the chain again where every current group's DOCK is, in one
+    /// round trip, and rebuild the map if any has moved. Returns whether
+    /// it did, so the caller can collect at once from the new address.
+    ///
+    /// The remembered addresses let a relaunch start collecting before
+    /// asking; this is the asking, once collecting is under way.
+    public func recheckAddresses() async -> Bool {
+        guard let ownFid else { return false }
+        let sids = Array(Set(lastGroups.compactMap { HomeServiceResolver.extractSid($0.home?[ServiceName.dock]) }))
+        guard !sids.isEmpty, let fresh = await resolver.refetch(sids: sids) else { return false }
+        var saved = rememberedAddresses()
+        var moved: [String] = []
+        // Moved, gone, or found only now (a lookup that failed at refresh).
+        for sid in sids where saved[sid] != fresh[sid] {
+            moved.append(sid)
+            saved[sid] = fresh[sid]
+        }
+        try? kv.put(saved, namespace: Self.addressNamespace, key: Self.addressKey)
+        guard !moved.isEmpty else { return false }
+        SystemLog.shared.info(
+            SystemSource.dock,
+            "\(moved.count) group DOCK address(es) changed on the chain",
+            detail: moved.map { $0.middleElided() }.joined(separator: ", ")
+        )
+        await refresh(ownFid: ownFid, groups: lastGroups)
+        return true
+    }
+
     /// Every server to poll, with everything to ask each one for.
     ///
     /// Recipient ids are deduplicated per server: a group hosted on our
@@ -202,9 +352,17 @@ public actor DockRegistry {
             if !ids.contains(entry.recipientId) { ids.append(entry.recipientId) }
             byUrl[entry.dockUrl] = ids
         }
+        // Our own DOCK first: it holds our P2P inbox, calls and
+        // invitations, and the walk is one server after another, so a
+        // group DOCK that is slow to answer must not keep it waiting.
+        let own = ownDockUrl
         return byUrl
             .map { Target(dockUrl: $0.key, recipientIds: $0.value.sorted()) }
-            .sorted { $0.dockUrl < $1.dockUrl }
+            .sorted {
+                let firstIsOwn = $0.dockUrl == own, secondIsOwn = $1.dockUrl == own
+                if firstIsOwn != secondIsOwn { return firstIsOwn }
+                return $0.dockUrl < $1.dockUrl
+            }
     }
 
     public func entry(type: EntityType, id: String) -> Entry? {
