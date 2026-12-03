@@ -85,6 +85,33 @@ public final class ConfigureSession {
         return keyInfo
     }
 
+    /// Add a main FID with a fresh random prikey, as every new vault gets
+    /// at once: a vault that opens empty would tell whoever watches it being
+    /// made that it is new, and so that the user already had another one.
+    @discardableResult
+    public func addRandomMain() throws -> KeyInfo {
+        // A 32-byte draw is a valid secp256k1 key all but ~2^-128 of the
+        // time; KeyInfo.make refuses the rest, so draw again.
+        var lastError: Error?
+        for _ in 0 ..< 4 {
+            var prikey = Data(count: 32)
+            let status = prikey.withUnsafeMutableBytes { ptr -> Int32 in
+                guard let base = ptr.baseAddress else { return -1 }
+                return SecRandomCopyBytes(kSecRandomDefault, 32, base)
+            }
+            guard status == errSecSuccess else {
+                throw Failure.underlying(NSError(domain: "SecRandom", code: Int(status)))
+            }
+            defer { prikey.resetBytes(in: 0 ..< prikey.count) }
+            do { return try addMain(privkey: prikey) } catch Failure.mainAlreadyExists(_) {
+                continue
+            } catch {
+                lastError = error
+            }
+        }
+        throw lastError ?? Failure.underlying(NSError(domain: "addRandomMain", code: -1))
+    }
+
     /// Rename a main FID. Returns false when the FID isn't a main
     /// under this Configure.
     ///

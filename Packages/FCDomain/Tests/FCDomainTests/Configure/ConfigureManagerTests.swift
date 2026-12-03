@@ -234,4 +234,21 @@ final class ConfigureManagerTests: XCTestCase {
         }
         XCTAssertThrowsError(try session.addMain(privkey: Data(repeating: 0x44, count: 32)))
     }
+
+    // MARK: - random main
+
+    func testAddRandomMainGivesEachVaultItsOwnIdentity() throws {
+        let mgr = try makeManager()
+        let a = try mgr.createConfigure(password: Data("pw-a".utf8), kdfKind: .legacySha256)
+        let b = try mgr.createConfigure(password: Data("pw-b".utf8), kdfKind: .legacySha256)
+        let fidA = try a.addRandomMain().fid
+        let fidB = try b.addRandomMain().fid
+
+        XCTAssertNotEqual(fidA, fidB)
+        XCTAssertEqual(a.listMains().map(\.fid), [fidA])
+        // Saved with the body: a reopen finds it.
+        let reopened = try mgr.openConfigure(passwordName: a.passwordName, password: Data("pw-a".utf8))
+        XCTAssertEqual(reopened.listMains().map(\.fid), [fidA])
+        XCTAssertNotNil(try reopened.privkeyForMain(fid: fidA))
+    }
 }

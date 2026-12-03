@@ -852,9 +852,17 @@ final class AppState {
             let cs = try await Task.detached(priority: .userInitiated) {
                 try manager.createConfigure(password: password, label: "", kdfKind: kdfKind)
             }.value
-            self.configureSession = cs
             self.configures = (try? manager.listConfigures()) ?? configures
-            self.route = .chooseMain
+            // Every new vault starts with a random identity and opens on it,
+            // the first one or the fifth alike: a new vault that opened empty
+            // would show whoever watches that this person already had one.
+            // If that fails, the chooser lets them add one by hand.
+            if (try? cs.addRandomMain()) != nil {
+                await didOpen(cs)
+            } else {
+                self.configureSession = cs
+                self.route = .chooseMain
+            }
         } catch {
             lastError = String(localized: "Couldn't create vault.")
         }
