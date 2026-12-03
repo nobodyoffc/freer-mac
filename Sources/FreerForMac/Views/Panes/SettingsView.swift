@@ -450,6 +450,8 @@ struct SettingsView: View {
 
             Toggle("Show every transaction before signing it", isOn: $confirmBeforeSigning)
 
+            BiometricUnlockRow()
+
             LabeledField(
                 String(localized: "Auto-lock after (minutes)"),
                 hint: String(localized: """

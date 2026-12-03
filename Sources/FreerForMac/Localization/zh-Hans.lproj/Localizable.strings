@@ -4036,3 +4036,27 @@
 "Choose Add to Favorites on any published record — from its row's bookmark or its menu — and it is kept here, in the order you drag it into. Favorites stay on this device: nothing is carved or uploaded, and each one is checked against the chain when this tab opens." = "在任何已发布记录上选择“加入收藏”——用它那一行的书签或菜单——它就会保存在这里，顺序由你拖动决定。收藏只保存在这台设备上：不上链、不上传，每次打开此标签时都会到链上核对一遍。";
 "Add to Favorites — kept only on this device" = "加入收藏——只保存在这台设备上";
 "Read your favorites again from the chain" = "从链上重新读取你的收藏";
+
+/* Biometric unlock (BIOMETRIC_UNLOCK_SPEC.md) */
+"On" = "已开启";
+"Turn off" = "关闭";
+"Turn on…" = "开启…";
+"Continue" = "继续";
+"Use password" = "使用密码";
+"Incorrect password." = "密码错误。";
+"Open your Freer vault" = "打开你的 Freer 保险库";
+"%@ unlock" = "%@解锁";
+"Turn on %@ unlock?" = "开启%@解锁？";
+"Turn off %@ unlock?" = "关闭%@解锁？";
+"Enter this vault's password" = "输入本保险库的密码";
+"Turn on %@ unlock for this vault" = "为本保险库开启%@解锁";
+"%@ unlock is on for this vault." = "已为本保险库开启%@解锁。";
+"%@ unlock is off." = "%@解锁已关闭。";
+"You will open the vault with the password only." = "之后只能用密码打开保险库。";
+"%@ unlock was turned off because the fingerprints or faces on this device changed." = "设备上的指纹或面容有变动，%@解锁已自动关闭。";
+"Too many failed attempts. %@ unlock is off; use the password." = "失败次数过多，%@解锁已关闭，请使用密码。";
+"%@ is locked. Use the password." = "%@已被锁定，请使用密码。";
+"%@ unlock is not available. Use the password." = "%@解锁不可用，请使用密码。";
+"Anyone who can hold this device to your finger or face can open this vault.\n\nOnly one vault on this device can use biometric unlock. Turning it on here turns it off for any other vault.\n\nIf you keep more than one vault, a vault with biometric unlock is no longer hidden: the password screen offers it for this vault.\n\nThe password is still needed after a restart, every 3 days, and for backing up keys." = "任何能把本设备放到你的手指或面前的人，都能打开这个保险库。\n\n本设备只能有一个保险库使用生物识别解锁。在这里开启，会关闭其他任何保险库的生物识别解锁。\n\n如果你有多个保险库，开启生物识别的那个将不再隐蔽：密码界面会为它提供生物识别。\n\n重启后、每满 3 天、备份私钥时，仍需输入密码。";
+"%@ is locked after too many tries. Lock this device and unlock it with its own password, then come back." = "%@因尝试次数过多已被锁定。请锁定本设备，再用设备自己的密码解锁，然后回来。";
+"%@ can't be used right now." = "%@暂时无法使用。";

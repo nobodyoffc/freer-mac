@@ -762,23 +762,73 @@ final class AppState {
             let cs = try await Task.detached(priority: .userInitiated) {
                 try manager.openConfigure(passwordName: passwordName, password: password)
             }.value
-            self.configureSession = cs
-            // With only one main FID there is nothing to choose: open it
-            // straight away, as Android and iOS do, from the password
-            // screen so the chooser does not flash on the way. If that
-            // fails, the chooser shows the error next to the row.
-            let mains = cs.listMains()
-            if mains.count == 1 {
-                await unlockMain(fid: mains[0].fid)
-                // Unless it worked, or a lock came in during the unlock.
-                if activeSession == nil, configureSession === cs {
-                    self.route = .chooseMain
-                }
-            } else {
-                self.route = .chooseMain
-            }
+            BiometricUnlock(manager: manager).onPasswordUnlock(vaultId: passwordName)
+            await didOpen(cs)
         } catch {
             lastError = String(localized: "Couldn't open vault.")
+        }
+    }
+
+    /// After a vault opened, by password or by biometric: the same steps.
+    private func didOpen(_ cs: ConfigureSession) async {
+        self.configureSession = cs
+        // With only one main FID there is nothing to choose: open it
+        // straight away, as Android and iOS do, from the password
+        // screen so the chooser does not flash on the way. If that
+        // fails, the chooser shows the error next to the row.
+        let mains = cs.listMains()
+        if mains.count == 1 {
+            await unlockMain(fid: mains[0].fid)
+            // Unless it worked, or a lock came in during the unlock.
+            if activeSession == nil, configureSession === cs {
+                self.route = .chooseMain
+            }
+        } else {
+            self.route = .chooseMain
+        }
+    }
+
+    // MARK: - biometric unlock (BIOMETRIC_UNLOCK_SPEC.md)
+
+    /// Whether the password screen may offer Touch ID / Face ID now.
+    var biometricOfferable: Bool {
+        BiometricUnlock(manager: manager).offerableVaultId(manager: manager) != nil
+    }
+
+    /// Open the enrolled vault with Touch ID / Face ID.
+    /// - Returns: false when the user should type the password instead.
+    @discardableResult
+    func openWithBiometric() async -> Bool {
+        guard configureSession == nil else { return false }
+        lastError = nil
+        let name = BiometricUnlock.biometryName
+        let outcome = await BiometricUnlock(manager: manager).unlock(
+            manager: manager,
+            reason: String(localized: "Open your Freer vault"),
+            fallbackTitle: String(localized: "Use password"))
+        switch outcome {
+        case .opened(let cs):
+            lockNotice = nil
+            await didOpen(cs)
+            return true
+        case .cancelled:
+            return false
+        case .failed(let failure):
+            lastError = Self.biometricMessage(failure, name: name)
+            return false
+        }
+    }
+
+    static func biometricMessage(_ failure: BiometricUnlock.Failure, name: String) -> String {
+        switch failure {
+        case .invalidated:
+            return String(localized: "\(name) unlock was turned off because the fingerprints or faces on this device changed.")
+        case .tooManyFailures:
+            return String(localized: "Too many failed attempts. \(name) unlock is off; use the password.")
+        case .lockout:
+            return String(localized: "\(name) is locked. Use the password.")
+        case .unavailable:
+            return String(localized: "\(name) unlock is not available. Use the password.")
         }
     }
 

@@ -147,12 +147,16 @@ public enum ConfigureCrypto {
         } catch {
             return nil
         }
-        let expected = verificationToken(symkey: candidate)
-        guard expected.count == record.passwordHash.count else { return nil }
+        return tokensEqual(verificationToken(symkey: candidate), record.passwordHash) ? candidate : nil
+    }
+
+    /// Full-length comparison of two verification tokens.
+    public static func tokensEqual(_ a: Data, _ b: Data) -> Bool {
+        guard a.count == b.count else { return false }
         var diff: UInt8 = 0
-        for i in 0..<expected.count {
-            diff |= expected[expected.startIndex + i] ^ record.passwordHash[record.passwordHash.startIndex + i]
+        for i in 0..<a.count {
+            diff |= a[a.startIndex + i] ^ b[b.startIndex + i]
         }
-        return diff == 0 ? candidate : nil
+        return diff == 0
     }
 }

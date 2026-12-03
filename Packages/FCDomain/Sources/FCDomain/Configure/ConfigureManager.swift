@@ -159,10 +159,26 @@ public final class ConfigureManager {
         return ConfigureSession(record: record, configure: configure, symkey: symkey, manager: self)
     }
 
+    /// Open the named Configure with a symkey already in hand, as
+    /// ``BiometricUnlock`` hands it back. The symkey must match the
+    /// recorded verification token, so only this vault's own key opens it.
+    public func openConfigure(passwordName: String, symkey: Data) throws -> ConfigureSession {
+        guard let record = try find(passwordName: passwordName) else {
+            throw Failure.notFound(passwordName: passwordName)
+        }
+        guard ConfigureCrypto.tokensEqual(ConfigureCrypto.verificationToken(symkey: symkey),
+                                          record.passwordHash) else {
+            throw Failure.wrongPassword
+        }
+        let configure = try readConfigureBody(for: record, symkey: symkey)
+        return ConfigureSession(record: record, configure: configure, symkey: symkey, manager: self)
+    }
+
     /// Delete a Configure: remove from the index, then unlink its
     /// directory. Returns `true` if something was removed.
     @discardableResult
     public func deleteConfigure(passwordName: String) throws -> Bool {
+        BiometricUnlock(manager: self).onVaultRemoved(vaultId: passwordName)
         var index = try readIndex()
         guard index.remove(passwordName: passwordName) else { return false }
         try writeIndex(index)
