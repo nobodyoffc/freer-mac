@@ -35,6 +35,9 @@ struct PublishMediaView: View {
         /// Records by contacts with See writings on — read from
         /// ``FollowingStore``, filled by ``FollowingSync``.
         case following = "Following"
+        /// The records this identity chose to keep, in its own order —
+        /// ``FavoritesStore``, local only.
+        case favorites = "Favorites"
         case mine = "Mine"
         case discover = "Discover"
         case deleted = "Deleted"
@@ -42,7 +45,7 @@ struct PublishMediaView: View {
         var id: String { rawValue }
 
         /// Whether the rows come from this Mac rather than a chain query.
-        var isLocal: Bool { self == .drafts || self == .following }
+        var isLocal: Bool { self == .drafts || self == .following || self == .favorites }
         /// What the chain query's `deleted` flag should be.
         var wantsDeleted: Bool? { isLocal ? nil : (self == .deleted) }
         /// Whether the query is scoped to the live FID.
@@ -50,6 +53,7 @@ struct PublishMediaView: View {
     }
 
     @State private var tab: Tab = .following
+    @State private var fav = FavoritesModel(kind: .image)  // replaced on appear by this pane's kind
     @State private var rows: [MediaRecord] = []
     @State private var drafts: [MediaRecord] = []
     @State private var followed: [Followed<MediaRecord>] = []
@@ -91,6 +95,7 @@ struct PublishMediaView: View {
         switch tab {
         case .drafts: return drafts
         case .following: return followed.map(\.record)
+        case .favorites: return fav.records(as: MediaRecord.self)
         default: return rows
         }
     }
@@ -147,6 +152,8 @@ struct PublishMediaView: View {
         .padding()
         .frame(minWidth: 640)
         .onAppear {
+            if fav.kind != FavoriteKind(kind) { fav = FavoritesModel(kind: FavoriteKind(kind)) }
+            fav.load(session)
             guard !didAutoLoad else { return }
             didAutoLoad = true
             loadLocal()
@@ -165,6 +172,7 @@ struct PublishMediaView: View {
             switch tab {
             case .drafts: loadLocal()
             case .following: loadFollowing()
+            case .favorites: Task { await fav.refresh(session, as: MediaRecord.self) }
             default: Task { await refresh() }
             }
         }
@@ -240,7 +248,7 @@ struct PublishMediaView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(width: 420)
+            .frame(width: 520)
 
             Spacer(minLength: 8)
 
@@ -281,6 +289,18 @@ struct PublishMediaView: View {
                 }
                 .disabled(appState.followingSyncing)
                 .help("Ask the chain what the contacts you follow have published since the last check")
+            } else if tab == .favorites {
+                Button {
+                    Task { await fav.refresh(session, as: MediaRecord.self) }
+                } label: {
+                    if fav.refreshing {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Label("Refresh", systemImage: "arrow.clockwise")
+                    }
+                }
+                .disabled(fav.refreshing)
+                .help("Read your favorites again from the chain")
             } else if tab != .drafts {
                 Button {
                     Task { await refresh() }
@@ -331,7 +351,9 @@ struct PublishMediaView: View {
 
     @ViewBuilder
     private var statusLine: some View {
-        if tab == .following {
+        if tab == .favorites {
+            FavoritesStatusLine(model: fav, filtering: !searchText.trimmingCharacters(in: .whitespaces).isEmpty)
+        } else if tab == .following {
             FollowingStatusLine(
                 kind: followedKind, count: followed.count,
                 unread: followed.filter(\.unread).count,
@@ -395,6 +417,8 @@ struct PublishMediaView: View {
                     row(record)
                         .padding(.vertical, 10)
                         .padding(.horizontal, 16)
+                        .favoriteReorder(fav, session: session, id: record.id,
+                                         enabled: tab == .favorites && searchText.trimmingCharacters(in: .whitespaces).isEmpty)
                     Divider()
                 }
                 if !tab.isLocal {
@@ -500,6 +524,13 @@ struct PublishMediaView: View {
             if record.onChain == false { editing = record } else { open(record) }
         }
         .contextMenu {
+            if record.onChain != false {
+                FavoriteMenuItems(model: fav, session: session, id: record.id, record: record,
+                                  ordering: tab == .favorites) { note in
+                    actionError = nil
+                    actionNote = note
+                }
+            }
             if record.onChain == false {
                 Button("Edit draft") { editing = record }
             } else {
@@ -528,6 +559,12 @@ struct PublishMediaView: View {
     private func actions(for record: MediaRecord) -> some View {
         let busy = busyId == record.id
         HStack(spacing: 8) {
+            if record.onChain != false {
+                FavoriteToggle(model: fav, session: session, id: record.id, record: record) { note in
+                    actionError = nil
+                    actionNote = note
+                }
+            }
             if record.onChain == false {
                 Button {
                     editing = record
@@ -576,6 +613,11 @@ struct PublishMediaView: View {
     /// me" before "what state is it in".
     private func chips(for record: MediaRecord) -> [(String, Color)] {
         var out: [(String, Color)] = []
+        if tab == .favorites && fav.isMissing(record.id) {
+            out.append((String(localized: "Not found"), .orange))
+        } else if tab != .favorites && fav.contains(record.id) {
+            out.append((String(localized: "Favorite"), .yellow))
+        }
         if record.publisher == session.liveFid { out.append((String(localized: "Mine"), .blue)) }
         if tab == .following, let f = followedById[record.id],
            let c = FollowingTab.chip(f.change, unread: f.unread) {
@@ -902,6 +944,8 @@ struct PublishMediaView: View {
                 Text("Deleting retires the record: it stays on the chain, flagged deleted, and Recover puts it back. The file on DISK is not touched. None of yours are deleted.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+            case .favorites:
+                FavoritesEmptyContent()
             case .drafts:
                 Label("No drafts", systemImage: "tray")
                     .font(.headline)

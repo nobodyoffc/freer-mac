@@ -29,6 +29,9 @@ struct PublishTextView: View {
         /// Records by contacts with See writings on — read from
         /// ``FollowingStore``, filled by ``FollowingSync``.
         case following = "Following"
+        /// The records this identity chose to keep, in its own order —
+        /// ``FavoritesStore``, local only.
+        case favorites = "Favorites"
         case mine = "Mine"
         case discover = "Discover"
         case deleted = "Deleted"
@@ -36,7 +39,7 @@ struct PublishTextView: View {
         var id: String { rawValue }
 
         /// Whether the rows come from this Mac rather than a chain query.
-        var isLocal: Bool { self == .drafts || self == .following }
+        var isLocal: Bool { self == .drafts || self == .following || self == .favorites }
         /// What the chain query's `deleted` flag should be.
         var wantsDeleted: Bool? { isLocal ? nil : (self == .deleted) }
         /// Whether the query is scoped to the live FID.
@@ -44,6 +47,7 @@ struct PublishTextView: View {
     }
 
     @State private var tab: Tab = .following
+    @State private var fav = FavoritesModel(kind: .text)
     @State private var rows: [TextRecord] = []
     @State private var drafts: [TextRecord] = []
     @State private var followed: [Followed<TextRecord>] = []
@@ -85,6 +89,7 @@ struct PublishTextView: View {
         switch tab {
         case .drafts: return drafts
         case .following: return followed.map(\.record)
+        case .favorites: return fav.records(as: TextRecord.self)
         default: return rows
         }
     }
@@ -139,6 +144,7 @@ struct PublishTextView: View {
         .padding()
         .frame(minWidth: 640)
         .onAppear {
+            fav.load(session)
             guard !didAutoLoad else { return }
             didAutoLoad = true
             loadLocal()
@@ -157,6 +163,7 @@ struct PublishTextView: View {
             switch tab {
             case .drafts: loadLocal()
             case .following: loadFollowing()
+            case .favorites: Task { await fav.refresh(session, as: TextRecord.self) }
             default: Task { await refresh() }
             }
         }
@@ -229,7 +236,7 @@ struct PublishTextView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(width: 420)
+            .frame(width: 520)
 
             Spacer(minLength: 8)
 
@@ -270,6 +277,18 @@ struct PublishTextView: View {
                 }
                 .disabled(appState.followingSyncing)
                 .help("Ask the chain what the contacts you follow have published since the last check")
+            } else if tab == .favorites {
+                Button {
+                    Task { await fav.refresh(session, as: TextRecord.self) }
+                } label: {
+                    if fav.refreshing {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Label("Refresh", systemImage: "arrow.clockwise")
+                    }
+                }
+                .disabled(fav.refreshing)
+                .help("Read your favorites again from the chain")
             } else if tab != .drafts {
                 Button {
                     Task { await refresh() }
@@ -320,7 +339,9 @@ struct PublishTextView: View {
 
     @ViewBuilder
     private var statusLine: some View {
-        if tab == .following {
+        if tab == .favorites {
+            FavoritesStatusLine(model: fav, filtering: !searchText.trimmingCharacters(in: .whitespaces).isEmpty)
+        } else if tab == .following {
             FollowingStatusLine(
                 kind: .text, count: followed.count,
                 unread: followed.filter(\.unread).count,
@@ -384,6 +405,8 @@ struct PublishTextView: View {
                     row(record)
                         .padding(.vertical, 10)
                         .padding(.horizontal, 16)
+                        .favoriteReorder(fav, session: session, id: record.id,
+                                         enabled: tab == .favorites && searchText.trimmingCharacters(in: .whitespaces).isEmpty)
                     Divider()
                 }
                 if !tab.isLocal {
@@ -490,6 +513,13 @@ struct PublishTextView: View {
             if record.onChain == false { editing = record } else { open(record) }
         }
         .contextMenu {
+            if record.onChain != false {
+                FavoriteMenuItems(model: fav, session: session, id: record.id, record: record,
+                                  ordering: tab == .favorites) { note in
+                    actionError = nil
+                    actionNote = note
+                }
+            }
             if record.onChain == false {
                 Button("Edit draft") { editing = record }
             } else {
@@ -518,6 +548,12 @@ struct PublishTextView: View {
     private func actions(for record: TextRecord) -> some View {
         let busy = busyId == record.id
         HStack(spacing: 8) {
+            if record.onChain != false {
+                FavoriteToggle(model: fav, session: session, id: record.id, record: record) { note in
+                    actionError = nil
+                    actionNote = note
+                }
+            }
             if record.onChain == false {
                 Button {
                     editing = record
@@ -566,6 +602,11 @@ struct PublishTextView: View {
     /// me" before "what state is it in".
     private func chips(for record: TextRecord) -> [(String, Color)] {
         var out: [(String, Color)] = []
+        if tab == .favorites && fav.isMissing(record.id) {
+            out.append((String(localized: "Not found"), .orange))
+        } else if tab != .favorites && fav.contains(record.id) {
+            out.append((String(localized: "Favorite"), .yellow))
+        }
         if record.publisher == session.liveFid { out.append((String(localized: "Mine"), .blue)) }
         if tab == .following, let f = followedById[record.id],
            let c = FollowingTab.chip(f.change, unread: f.unread) {
@@ -888,6 +929,8 @@ struct PublishTextView: View {
                 Text("Deleting a text retires it: the record stays on the chain and stays readable, flagged deleted, and Recover puts it back. None of yours are deleted.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+            case .favorites:
+                FavoritesEmptyContent()
             case .drafts:
                 Label("No drafts", systemImage: "tray")
                     .font(.headline)

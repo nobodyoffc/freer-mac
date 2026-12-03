@@ -38,6 +38,9 @@ struct CodesView: View {
 
     private enum Tab: String, CaseIterable, Identifiable {
         case registry = "Registry"
+        /// The records this identity chose to keep, in its own order —
+        /// ``FavoritesStore``, local only.
+        case favorites = "Favorites"
         case mine = "Mine"
         case drafts = "Drafts"
         case hidden = "Hidden"
@@ -89,6 +92,7 @@ struct CodesView: View {
     }
 
     @State private var tab: Tab = .registry
+    @State private var fav = FavoritesModel(kind: .code)
     @State private var stateFilter: StateFilter = .live
 
     @State private var rows: [Code] = []
@@ -140,6 +144,7 @@ struct CodesView: View {
         switch tab {
         case .drafts: return drafts
         case .hidden: return hiddenRows
+        case .favorites: return fav.records(as: Code.self)
         default:      return rows.filter { !hiddenIds.contains($0.id) }
         }
     }
@@ -194,6 +199,7 @@ struct CodesView: View {
         .padding()
         .frame(minWidth: 680)
         .onAppear {
+            fav.load(session)
             guard !didAutoLoad else { return }
             didAutoLoad = true
             loadLocal()
@@ -209,6 +215,7 @@ struct CodesView: View {
             clearRows()
             loadLocal()
             if tab.isChainQuery { Task { await refresh() } }
+            if tab == .favorites { Task { await fav.refresh(session, as: Code.self) } }
         }
         .onChange(of: stateFilter) { _, _ in
             guard tab.isChainQuery else { return }
@@ -305,11 +312,11 @@ struct CodesView: View {
     private var toolbar: some View {
         HStack(spacing: 12) {
             Picker("", selection: $tab) {
-                ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(Tab.allCases) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(width: 320)
+            .frame(width: 420)
 
             Spacer(minLength: 8)
 
@@ -376,6 +383,20 @@ struct CodesView: View {
                 .help("Reload from the chain — with text in the search box, search the whole index for it")
             }
 
+            if tab == .favorites {
+                Button {
+                    Task { await fav.refresh(session, as: Code.self) }
+                } label: {
+                    if fav.refreshing {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Label("Refresh", systemImage: "arrow.clockwise")
+                    }
+                }
+                .disabled(fav.refreshing)
+                .help("Read your favorites again from the chain")
+            }
+
             if tab == .mine && session.canSign {
                 Button(selecting ? "Done" : "Select") {
                     selecting.toggle()
@@ -415,6 +436,8 @@ struct CodesView: View {
     private var statusLine: some View {
         HStack(spacing: 10) {
             switch tab {
+            case .favorites:
+                FavoritesStatusLine(model: fav, filtering: !searchText.trimmingCharacters(in: .whitespaces).isEmpty)
             case .drafts:
                 Text("\(drafts.count) draft\(drafts.count == 1 ? "" : "s") — nothing here is on the chain")
                     .font(.caption).foregroundStyle(.secondary)
@@ -473,6 +496,8 @@ struct CodesView: View {
                     row(code)
                         .padding(.vertical, 10)
                         .padding(.horizontal, 16)
+                        .favoriteReorder(fav, session: session, id: code.id,
+                                         enabled: tab == .favorites && searchText.trimmingCharacters(in: .whitespaces).isEmpty)
                     Divider()
                 }
                 if tab.isChainQuery {
@@ -589,6 +614,13 @@ struct CodesView: View {
             if code.onChain == false { composing = .draft(code) } else { detail = code }
         }
         .contextMenu {
+            if code.onChain != false {
+                FavoriteMenuItems(model: fav, session: session, id: code.id, record: code,
+                                  ordering: tab == .favorites) { note in
+                    actionError = nil
+                    actionNote = note
+                }
+            }
             if code.onChain == false {
                 Button("Edit draft") { composing = .draft(code) }
             }
@@ -614,6 +646,12 @@ struct CodesView: View {
     private func actions(for code: Code) -> some View {
         let busy = busyId == code.id
         HStack(spacing: 8) {
+            if code.onChain != false {
+                FavoriteToggle(model: fav, session: session, id: code.id, record: code) { note in
+                    actionError = nil
+                    actionNote = note
+                }
+            }
             if code.onChain == false {
                 Button {
                     composing = .draft(code)
@@ -688,6 +726,11 @@ struct CodesView: View {
     /// this to me" before "what state is it in".
     private func chips(for code: Code) -> [(String, Color)] {
         var out: [(String, Color)] = []
+        if tab == .favorites && fav.isMissing(code.id) {
+            out.append((String(localized: "Not found"), .orange))
+        } else if tab != .favorites && fav.contains(code.id) {
+            out.append((String(localized: "Favorite"), .yellow))
+        }
         if code.owner == session.liveFid { out.append((String(localized: "Mine"), .blue)) }
         if code.waiters?.contains(session.liveFid) == true { out.append((String(localized: "Waiter"), .teal)) }
 
@@ -1076,6 +1119,8 @@ struct CodesView: View {
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
+            case .favorites:
+                FavoritesEmptyContent()
             case .drafts:
                 Label("No drafts", systemImage: "doc.text")
                     .font(.headline)

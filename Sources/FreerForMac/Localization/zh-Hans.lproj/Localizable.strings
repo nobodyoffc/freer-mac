@@ -4012,3 +4012,27 @@
 "You can forward up to %lld messages at a time" = "一次最多转发 %lld 条消息";
 "Forward failed" = "转发失败";
 "Forwarded to %lld chats" = "已转发到 %lld 个会话";
+
+/* Favorites (FAVORITES_SPEC.md) */
+"Favorites" = "收藏";
+"Favorite" = "已收藏";
+"Favorited" = "已收藏";
+"Registry" = "登记";
+"Not found" = "未找到";
+"Move Up" = "上移";
+"Move Down" = "下移";
+"Move to Top" = "移到最前";
+"Add to Favorites" = "加入收藏";
+"Remove from Favorites" = "取消收藏";
+"Added to Favorites." = "已加入收藏。";
+"Removed from Favorites." = "已取消收藏。";
+"Added %lld to Favorites." = "已收藏 %lld 项。";
+"This list already has %lld favorites. Remove one first." = "这一类已有 %lld 个收藏，请先移除一个。";
+"%lld favorites — kept only on this device" = "%lld 个收藏——只保存在这台设备上";
+"Checking the chain…" = "正在核对链上记录…";
+"Couldn't reach the chain — showing what was kept" = "无法连接链上——显示的是已保存的内容";
+"Drag a row to reorder" = "拖动一行即可调整顺序";
+"No favorites yet" = "还没有收藏";
+"Choose Add to Favorites on any published record — from its row's bookmark or its menu — and it is kept here, in the order you drag it into. Favorites stay on this device: nothing is carved or uploaded, and each one is checked against the chain when this tab opens." = "在任何已发布记录上选择“加入收藏”——用它那一行的书签或菜单——它就会保存在这里，顺序由你拖动决定。收藏只保存在这台设备上：不上链、不上传，每次打开此标签时都会到链上核对一遍。";
+"Add to Favorites — kept only on this device" = "加入收藏——只保存在这台设备上";
+"Read your favorites again from the chain" = "从链上重新读取你的收藏";

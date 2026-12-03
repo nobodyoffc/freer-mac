@@ -459,6 +459,13 @@ public final class ActiveSession {
     /// and how far each index has been read. See ``FollowingSync``.
     public lazy var following: FollowingStore = FollowingStore(kv: storage)
 
+    /// The user's favorites, one ordered list per kind. Local only; see
+    /// FAVORITES_SPEC.md and ``FavoritesStore``.
+    public lazy var favorites: FavoritesStore = FavoritesStore(kv: storage)
+
+    /// Re-reads favorites from the chain.
+    public var favoritesService: FavoritesService { FavoritesService(fapi: fapi) }
+
     /// A pass over every followed contact's new records — at login, and
     /// from a Following tab's Refresh.
     public var followingSync: FollowingSync {
