@@ -139,6 +139,7 @@ public struct CodeService {
         owner: String? = nil,
         active: Bool? = nil,
         closed: Bool? = nil,
+        sortField: Field? = nil,
         ascending: Bool = false,
         after: [String]? = nil,
         size: Int = 25,
@@ -154,10 +155,7 @@ public struct CodeService {
 
         var dict: [String: Any] = [
             "entity": Self.index,
-            "sort": [
-                ["field": Field.lastHeight.wire, "order": order],
-                ["field": Field.id.wire,         "order": order]
-            ],
+            "sort": FcdslSort.clause(sortField?.wire, default: Field.lastHeight.wire, id: Field.id.wire, order: order),
             "size": String(size)
         ]
         if !query.isEmpty { dict["query"] = query }

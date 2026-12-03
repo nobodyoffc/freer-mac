@@ -108,8 +108,8 @@ struct PublishMediaView: View {
 
     private var filtered: [MediaRecord] {
         let q = searchText.trimmingCharacters(in: .whitespaces)
-        guard !q.isEmpty else { return source }
-        return source.filter { $0.matches(query: q) }
+        let rows = q.isEmpty ? source : source.filter { $0.matches(query: q) }
+        return !tab.isLocal ? rows : LocalSort.sorted(rows, by: sortField?.name, ascending: ascending)
     }
 
     var body: some View {
@@ -162,6 +162,8 @@ struct PublishMediaView: View {
             loadFollowing()
         }
         .onChange(of: appState.followingRevision) { _, _ in loadFollowing() }
+        .onChange(of: sortField) { _, _ in resort() }
+        .onChange(of: ascending) { _, _ in resort() }
         .onChange(of: tab) { _, _ in
             selection = []
             selecting = false
@@ -255,6 +257,10 @@ struct PublishMediaView: View {
             SearchField(String(localized: "Search title, summary, FID…"), text: $searchText, minWidth: 150)
                 .help("Filters the rows loaded here. Search chain looks through the whole index.")
 
+            SortMenu(field: $sortField, ascending: $ascending, fields: PublishService.Field.sortable,
+                     label: { $0.label }, defaultLabel: tab == .favorites ? String(localized: "Your order") : tab == .following ? String(localized: "Unread first") : String(localized: "Height (default)"),
+                     orderApplies: sortField != nil || !tab.isLocal)
+
             if !tab.isLocal {
                 Menu {
                     Picker("Search in", selection: $inField) {
@@ -263,13 +269,6 @@ struct PublishMediaView: View {
                             Text($0.label).tag(PublishService.Field?.some($0))
                         }
                     }
-                    Picker("Sort by", selection: $sortField) {
-                        Text("Height (default)").tag(PublishService.Field?.none)
-                        ForEach(PublishService.Field.sortable) {
-                            Text($0.label).tag(PublishService.Field?.some($0))
-                        }
-                    }
-                    Toggle("Oldest first", isOn: $ascending)
                     Divider()
                     Button("Search chain") { Task { await searchChain() } }
                         .disabled(searchText.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -418,7 +417,7 @@ struct PublishMediaView: View {
                         .padding(.vertical, 10)
                         .padding(.horizontal, 16)
                         .favoriteReorder(fav, session: session, id: record.id,
-                                         enabled: tab == .favorites && searchText.trimmingCharacters(in: .whitespaces).isEmpty)
+                                         enabled: tab == .favorites && sortField == nil && searchText.trimmingCharacters(in: .whitespaces).isEmpty)
                     Divider()
                 }
                 if !tab.isLocal {
@@ -696,6 +695,12 @@ struct PublishMediaView: View {
         }
     }
 
+    /// A new sort reloads a chain tab; a local tab re-sorts as it draws.
+    private func resort() {
+        guard !tab.isLocal else { return }
+        Task { if chainQuery != nil { await searchChain() } else { await refresh() } }
+    }
+
     private func refresh() async {
         guard !tab.isLocal else { return }
         loading = true
@@ -705,7 +710,7 @@ struct PublishMediaView: View {
                 kind: kind,
                 publisher: tab.isMine ? session.liveFid : nil,
                 deleted: tab.wantsDeleted,
-                ascending: ascending,
+                sortField: sortField, ascending: ascending,
                 size: Self.pageSize
             )
             let (kept, dropped) = belongingToTab(page.rows)
@@ -769,7 +774,7 @@ struct PublishMediaView: View {
                 page = try await session.publish.fetchMedia(
                     kind: kind,
                     publisher: tab.isMine ? session.liveFid : nil,
-                    deleted: tab.wantsDeleted, ascending: ascending,
+                    deleted: tab.wantsDeleted, sortField: sortField, ascending: ascending,
                     after: cursor, size: Self.pageSize
                 )
             }

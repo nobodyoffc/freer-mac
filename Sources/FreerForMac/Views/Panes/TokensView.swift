@@ -196,6 +196,8 @@ struct TokensView: View {
             loadLocal()
             Task { await refresh() }
         }
+        .onChange(of: sortField) { _, _ in resort() }
+        .onChange(of: ascending) { _, _ in resort() }
         .onChange(of: tab) { _, _ in
             // Every tab starts empty and can only be filled by a fetch
             // made *for that tab*. Leaving the old rows up while the new
@@ -289,6 +291,9 @@ struct TokensView: View {
                 .help("Filters the rows loaded here. Search chain looks through the whole index.")
 
             if tab == .tokens {
+                SortMenu(field: $sortField, ascending: $ascending, fields: TokenService.TokenField.sortable,
+                         label: { $0.label }, defaultLabel: String(localized: "Height (default)"))
+
                 Menu {
                     Picker("Search in", selection: $tokenField) {
                         Text("Any field").tag(TokenService.TokenField?.none)
@@ -296,13 +301,6 @@ struct TokensView: View {
                             Text($0.label).tag(TokenService.TokenField?.some($0))
                         }
                     }
-                    Picker("Sort by", selection: $sortField) {
-                        Text("Height (default)").tag(TokenService.TokenField?.none)
-                        ForEach(TokenService.TokenField.sortable) {
-                            Text($0.label).tag(TokenService.TokenField?.some($0))
-                        }
-                    }
-                    Toggle("Oldest first", isOn: $ascending)
                     Divider()
                     Button("Search chain") { Task { await searchChain() } }
                         .disabled(searchText.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -775,6 +773,12 @@ struct TokensView: View {
         }
     }
 
+    /// A new sort reads the tokens list again in that order.
+    private func resort() {
+        guard tab == .tokens else { return }
+        Task { if chainQuery != nil { await searchChain() } else { await refresh() } }
+    }
+
     private func refresh() async {
         loading = true
         defer { loading = false }
@@ -798,7 +802,7 @@ struct TokensView: View {
                 await resolveTokens(for: page.rows)
             case .tokens:
                 let page = try await session.tokenService.fetchTokens(
-                    ascending: ascending, size: Self.pageSize
+                    sortField: sortField, ascending: ascending, size: Self.pageSize
                 )
                 chainTokens = page.rows
                 total = page.total
@@ -879,7 +883,7 @@ struct TokensView: View {
                     )
                 } else {
                     page = try await session.tokenService.fetchTokens(
-                        ascending: ascending, after: cursor, size: Self.pageSize
+                        sortField: sortField, ascending: ascending, after: cursor, size: Self.pageSize
                     )
                 }
                 chainTokens += page.rows

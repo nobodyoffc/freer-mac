@@ -19,6 +19,8 @@ struct SecretsView: View {
 
     @State private var tab: Tab = .secrets
     @State private var rows: [Secret] = []
+    @State private var sortKey: SecretSort?
+    @State private var ascending = false
     @State private var loadError: String?
     @State private var search = ""
 
@@ -42,9 +44,11 @@ struct SecretsView: View {
     /// Rows surviving the search box. Content is never matched — see
     /// `Secret.matches(query:)` for why.
     private var filtered: [Secret] {
-        search.trimmingCharacters(in: .whitespaces).isEmpty
+        let found = search.trimmingCharacters(in: .whitespaces).isEmpty
             ? rows
             : rows.filter { $0.matches(query: search) }
+        guard let key = sortKey else { return found }
+        return LocalSort.sorted(found, ascending: ascending, by: key.value)
     }
 
     var body: some View {
@@ -64,6 +68,10 @@ struct SecretsView: View {
 
                 SearchField(String(localized: "Search title, type, memo…"), text: $search, minWidth: 140)
                     .help("Matches title, type, memo, and id — never the encrypted content")
+
+                SortMenu(field: $sortKey, ascending: $ascending, fields: SecretSort.allCases,
+                         label: { $0.label }, defaultLabel: String(localized: "Default"),
+                         orderApplies: sortKey != nil)
 
                 Button {
                     Task { await syncFromChain() }

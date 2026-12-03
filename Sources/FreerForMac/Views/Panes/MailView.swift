@@ -32,6 +32,8 @@ struct MailView: View {
 
     @State private var tab: Tab = .inbox
     @State private var rows: [Mail] = []
+    @State private var sortKey: MailSort?
+    @State private var ascending = false
     @State private var loadError: String?
     @State private var search = ""
     @State private var visibleLimit = 50
@@ -76,8 +78,9 @@ struct MailView: View {
     /// contributes nothing — see `Mail.matches(query:)`.
     private var filtered: [Mail] {
         let needle = search.trimmingCharacters(in: .whitespaces)
-        guard !needle.isEmpty else { return tabRows }
-        return tabRows.filter { withBody($0).matches(query: needle) }
+        let found = needle.isEmpty ? tabRows : tabRows.filter { withBody($0).matches(query: needle) }
+        guard let key = sortKey else { return found }
+        return LocalSort.sorted(found, ascending: ascending, by: key.value)
     }
 
     private var visible: [Mail] { Array(filtered.prefix(visibleLimit)) }
@@ -214,6 +217,10 @@ struct MailView: View {
 
             SearchField(String(localized: "Search sender, body, id…"), text: $search, minWidth: 140)
                 .help("Matches the correspondents, their names, the id, and the body of any Cmail that has been decrypted")
+
+            SortMenu(field: $sortKey, ascending: $ascending, fields: MailSort.allCases,
+                         label: { $0.label }, defaultLabel: String(localized: "Default"),
+                         orderApplies: sortKey != nil)
 
             if unreadCount > 0 {
                 Button("Mark all read") { markAllRead() }

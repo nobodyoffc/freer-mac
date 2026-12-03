@@ -168,6 +168,7 @@ public struct TokenService {
     /// by looking at the ones that exist. What you hold is a different
     /// index — see ``fetchHolders(for:ascending:after:size:timeoutMs:)``.
     public func fetchTokens(
+        sortField: TokenField? = nil,
         ascending: Bool = false,
         after: [String]? = nil,
         size: Int = 25,
@@ -176,10 +177,7 @@ public struct TokenService {
         let order = ascending ? "asc" : "desc"
         var dict: [String: Any] = [
             "entity": Self.tokenIndex,
-            "sort": [
-                ["field": TokenField.lastHeight.wire, "order": order],
-                ["field": TokenField.id.wire,         "order": order]
-            ],
+            "sort": FcdslSort.clause(sortField?.wire, default: TokenField.lastHeight.wire, id: TokenField.id.wire, order: order),
             "size": String(size)
         ]
         if let after, !after.isEmpty { dict["after"] = after }
@@ -255,6 +253,7 @@ public struct TokenService {
     /// caller's decision, not this one's.
     public func fetchHolders(
         for fid: String,
+        sortField: HolderField? = nil,
         ascending: Bool = false,
         after: [String]? = nil,
         size: Int = 25,
@@ -264,10 +263,7 @@ public struct TokenService {
         var dict: [String: Any] = [
             "entity": Self.holderIndex,
             "query": ["terms": ["fields": [HolderField.fid.wire], "values": [fid]]],
-            "sort": [
-                ["field": HolderField.lastHeight.wire, "order": order],
-                ["field": HolderField.id.wire,         "order": order]
-            ],
+            "sort": FcdslSort.clause(sortField?.wire, default: HolderField.lastHeight.wire, id: HolderField.id.wire, order: order),
             "size": String(size)
         ]
         if let after, !after.isEmpty { dict["after"] = after }

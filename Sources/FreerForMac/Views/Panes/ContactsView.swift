@@ -15,6 +15,8 @@ struct ContactsView: View {
     let session: ActiveSession
 
     @State private var rows: [Contact] = []
+    @State private var sortKey: ContactSort?
+    @State private var ascending = false
     @State private var loadError: String?
     @State private var search: String = ""
 
@@ -48,6 +50,11 @@ struct ContactsView: View {
 
     private var filtered: [Contact] {
         let q = search.trimmingCharacters(in: .whitespaces)
+        guard let key = sortKey else { return matching(q) }
+        return LocalSort.sorted(matching(q), ascending: ascending, by: key.value)
+    }
+
+    private func matching(_ q: String) -> [Contact] {
         guard !q.isEmpty else { return rows }
         let needle = q.lowercased()
         return rows.filter { c in
@@ -75,6 +82,9 @@ struct ContactsView: View {
                 }
                 Spacer()
                 SearchField(String(localized: "Search name, FID, title…"), text: $search)
+                SortMenu(field: $sortKey, ascending: $ascending, fields: ContactSort.allCases,
+                         label: { $0.label }, defaultLabel: String(localized: "Default"),
+                         orderApplies: sortKey != nil)
                 Button {
                     Task { await syncFromChain() }
                 } label: {

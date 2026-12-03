@@ -108,6 +108,8 @@ struct NewsView: View {
             loadCache()
             Task { await refresh() }
         }
+        .onChange(of: sortField) { _, _ in resort() }
+        .onChange(of: ascending) { _, _ in resort() }
         .sheet(item: $detail) { item in
             NewsDetailSheet(
                 session: session,
@@ -431,15 +433,21 @@ struct NewsView: View {
 
         let watermark = (try? session.newsCache.lastSeenHeight()) ?? nil
         do {
-            let page = try await session.newsService.fetch(.newest, size: Self.pageSize)
+            // A sort other than newest-first browses in that order, paged
+            // by the server's cursor; only the default page is kept.
+            let sorted = isSorted
+            let page = sorted
+                ? try await session.newsService.browse(
+                    sortField: sortField ?? News.timeField, ascending: ascending, size: Self.pageSize)
+                : try await session.newsService.fetch(.newest, size: Self.pageSize)
             rows = NewsService.markingNew(page.news, sinceHeight: watermark)
             total = page.total
             hasMoreOlder = page.news.count >= Self.pageSize
-            searchCursor = nil
+            searchCursor = sorted ? page.last : nil
             chainQuery = nil
             loadError = nil
             showingCacheFrom = nil
-            try? session.newsCache.save(news: rows, bestHeight: page.bestHeight)
+            if !sorted { try? session.newsCache.save(news: rows, bestHeight: page.bestHeight) }
             Task { await resolveNames(for: rows) }
         } catch {
             loadError = String(describing: error)
@@ -472,6 +480,12 @@ struct NewsView: View {
                     size: Self.pageSize
                 )
                 searchCursor = page.last
+            } else if isSorted {
+                page = try await session.newsService.browse(
+                    sortField: sortField ?? News.timeField, ascending: ascending,
+                    after: searchCursor, size: Self.pageSize
+                )
+                searchCursor = page.last
             } else {
                 page = try await session.newsService.fetch(
                     .older, reference: rows.last, size: Self.pageSize
@@ -486,13 +500,21 @@ struct NewsView: View {
                 // so stop offering a button that does nothing.
                 hasMoreOlder = false
             }
-            if chainQuery == nil {
+            if chainQuery == nil && !isSorted {
                 try? session.newsCache.save(news: rows)
             }
             Task { await resolveNames(for: page.news) }
         } catch {
             loadError = String(describing: error)
         }
+    }
+
+    /// Whether the list is in an order other than newest-first.
+    private var isSorted: Bool { sortField != nil || ascending }
+
+    /// A new sort reads the chain again in that order.
+    private func resort() {
+        Task { if chainQuery != nil { await runChainSearch() } else { await refresh() } }
     }
 
     private func runChainSearch() async {

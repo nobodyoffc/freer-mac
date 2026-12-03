@@ -184,6 +184,7 @@ public struct PublishService {
     public func fetchTexts(
         publisher: String? = nil,
         deleted: Bool? = false,
+        sortField: Field? = nil,
         ascending: Bool = false,
         after: [String]? = nil,
         size: Int = 25,
@@ -191,7 +192,7 @@ public struct PublishService {
     ) async throws -> Page<TextRecord> {
         let dict = browseRequest(
             index: Self.textIndex, publisher: publisher, deleted: deleted,
-            ascending: ascending, after: after, size: size
+            sortField: sortField, ascending: ascending, after: after, size: size
         )
         return try await run(dict, timeoutMs: timeoutMs, as: TextRecord.self)
     }
@@ -243,6 +244,7 @@ public struct PublishService {
         kind: MediaKind,
         publisher: String? = nil,
         deleted: Bool? = false,
+        sortField: Field? = nil,
         ascending: Bool = false,
         after: [String]? = nil,
         size: Int = 25,
@@ -250,7 +252,7 @@ public struct PublishService {
     ) async throws -> Page<MediaRecord> {
         let dict = browseRequest(
             index: kind.index, publisher: publisher, deleted: deleted,
-            ascending: ascending, after: after, size: size
+            sortField: sortField, ascending: ascending, after: after, size: size
         )
         return try await run(dict, timeoutMs: timeoutMs, as: MediaRecord.self).stamped(kind)
     }
@@ -301,6 +303,7 @@ public struct PublishService {
     /// nothing can retire a statement.
     public func fetchStatements(
         publisher: String? = nil,
+        sortField: Field? = nil,
         ascending: Bool = false,
         after: [String]? = nil,
         size: Int = 25,
@@ -309,10 +312,7 @@ public struct PublishService {
         let order = ascending ? "asc" : "desc"
         var dict: [String: Any] = [
             "entity": Self.statementIndex,
-            "sort": [
-                ["field": Field.birthHeight.name, "order": order],
-                ["field": Field.id.name, "order": order]
-            ],
+            "sort": FcdslSort.clause(sortField?.name, default: Field.birthHeight.name, id: Field.id.name, order: order),
             "size": String(size)
         ]
         if let publisher, !publisher.isEmpty {
@@ -550,7 +550,7 @@ public struct PublishService {
 
     private func browseRequest(
         index: String, publisher: String?, deleted: Bool?,
-        ascending: Bool, after: [String]?, size: Int
+        sortField: Field? = nil, ascending: Bool, after: [String]?, size: Int
     ) -> [String: Any] {
         let order = ascending ? "asc" : "desc"
         var query: [String: Any] = [:]
@@ -566,10 +566,7 @@ public struct PublishService {
         }
         var dict: [String: Any] = [
             "entity": index,
-            "sort": [
-                ["field": Field.lastHeight.name, "order": order],
-                ["field": Field.id.name, "order": order]
-            ],
+            "sort": FcdslSort.clause(sortField?.name, default: Field.lastHeight.name, id: Field.id.name, order: order),
             "size": String(size)
         ]
         if !query.isEmpty { dict["query"] = query }

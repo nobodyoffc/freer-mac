@@ -19,6 +19,8 @@ struct FilesView: View {
     let session: ActiveSession
 
     @State private var rows: [Hat] = []
+    @State private var sortKey: FileSort?
+    @State private var ascending = false
     @State private var statuses: [String: RowStatus] = [:]
     @State private var loadError: String?
     @State private var search = ""
@@ -197,6 +199,10 @@ struct FilesView: View {
         HStack(spacing: 12) {
             SearchField(String(localized: "Search name, description, type, location…"), text: $search, maxWidth: 320)
 
+            SortMenu(field: $sortKey, ascending: $ascending, fields: FileSort.allCases,
+                         label: { $0.label }, defaultLabel: String(localized: "Default"),
+                         orderApplies: sortKey != nil)
+
             Spacer()
 
             Button {
@@ -250,8 +256,9 @@ struct FilesView: View {
 
     private var visibleRows: [Hat] {
         let needle = search.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !needle.isEmpty else { return rows }
-        return rows.filter { $0.matches(query: needle) }
+        let found = needle.isEmpty ? rows : rows.filter { $0.matches(query: needle) }
+        guard let key = sortKey else { return found }
+        return LocalSort.sorted(found, ascending: ascending, by: key.value)
     }
 
     @ViewBuilder

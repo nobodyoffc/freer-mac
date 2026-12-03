@@ -4059,3 +4059,19 @@
 "Anyone who can hold this device to your finger or face can open this vault.\n\nOnly one vault on this device can use biometric unlock. Turning it on here turns it off for any other vault.\n\nIf you keep more than one vault, a vault with biometric unlock is no longer hidden: the password screen offers it for this vault.\n\nThe password is still needed after a restart, every 3 days, and for backing up keys." = "任何能把本设备放到你的手指或面前的人，都能打开这个保险库。\n\n本设备只能有一个保险库使用生物识别解锁。在这里开启，会关闭其他任何保险库的生物识别解锁。\n\n如果你有多个保险库，开启生物识别的那个将不再隐蔽：密码界面会为它提供生物识别。\n\n重启后、每满 3 天、备份私钥时，仍需输入密码。";
 "%@ is locked after too many tries. Lock this device and unlock it with its own password, then come back." = "%@因尝试次数过多已被锁定。请锁定本设备，再用设备自己的密码解锁，然后回来。";
 "%@ can't be used right now." = "%@暂时无法使用。";
+
+/* Construct Following tab (App / Service / Protocol / Code) */
+"apps" = "应用";
+"services" = "服务";
+"protocols" = "协议";
+"code records" = "代码";
+"Check the chain for what the contacts you follow have changed" = "到链上查看你关注的联系人有哪些变动";
+"Turn on %@ in a contact and the %@ they register appear here, new and changed ones first. They are checked when this pane opens, and when you press Refresh — never in the background. The first check for a contact brings their latest ten." = "在联系人中打开“%1$@”，其登记的%2$@就会出现在这里，新的和有变动的排在前面。只在打开此页面和点“刷新”时检查，从不在后台检查。首次检查一个联系人时取回其最新的十条。";
+
+/* Sort menu */
+"Your order" = "自定顺序";
+"Unread first" = "未读优先";
+"Default" = "默认";
+"Sender" = "发件人";
+"Recent" = "最近";
+"Sort this list — on the chain tabs the index sorts it, on the others the rows kept here are sorted" = "排序此列表：链上标签页由索引排序，其他标签页对本机保存的条目排序";

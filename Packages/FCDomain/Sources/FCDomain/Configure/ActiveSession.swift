@@ -458,6 +458,9 @@ public final class ActiveSession {
     /// Records by contacts followed with `seeStatement` / `seeWritings`,
     /// and how far each index has been read. See ``FollowingSync``.
     public lazy var following: FollowingStore = FollowingStore(kv: storage)
+    /// App, service, protocol and code records by followed contacts.
+    /// See ``ConstructFollowingSync``.
+    public lazy var constructFollowing: ConstructFollowingStore = ConstructFollowingStore(kv: storage)
 
     /// The user's favorites, one ordered list per kind. Local only; see
     /// FAVORITES_SPEC.md and ``FavoritesStore``.

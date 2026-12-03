@@ -93,8 +93,8 @@ struct ProofsView: View {
 
     private var filtered: [Proof] {
         let q = searchText.trimmingCharacters(in: .whitespaces)
-        guard !q.isEmpty else { return source }
-        return source.filter { $0.matches(query: q) }
+        let rows = q.isEmpty ? source : source.filter { $0.matches(query: q) }
+        return tab != .drafts ? rows : LocalSort.sorted(rows, by: sortField?.name, ascending: ascending)
     }
 
     private var awaitingMe: Int {
@@ -149,6 +149,8 @@ struct ProofsView: View {
             loadLocal()
             Task { await refresh() }
         }
+        .onChange(of: sortField) { _, _ in resort() }
+        .onChange(of: ascending) { _, _ in resort() }
         .onChange(of: tab) { _, _ in
             selection = []
             selecting = false
@@ -261,6 +263,10 @@ struct ProofsView: View {
             SearchField(String(localized: "Search title, content, FID…"), text: $searchText, minWidth: 150)
                 .help("Filters the rows loaded here. Search chain looks through the whole index.")
 
+            SortMenu(field: $sortField, ascending: $ascending, fields: ProofService.Field.sortable,
+                     label: { $0.label }, defaultLabel: String(localized: "Height (default)"),
+                     orderApplies: sortField != nil || tab != .drafts)
+
             if tab != .drafts {
                 Menu {
                     Picker("Search in", selection: $inField) {
@@ -269,13 +275,6 @@ struct ProofsView: View {
                             Text($0.label).tag(ProofService.Field?.some($0))
                         }
                     }
-                    Picker("Sort by", selection: $sortField) {
-                        Text("Height (default)").tag(ProofService.Field?.none)
-                        ForEach(ProofService.Field.sortable) {
-                            Text($0.label).tag(ProofService.Field?.some($0))
-                        }
-                    }
-                    Toggle("Oldest first", isOn: $ascending)
                     Divider()
                     Button("Search chain") { Task { await searchChain() } }
                         .disabled(searchText.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -641,6 +640,12 @@ struct ProofsView: View {
         }
     }
 
+    /// A new sort reloads a chain tab; a local tab re-sorts as it draws.
+    private func resort() {
+        guard tab != .drafts else { return }
+        Task { if chainQuery != nil { await searchChain() } else { await refresh() } }
+    }
+
     private func refresh() async {
         guard tab != .drafts else { return }
         loading = true
@@ -649,7 +654,7 @@ struct ProofsView: View {
             let page = try await session.proofService.fetchProofs(
                 for: session.liveFid,
                 destroyed: tab.wantsDestroyed,
-                ascending: ascending,
+                sortField: sortField, ascending: ascending,
                 size: Self.pageSize
             )
             let (kept, dropped) = belongingToTab(page.proofs)
@@ -759,7 +764,7 @@ struct ProofsView: View {
             } else {
                 page = try await session.proofService.fetchProofs(
                     for: session.liveFid, destroyed: tab.wantsDestroyed,
-                    ascending: ascending, after: after, size: Self.pageSize
+                    sortField: sortField, ascending: ascending, after: after, size: Self.pageSize
                 )
             }
             let known = Set(rows.map(\.id))

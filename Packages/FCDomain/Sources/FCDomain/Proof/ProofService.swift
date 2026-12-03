@@ -117,6 +117,7 @@ public struct ProofService {
     public func fetchProofs(
         for fid: String,
         destroyed: Bool? = false,
+        sortField: Field? = nil,
         ascending: Bool = false,
         after: [String]? = nil,
         size: Int = 25,
@@ -137,10 +138,7 @@ public struct ProofService {
         var dict: [String: Any] = [
             "entity": Self.index,
             "query": query,
-            "sort": [
-                ["field": Field.lastHeight.name, "order": order],
-                ["field": Field.id.name,         "order": order]
-            ],
+            "sort": FcdslSort.clause(sortField?.name, default: Field.lastHeight.name, id: Field.id.name, order: order),
             "size": String(size)
         ]
         if let after, !after.isEmpty { dict["after"] = after }

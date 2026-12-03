@@ -17,17 +17,22 @@ public struct SearchField: View {
     @Binding private var text: String
     private let minWidth: CGFloat
     private let maxWidth: CGFloat
+    /// iOS: what the magnifier does when tapped — a chain search, say.
+    /// Without one it puts the cursor in the box.
+    private let onSearch: (() -> Void)?
 
     public init(
         _ prompt: String,
         text: Binding<String>,
         minWidth: CGFloat = 180,
-        maxWidth: CGFloat = 280
+        maxWidth: CGFloat = 280,
+        onSearch: (() -> Void)? = nil
     ) {
         self.prompt = prompt
         self._text = text
         self.minWidth = minWidth
         self.maxWidth = maxWidth
+        self.onSearch = onSearch
     }
 
     @FocusState private var focused: Bool
@@ -35,8 +40,9 @@ public struct SearchField: View {
 
     public var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(focused ? Color.accentColor : .secondary)
+            #if !os(iOS)
+            magnifier
+            #endif
             TextField("", text: $text, prompt: Text(prompt))
                 .textFieldStyle(.plain)
                 .focused($focused)
@@ -50,6 +56,10 @@ public struct SearchField: View {
                 .buttonStyle(.plain)
                 .help("Clear the search")
             }
+            #if os(iOS)
+            // At the right end on a phone, under the right thumb.
+            magnifier
+            #endif
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
@@ -62,5 +72,25 @@ public struct SearchField: View {
         .onHover { hovering = $0 }
         .animation(.easeOut(duration: 0.12), value: focused)
         .animation(.easeOut(duration: 0.12), value: hovering)
+    }
+
+    @ViewBuilder
+    private var magnifier: some View {
+        #if os(iOS)
+        Button {
+            if let onSearch { onSearch() } else { focused = true }
+        } label: {
+            Image(systemName: "magnifyingglass")
+                .font(.body.weight(onSearch == nil ? .regular : .semibold))
+                .foregroundStyle(onSearch == nil && !focused ? Color.secondary : Color.accentColor)
+                .frame(minWidth: 28, minHeight: 28)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(onSearch == nil ? "Search" : "Search chain"))
+        #else
+        Image(systemName: "magnifyingglass")
+            .foregroundStyle(focused ? Color.accentColor : .secondary)
+        #endif
     }
 }

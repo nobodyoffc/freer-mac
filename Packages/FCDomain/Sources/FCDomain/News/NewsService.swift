@@ -106,6 +106,25 @@ public struct NewsService {
         return try await run(dict, timeoutMs: timeoutMs)
     }
 
+    /// All news in the order of `sortField`, paged by the server's
+    /// cursor: browsing with a sort other than the newest-first default.
+    public func browse(
+        sortField: News.Field,
+        ascending: Bool = false,
+        after: [String]? = nil,
+        size: Int = 25,
+        timeoutMs: Int = 15_000
+    ) async throws -> Page {
+        var dict: [String: Any] = [
+            "entity": Self.index,
+            "sort": FcdslSort.clause(sortField.name, default: News.timeField.name,
+                                     id: News.idField.name, order: ascending ? "asc" : "desc"),
+            "size": String(size)
+        ]
+        if let after, !after.isEmpty { dict["after"] = after }
+        return try await run(dict, timeoutMs: timeoutMs)
+    }
+
     // MARK: - search
 
     /// Server-side search — `match` over one field, or over all six
