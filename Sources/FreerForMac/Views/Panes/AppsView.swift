@@ -29,7 +29,7 @@ import FCUI
 /// an update carved from Android silently erases (**Android issue
 /// C23**).
 ///
-/// **Four tabs, two of them local.** Registry and Mine are chain
+/// **Four tabs, two of them local.** Discover and Mine are chain
 /// queries. Drafts are records composed here and never carved; Hidden is
 /// a local decision to stop looking at rows that carry on existing.
 /// Android gives Stopped and Hidden an activity each — 994 lines between
@@ -41,7 +41,7 @@ struct AppsView: View {
     private static let pageSize = 25
 
     private enum Tab: String, CaseIterable, Identifiable {
-        case registry = "Registry"
+        case discover = "Discover"
         /// The records this identity chose to keep, in its own order —
         /// ``FavoritesStore``, local only.
         case favorites = "Favorites"
@@ -50,7 +50,7 @@ struct AppsView: View {
         case hidden = "Hidden"
         var id: String { rawValue }
 
-        var isChainQuery: Bool { self == .registry || self == .mine }
+        var isChainQuery: Bool { self == .discover || self == .mine }
     }
 
     /// Which lifecycle state the chain query asks for. Its own control
@@ -95,7 +95,7 @@ struct AppsView: View {
         }
     }
 
-    @State private var tab: Tab = .registry
+    @State private var tab: Tab = .discover
     @State private var fav = FavoritesModel(kind: .app)
     @State private var stateFilter: StateFilter = .live
 
@@ -889,7 +889,7 @@ struct AppsView: View {
             // window with the small subset you happen to own, and the
             // next offline open would show four rows where the chain has
             // four hundred.
-            if tab == .registry, stateFilter == .live {
+            if tab == .discover, stateFilter == .live {
                 try? session.apps.saveWindow(kept)
             }
             await resolveNames(for: kept)
@@ -991,7 +991,7 @@ struct AppsView: View {
             // resets it to the first page; pages loaded after that are
             // appended, so going offline mid-scroll keeps everything
             // already fetched.
-            if tab == .registry, stateFilter == .live, chainQuery == nil {
+            if tab == .discover, stateFilter == .live, chainQuery == nil {
                 try? session.apps.saveWindow(rows)
             }
             cursor = page.last
@@ -1138,7 +1138,7 @@ struct AppsView: View {
     private var emptyCard: some View {
         card {
             switch tab {
-            case .registry:
+            case .discover:
                 Label("Nothing \(stateFilter.rawValue.lowercased()) in the app registry", systemImage: "app.badge")
                     .font(.headline)
                 Text("An app record registers something a person can install: what it is called, what kind of thing it is, which code it is built from, and — the part that matters — where to download each platform build and what digest to check it against. The chain holds the claim and the digest, never the app itself.")

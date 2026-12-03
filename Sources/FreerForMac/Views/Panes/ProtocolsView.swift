@@ -22,7 +22,7 @@ import FCUI
 /// the whole index and Mine is the filter you opt into — Android's More
 /// ▸ My protocols.
 ///
-/// **Four tabs, two of them local.** Registry and Mine are chain
+/// **Four tabs, two of them local.** Discover and Mine are chain
 /// queries. Drafts are records composed here and never carved; Hidden
 /// is a local decision to stop looking at rows that carry on existing.
 /// Android gives Stopped and Hidden an activity each — 983 lines of
@@ -35,7 +35,7 @@ struct ProtocolsView: View {
     private static let pageSize = 25
 
     private enum Tab: String, CaseIterable, Identifiable {
-        case registry = "Registry"
+        case discover = "Discover"
         /// The records this identity chose to keep, in its own order —
         /// ``FavoritesStore``, local only.
         case favorites = "Favorites"
@@ -44,7 +44,7 @@ struct ProtocolsView: View {
         case hidden = "Hidden"
         var id: String { rawValue }
 
-        var isChainQuery: Bool { self == .registry || self == .mine }
+        var isChainQuery: Bool { self == .discover || self == .mine }
     }
 
     /// Which lifecycle state the chain query asks for. Its own control
@@ -89,7 +89,7 @@ struct ProtocolsView: View {
         }
     }
 
-    @State private var tab: Tab = .registry
+    @State private var tab: Tab = .discover
     @State private var fav = FavoritesModel(kind: .protocol)
     @State private var stateFilter: StateFilter = .live
 
@@ -840,7 +840,7 @@ struct ProtocolsView: View {
             // window with the small subset you happen to own, and the
             // next offline open would show four rows where the chain has
             // four hundred.
-            if tab == .registry, stateFilter == .live {
+            if tab == .discover, stateFilter == .live {
                 try? session.protocols.saveWindow(kept)
             }
             await resolveNames(for: kept)
@@ -942,7 +942,7 @@ struct ProtocolsView: View {
             // resets it to the first page; pages loaded after that are
             // appended, so going offline mid-scroll keeps everything
             // already fetched.
-            if tab == .registry, stateFilter == .live, chainQuery == nil {
+            if tab == .discover, stateFilter == .live, chainQuery == nil {
                 try? session.protocols.saveWindow(rows)
             }
             cursor = page.last
@@ -1082,7 +1082,7 @@ struct ProtocolsView: View {
     private var emptyCard: some View {
         card {
             switch tab {
-            case .registry:
+            case .discover:
                 Label("Nothing \(stateFilter.rawValue.lowercased()) in the registry", systemImage: "doc.text.magnifyingglass")
                     .font(.headline)
                 Text("A protocol record registers a specification: its name, version, language, where the document lives, and who serves it. FEIP itself is registered this way. Publishing one costs a miner fee and nothing else — the chain holds the registration, not the document.")

@@ -24,7 +24,7 @@ import FCUI
 /// records, so it is pickable from the protocol registry rather than
 /// only typeable, and it is shown on every row.
 ///
-/// **Four tabs, two of them local.** Registry and Mine are chain
+/// **Four tabs, two of them local.** Discover and Mine are chain
 /// queries. Drafts are records composed here and never carved; Hidden is
 /// a local decision to stop looking at rows that carry on existing.
 /// Android gives Stopped and Hidden an activity each — 848 lines of
@@ -37,7 +37,7 @@ struct CodesView: View {
     private static let pageSize = 25
 
     private enum Tab: String, CaseIterable, Identifiable {
-        case registry = "Registry"
+        case discover = "Discover"
         /// The records this identity chose to keep, in its own order —
         /// ``FavoritesStore``, local only.
         case favorites = "Favorites"
@@ -46,7 +46,7 @@ struct CodesView: View {
         case hidden = "Hidden"
         var id: String { rawValue }
 
-        var isChainQuery: Bool { self == .registry || self == .mine }
+        var isChainQuery: Bool { self == .discover || self == .mine }
     }
 
     /// Which lifecycle state the chain query asks for. Its own control
@@ -91,7 +91,7 @@ struct CodesView: View {
         }
     }
 
-    @State private var tab: Tab = .registry
+    @State private var tab: Tab = .discover
     @State private var fav = FavoritesModel(kind: .code)
     @State private var stateFilter: StateFilter = .live
 
@@ -852,7 +852,7 @@ struct CodesView: View {
             // window with the small subset you happen to own, and the
             // next offline open would show four rows where the chain has
             // four hundred.
-            if tab == .registry, stateFilter == .live {
+            if tab == .discover, stateFilter == .live {
                 try? session.codes.saveWindow(kept)
             }
             await resolveNames(for: kept)
@@ -954,7 +954,7 @@ struct CodesView: View {
             // resets it to the first page; pages loaded after that are
             // appended, so going offline mid-scroll keeps everything
             // already fetched.
-            if tab == .registry, stateFilter == .live, chainQuery == nil {
+            if tab == .discover, stateFilter == .live, chainQuery == nil {
                 try? session.codes.saveWindow(rows)
             }
             cursor = page.last
@@ -1094,7 +1094,7 @@ struct CodesView: View {
     private var emptyCard: some View {
         card {
             switch tab {
-            case .registry:
+            case .discover:
                 Label("Nothing \(stateFilter.rawValue.lowercased()) in the code registry", systemImage: "chevron.left.forwardslash.chevron.right")
                     .font(.headline)
                 Text("A code record registers an implementation: its name, version, the languages it is written in, the protocols it speaks, and where to fetch it. The chain holds the claim and the digest — not the code, which would not fit and would not be worth putting there if it did.")
