@@ -90,30 +90,32 @@ final class TokenCarveTests: XCTestCase {
         XCTAssertThrowsError(try TokenFeip.deployCarve(name: "   "))
     }
 
-    // MARK: - cover
+    // MARK: - logo
 
     func testDeployCarriesACoverAsALowercaseImageId() throws {
         let id = String(repeating: "AB", count: 32)
-        let d = try data(from: try TokenFeip.deployCarve(name: "Gold", cover: id))
-        XCTAssertEqual(d["cover"] as? String, id.lowercased())
-        XCTAssertNil(try data(from: try TokenFeip.deployCarve(name: "Gold", cover: "  "))["cover"])
+        let d = try data(from: try TokenFeip.deployCarve(name: "Gold", logo: id))
+        XCTAssertEqual(d["logo"] as? String, id.lowercased())
+        XCTAssertNil(try data(from: try TokenFeip.deployCarve(name: "Gold", logo: "  "))["logo"])
     }
 
     /// The parser would drop it, and a token cannot be deployed twice.
     func testDeployRefusesACoverThatIsNotAnImageId() {
-        XCTAssertThrowsError(try TokenFeip.deployCarve(name: "Gold", cover: "https://example.org/logo.png"))
+        XCTAssertThrowsError(try TokenFeip.deployCarve(name: "Gold", logo: "https://example.org/logo.png"))
     }
 
     func testTheLogoIsShownOnlyWhenTheDeployerPublishedTheImage() throws {
         let id = String(repeating: "ab", count: 32)
-        let token = Token(id: "T1", cover: id, deployer: "FA")
-        XCTAssertTrue(token.showsCover(publishedBy: "FA"))
-        XCTAssertFalse(token.showsCover(publishedBy: "FB"))
-        XCTAssertFalse(token.showsCover(publishedBy: nil))
-        XCTAssertFalse(Token(id: "T2", deployer: "FA").showsCover(publishedBy: "FA"))
-        XCTAssertFalse(Token(id: "T3", cover: id).showsCover(publishedBy: "FA"))
+        let token = Token(id: "T1", logo: id, deployer: "FA")
+        XCTAssertTrue(token.showsLogo(publishedBy: "FA"))
+        XCTAssertFalse(token.showsLogo(publishedBy: "FB"))
+        XCTAssertFalse(token.showsLogo(publishedBy: nil))
+        XCTAssertFalse(Token(id: "T2", deployer: "FA").showsLogo(publishedBy: "FA"))
+        XCTAssertFalse(Token(id: "T3", logo: id).showsLogo(publishedBy: "FA"))
         let decoded = try JSONDecoder().decode(Token.self, from: Data(#"{"id":"T4","cover":"\#(id)"}"#.utf8))
-        XCTAssertEqual(decoded.cover, id)
+        XCTAssertEqual(decoded.logo, id, "a record indexed before the rename still names it cover")
+        let current = try JSONDecoder().decode(Token.self, from: Data(#"{"id":"T5","logo":"\#(id)"}"#.utf8))
+        XCTAssertEqual(current.logo, id)
     }
 
     // MARK: - issue and transfer

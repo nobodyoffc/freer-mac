@@ -118,7 +118,7 @@ struct DeployTokenSheet: View {
             maxAmtPerIssue: maxAmtPerIssue, minCddPerIssue: minCddPerIssue,
             maxIssuesPerAddr: maxIssuesPerAddr,
             // A file not yet published as an Image costs the same as an id.
-            cover: cover == .none ? nil : String(repeating: "0", count: 64)
+            logo: cover == .none ? nil : String(repeating: "0", count: 64)
         ) else { return 0 }
         return Data(json.utf8).count
     }
@@ -272,7 +272,7 @@ struct DeployTokenSheet: View {
                 capacity: capacity, decimal: decimal,
                 transferable: transferable, closable: closable, openIssue: openIssue,
                 maxAmtPerIssue: maxAmtPerIssue, minCddPerIssue: minCddPerIssue,
-                maxIssuesPerAddr: maxIssuesPerAddr, cover: coverId
+                maxIssuesPerAddr: maxIssuesPerAddr, logo: coverId
             )
         }
         do {
@@ -862,10 +862,10 @@ struct TokenDetailSheet: View {
 
     private var rulesView: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let cover = token.cover {
-                // FEIP20 Cover rule 3: only the deployer's own Image is the logo.
+            if let cover = token.logo {
+                // FEIP20 Logo rule 3: only the deployer's own Image is the logo.
                 CoverView(session: session, imageId: cover, title: String(localized: "Logo")) { publisher in
-                    token.showsCover(publishedBy: publisher)
+                    token.showsLogo(publishedBy: publisher)
                         ? nil
                         : String(localized: "Not shown: the logo image \(cover.elidingMiddle(head: 8, tail: 6)) was not published by this token's deployer.")
                 }

@@ -72,6 +72,8 @@ struct GroupSettingsSheet: View {
     /// The team's CALL service. Unlike DOCK, emptying it removes it:
     /// the team then holds no meetings (VOICE_SPEC §8).
     @State private var call = ""
+    /// The team's logo (FEIP18 `logo`): an Image record id, never a DID.
+    @State private var logo: CoverChoice = .none
 
     /// What the record said when the sheet opened, so the carve can
     /// leave alone what the user did not touch.
@@ -94,6 +96,8 @@ struct GroupSettingsSheet: View {
         var dock: String
         var disk: String
         var call: String
+        /// The stored logo's Image id, nil when the team has none.
+        var logo: String?
         /// The stored `home` in full — what an update's map is merged
         /// over. Kept whole rather than picked apart into the two boxes
         /// above, because the entries this sheet does not draw are
@@ -159,6 +163,10 @@ struct GroupSettingsSheet: View {
                 LabeledField(String(localized: "Description")) {
                     TextField("", text: $desc, prompt: Text("optional"))
                         .fieldInputStyle()
+                }
+
+                if mode == .team {
+                    CoverField(session: session, choice: $logo, label: String(localized: "Logo"), subject: "team")
                 }
 
                 LabeledField(
@@ -469,6 +477,7 @@ struct GroupSettingsSheet: View {
                     dock: HomeServiceResolver.displayValue(team.home?[ServiceName.dock]),
                     disk: TeamConsensus.diskSid(of: team) ?? "",
                     call: HomeServiceResolver.displayValue(team.home?[ServiceName.call]),
+                    logo: team.logo,
                     home: team.home,
                     cddToUpdate: nil,
                     isTeamOwner: team.isOwner(session.liveFid),
@@ -487,6 +496,7 @@ struct GroupSettingsSheet: View {
                     dock: HomeServiceResolver.displayValue(square.home?[ServiceName.dock]),
                     disk: "",
                     call: "",
+                    logo: nil,
                     home: square.home,
                     cddToUpdate: square.cddToUpdate,
                     isTeamOwner: false,
@@ -504,6 +514,7 @@ struct GroupSettingsSheet: View {
             dock = original.dock
             disk = original.disk
             call = original.call
+            logo = original.logo.map { .image(id: $0) } ?? .none
         } catch {
             self.error = String(describing: error)
         }
@@ -596,18 +607,42 @@ struct GroupSettingsSheet: View {
                 let txid: String
                 switch mode {
                 case .team:
-                    txid = try await session.carveTeamUpdateOnChain(
-                        teamId: groupId,
-                        stdName: newName,
-                        consensusId: newConsensus,
-                        desc: newDesc == original.desc ? nil : newDesc,
-                        home: home
-                    )
+                    // The update replaces the whole record, so the logo is
+                    // always stated: "" removes it.
+                    let carve = { (logoId: String) async throws -> String in
+                        try await session.carveTeamUpdateOnChain(
+                            teamId: groupId,
+                            stdName: newName,
+                            consensusId: newConsensus,
+                            desc: newDesc,
+                            home: home,
+                            logo: logoId
+                        )
+                    }
+                    switch logo {
+                    case .newFile(let file):
+                        txid = try await session.carveTogether(
+                            then: .team,
+                            note: String(localized: "Approving this also signs the update that names this image as the team's logo.")
+                        ) {
+                            await MainActor.run { workingNote = String(localized: "Publishing the logo image…") }
+                            let id = try await session.publishCoverImage(
+                                at: file, title: String(localized: "\(newName) — logo"), lang: nil, authors: nil)
+                            // A retry names this image rather than carving another.
+                            await MainActor.run { logo = .image(id: id) }
+                            await MainActor.run { workingNote = String(localized: "Carving…") }
+                            return try await carve(id)
+                        }
+                    case .image(let id):
+                        txid = try await carve(id)
+                    case .none:
+                        txid = try await carve("")
+                    }
                 default:
                     txid = try await session.carveSquareUpdateOnChain(
                         squareId: groupId,
                         name: newName,
-                        desc: newDesc == original.desc ? nil : newDesc,
+                        desc: newDesc,
                         home: home,
                         cddToUpdate: original.cddToUpdate
                     )

@@ -58,32 +58,58 @@ public enum TeamFeip {
         stdName: String,
         consensusId: String? = nil,
         desc: String? = nil,
-        home: [String: String]? = nil
+        home: [String: String]? = nil,
+        localNames: [String: String]? = nil,
+        waiters: [String]? = nil,
+        accounts: [String]? = nil,
+        logo: String? = nil
     ) throws -> String {
         try FeipJson.object([
             ("op", .string("create")),
             ("stdName", .string(stdName)),
             ("consensusId", .optionalString(consensusId)),
-            ("desc", .optionalString(desc)),
+            ("localNames", .optionalMap(localNames)),
+            ("waiters", .optionalStringArray(waiters)),
+            ("accounts", .optionalStringArray(accounts)),
+            ("desc", .optionalString(nonEmpty(desc))),
             ("home", .optionalMap(home)),
+            ("logo", .optionalString(nonEmpty(logo))),
         ])
     }
 
+    /// **An update replaces the team's whole editable record** (FEIP18
+    /// update): every field here is the value the team will hold after
+    /// it, and a nil or empty one is *removed* from the team, not kept.
+    /// Pass the full record — ``ActiveSession`` fills unchanged fields
+    /// from the stored team — never only what changed.
     public static func updateOp(
         tid: String,
-        stdName: String? = nil,
-        consensusId: String? = nil,
+        stdName: String,
+        consensusId: String,
         desc: String? = nil,
-        home: [String: String]? = nil
+        home: [String: String]? = nil,
+        localNames: [String: String]? = nil,
+        waiters: [String]? = nil,
+        accounts: [String]? = nil,
+        logo: String? = nil
     ) throws -> String {
         try FeipJson.object([
             ("op", .string("update")),
             ("tid", .string(tid)),
-            ("stdName", .optionalString(stdName)),
-            ("consensusId", .optionalString(consensusId)),
-            ("desc", .optionalString(desc)),
+            ("stdName", .string(stdName)),
+            ("consensusId", .string(consensusId)),
+            ("localNames", .optionalMap(localNames)),
+            ("waiters", .optionalStringArray(waiters)),
+            ("accounts", .optionalStringArray(accounts)),
+            ("desc", .optionalString(nonEmpty(desc))),
             ("home", .optionalMap(home)),
+            ("logo", .optionalString(nonEmpty(logo))),
         ])
+    }
+
+    private static func nonEmpty(_ s: String?) -> String? {
+        guard let s, !s.isEmpty else { return nil }
+        return s
     }
 
     /// Join a team, quoting the consensus document being agreed to.
@@ -226,14 +252,16 @@ public enum SquareFeip {
         ])
     }
 
+    /// **An update replaces the square's whole record** (FEIP19 update):
+    /// `name` is required, and a nil or empty `desc` / `home` is removed.
     public static func updateOp(
-        squareId: String, name: String? = nil, desc: String? = nil, home: [String: String]? = nil
+        squareId: String, name: String, desc: String? = nil, home: [String: String]? = nil
     ) throws -> String {
         try FeipJson.object([
             ("op", .string("update")),
             ("squareId", .string(squareId)),
-            ("name", .optionalString(name)),
-            ("desc", .optionalString(desc)),
+            ("name", .string(name)),
+            ("desc", .optionalString(desc?.isEmpty == false ? desc : nil)),
             ("home", .optionalMap(home)),
         ])
     }
@@ -273,6 +301,8 @@ enum FeipJson {
         case int(Int64)
         case stringArray([String])
         case optionalMap([String: String]?)
+        /// Absent when nil or empty, like ``optionalMap``.
+        case optionalStringArray([String]?)
     }
 
     enum Failure: Error, CustomStringConvertible {
@@ -300,6 +330,9 @@ enum FeipJson {
         case .int(let i):
             return String(i)
         case .stringArray(let list):
+            return "[" + (try list.map(quoted).joined(separator: ",")) + "]"
+        case .optionalStringArray(let list):
+            guard let list, !list.isEmpty else { return nil }
             return "[" + (try list.map(quoted).joined(separator: ",")) + "]"
         case .optionalMap(let map):
             guard let map, !map.isEmpty else { return nil }

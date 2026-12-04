@@ -131,24 +131,48 @@ final class GroupServiceTests: XCTestCase {
         )
     }
 
-    /// An update speaks only about the fields it carries: a `nil` is
-    /// absent, and an absent field is one the op says nothing about.
-    /// Carving an unchanged `home` would announce a DOCK move to
-    /// everyone for no reason.
-    func testTeamUpdateCarvesOnlyTheFieldsGiven() async throws {
+    /// **An update replaces the team's whole record** (FEIP18 update),
+    /// so the carve states every field: what the caller does not change
+    /// comes from the stored team, including the fields this app never
+    /// edits, and an empty value removes a field.
+    func testTeamUpdateCarvesTheWholeRecord() async throws {
+        let logo = String(repeating: "ab", count: 32)
+        try session.teams.upsert(Team(
+            owner: me, stdName: "The Team", waiters: ["F-waiter"], consensusId: "did:consensus",
+            desc: "What we do", logo: logo, home: [ServiceName.dock: "sid-dock"], id: teamId
+        ))
         let broadcast = Captured()
         stageFundedWallet(onBroadcast: { broadcast.value = $0 })
 
-        _ = try await session.carveTeamUpdateOnChain(
-            teamId: teamId, stdName: "The Renamed Team", consensusId: "did:consensus"
-        )
+        _ = try await session.carveTeamUpdateOnChain(teamId: teamId, stdName: "The Renamed Team")
 
-        let raw = Data(fromHex: try XCTUnwrap(broadcast.value))
+        var raw = Data(fromHex: try XCTUnwrap(broadcast.value))
         XCTAssertNotNil(raw.range(of: Data(#""sn":"18","ver":"1","name":"Team""#.utf8)))
         XCTAssertNotNil(raw.range(of: Data(#""op":"update","tid":"\#(teamId)""#.utf8)))
         XCTAssertNotNil(raw.range(of: Data(#""stdName":"The Renamed Team""#.utf8)))
-        XCTAssertNil(raw.range(of: Data("\"desc\"".utf8)))
-        XCTAssertNil(raw.range(of: Data("\"home\"".utf8)))
+        XCTAssertNotNil(raw.range(of: Data(#""consensusId":"did:consensus""#.utf8)))
+        XCTAssertNotNil(raw.range(of: Data(#""waiters":["F-waiter"]"#.utf8)))
+        XCTAssertNotNil(raw.range(of: Data(#""desc":"What we do""#.utf8)))
+        XCTAssertNotNil(raw.range(of: Data(#""home":{"\#(ServiceName.dock)":"sid-dock"}"#.utf8)))
+        XCTAssertNotNil(raw.range(of: Data(#""logo":"\#(logo)""#.utf8)))
+
+        broadcast.value = nil
+        stageFundedWallet(onBroadcast: { broadcast.value = $0 })
+        _ = try await session.carveTeamUpdateOnChain(teamId: teamId, desc: "", logo: "")
+        raw = Data(fromHex: try XCTUnwrap(broadcast.value))
+        XCTAssertNil(raw.range(of: Data("\"desc\"".utf8)), "an empty description removes it")
+        XCTAssertNil(raw.range(of: Data("\"logo\"".utf8)), "an empty logo removes it")
+        XCTAssertNotNil(raw.range(of: Data(#""stdName":"The Team""#.utf8)))
+    }
+
+    /// With no record of the team there is nothing to fill the unchanged
+    /// fields from, and a partial carve would wipe them.
+    func testTeamUpdateRefusesATeamItCannotRead() async throws {
+        stageFundedWallet(onBroadcast: { _ in XCTFail("nothing may be broadcast") })
+        do {
+            _ = try await session.carveTeamUpdateOnChain(teamId: teamId, stdName: "X", consensusId: "did:c")
+            XCTFail("expected a refusal")
+        } catch {}
     }
 
     /// **A square's coin-day price is its whole governance.** Nobody

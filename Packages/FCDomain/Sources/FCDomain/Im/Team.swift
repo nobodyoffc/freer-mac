@@ -27,6 +27,9 @@ public struct Team: Codable, Equatable, Sendable, Identifiable {
     /// signed act rather than a checkbox.
     public var consensusId: String?
     public var desc: String?
+    /// The record id of the FEIP24 Image shown as the team's logo
+    /// (FEIP18 Logo). Show it only through ``showsLogo(publishedBy:)``.
+    public var logo: String?
     public var members: [String]?
     public var memberNum: Int64?
     public var exMembers: [String]?
@@ -60,6 +63,7 @@ public struct Team: Codable, Equatable, Sendable, Identifiable {
         accounts: [String]? = nil,
         consensusId: String? = nil,
         desc: String? = nil,
+        logo: String? = nil,
         members: [String]? = nil,
         memberNum: Int64? = nil,
         exMembers: [String]? = nil,
@@ -86,6 +90,7 @@ public struct Team: Codable, Equatable, Sendable, Identifiable {
         self.accounts = accounts
         self.consensusId = consensusId
         self.desc = desc
+        self.logo = logo
         self.members = members
         self.memberNum = memberNum
         self.exMembers = exMembers
@@ -138,6 +143,15 @@ public struct Team: Codable, Equatable, Sendable, Identifiable {
     /// server did not report the field, which is not the same as
     /// disbanded — Android reads it the same way.
     public var isActive: Bool { active ?? true }
+
+    /// Whether the Image named by ``logo`` may be shown as this team's
+    /// logo, given that Image's publisher (FEIP18 Logo rule 3): only an
+    /// Image the **current** owner published, so a take-over hides the
+    /// old owner's logo until the new one names their own.
+    public func showsLogo(publishedBy imagePublisher: String?) -> Bool {
+        guard logo != nil, let owner, !owner.isEmpty, let imagePublisher else { return false }
+        return imagePublisher == owner
+    }
 
     /// The name to show: the canonical one, falling back to the id.
     public var displayName: String? { stdName ?? id }

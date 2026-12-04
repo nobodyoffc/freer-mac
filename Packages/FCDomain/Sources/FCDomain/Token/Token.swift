@@ -53,10 +53,10 @@ public struct Token: Codable, Equatable, Sendable, Identifiable {
     public var minCddPerIssue: String?
     public var maxIssuesPerAddr: String?
     /// The record id of a FEIP24 Image shown as the token's logo, set at
-    /// deploy. Shown only when ``showsCover(publishedBy:)`` says so: a
+    /// deploy. Shown only when ``showsLogo(publishedBy:)`` says so: a
     /// token can never be updated, so an Image someone else published
     /// would be a logo they control, or one borrowed from another token.
-    public var cover: String?
+    public var logo: String?
     /// Closed for good. The one field of the rule set that moves, and
     /// only from false to true.
     public var closed: Bool?
@@ -82,10 +82,14 @@ public struct Token: Codable, Equatable, Sendable, Identifiable {
     public var addedAt: Date
     public var updatedAt: Date
 
+    /// The name ``logo`` had until 2026-12-04, still on records an index
+    /// built before then serves.
+    private enum LegacyKeys: String, CodingKey { case cover }
+
     private enum CodingKeys: String, CodingKey {
         case name, desc, consensusId, capacity, decimal
         case transferable, closable, openIssue
-        case maxAmtPerIssue, minCddPerIssue, maxIssuesPerAddr, cover, closed
+        case maxAmtPerIssue, minCddPerIssue, maxIssuesPerAddr, logo, closed
         case deployer, circulating
         case birthTime, birthHeight, lastTxId, lastTime, lastHeight
         case id
@@ -105,7 +109,7 @@ public struct Token: Codable, Equatable, Sendable, Identifiable {
         maxAmtPerIssue: String? = nil,
         minCddPerIssue: String? = nil,
         maxIssuesPerAddr: String? = nil,
-        cover: String? = nil,
+        logo: String? = nil,
         closed: Bool? = nil,
         deployer: String? = nil,
         circulating: Double? = nil,
@@ -129,7 +133,7 @@ public struct Token: Codable, Equatable, Sendable, Identifiable {
         self.maxAmtPerIssue = maxAmtPerIssue
         self.minCddPerIssue = minCddPerIssue
         self.maxIssuesPerAddr = maxIssuesPerAddr
-        self.cover = cover
+        self.logo = logo
         self.closed = closed
         self.deployer = deployer
         self.circulating = circulating
@@ -158,7 +162,8 @@ public struct Token: Codable, Equatable, Sendable, Identifiable {
         maxAmtPerIssue = try Self.looseString(c, .maxAmtPerIssue)
         minCddPerIssue = try Self.looseString(c, .minCddPerIssue)
         maxIssuesPerAddr = try Self.looseString(c, .maxIssuesPerAddr)
-        cover = try? c.decodeIfPresent(String.self, forKey: .cover)
+        logo = (try? c.decodeIfPresent(String.self, forKey: .logo))
+            ?? (try? decoder.container(keyedBy: LegacyKeys.self).decodeIfPresent(String.self, forKey: .cover))
         closed = try Self.looseBool(c, .closed)
         deployer = try c.decodeIfPresent(String.self, forKey: .deployer)
         circulating = try c.decodeIfPresent(Double.self, forKey: .circulating)
@@ -171,11 +176,11 @@ public struct Token: Codable, Equatable, Sendable, Identifiable {
         updatedAt = (try c.decodeIfPresent(Date.self, forKey: .updatedAt)) ?? Date()
     }
 
-    /// Whether the Image named by ``cover`` may be shown as this token's
-    /// logo, given that Image's publisher (FEIP20 Cover rule 3): only an
+    /// Whether the Image named by ``logo`` may be shown as this token's
+    /// logo, given that Image's publisher (FEIP20 Logo rule 3): only an
     /// Image the deployer published. The caller still hides a deleted one.
-    public func showsCover(publishedBy imagePublisher: String?) -> Bool {
-        guard cover != nil, let deployer, !deployer.isEmpty, let imagePublisher else { return false }
+    public func showsLogo(publishedBy imagePublisher: String?) -> Bool {
+        guard logo != nil, let deployer, !deployer.isEmpty, let imagePublisher else { return false }
         return imagePublisher == deployer
     }
 

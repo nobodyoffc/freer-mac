@@ -170,14 +170,14 @@ public enum TokenFeip {
         case invalidAmount(fid: String, reason: TokenTransfer.Invalid)
         case duplicateRecipient(fid: String)
         case tooLarge(bytes: Int)
-        case badCover(String)
+        case badLogo(String)
 
         public var description: String {
             switch self {
             case .encoding(let e):
                 return "TokenFeip: JSON encoding failed — \(e)"
-            case .badCover(let cover):
-                return "TokenFeip: cover \(cover) is not an Image record id (64 hex digits)"
+            case .badLogo(let logo):
+                return "TokenFeip: logo \(logo) is not an Image record id (64 hex digits)"
             case .emptyName:
                 return "TokenFeip: a token needs a name"
             case .noTokenId:
@@ -224,7 +224,7 @@ public enum TokenFeip {
         maxAmtPerIssue: String? = nil,
         minCddPerIssue: String? = nil,
         maxIssuesPerAddr: String? = nil,
-        cover: String? = nil
+        logo: String? = nil
     ) throws -> String {
         var dict: [String: Any] = ["op": Op.deploy.rawValue]
         func put(_ key: String, _ value: String?) {
@@ -246,10 +246,10 @@ public enum TokenFeip {
             put("minCddPerIssue", minCddPerIssue)
             put("maxIssuesPerAddr", maxIssuesPerAddr)
         }
-        if let cover = cover?.trimmingCharacters(in: .whitespacesAndNewlines), !cover.isEmpty {
+        if let logo = logo?.trimmingCharacters(in: .whitespacesAndNewlines), !logo.isEmpty {
             // The parser drops anything else, and the deploy cannot be redone.
-            guard cover.count == 64, cover.allSatisfy(\.isHexDigit) else { throw Failure.badCover(cover) }
-            dict["cover"] = cover.lowercased()
+            guard logo.count == 64, logo.allSatisfy(\.isHexDigit) else { throw Failure.badLogo(logo) }
+            dict["logo"] = logo.lowercased()
         }
         return try jsonString(dict)
     }
@@ -316,7 +316,7 @@ public enum TokenFeip {
         maxAmtPerIssue: String? = nil,
         minCddPerIssue: String? = nil,
         maxIssuesPerAddr: String? = nil,
-        cover: String? = nil
+        logo: String? = nil
     ) throws -> String {
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw Failure.emptyName
@@ -326,7 +326,7 @@ public enum TokenFeip {
             capacity: capacity, decimal: decimal,
             transferable: transferable, closable: closable, openIssue: openIssue,
             maxAmtPerIssue: maxAmtPerIssue, minCddPerIssue: minCddPerIssue,
-            maxIssuesPerAddr: maxIssuesPerAddr, cover: cover
+            maxIssuesPerAddr: maxIssuesPerAddr, logo: logo
         )))
     }
 

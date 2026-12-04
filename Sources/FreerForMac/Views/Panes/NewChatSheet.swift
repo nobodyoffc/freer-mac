@@ -99,6 +99,8 @@ struct NewChatSheet: View {
     // Create a team or a square
     @State private var groupName = ""
     @State private var groupDesc = ""
+    /// A team's logo (FEIP18 `logo`): an Image record id, never a DID.
+    @State private var groupLogo: CoverChoice = .none
     @State private var consensusId = ""
     /// The group's DOCK. Android asks for one on both create screens,
     /// and it is not optional in practice: a team or a square with no
@@ -627,6 +629,9 @@ struct NewChatSheet: View {
                 TextField("", text: $groupDesc, prompt: Text("optional"))
                     .fieldInputStyle()
             }
+            if mode == .team {
+                CoverField(session: session, choice: $groupLogo, label: String(localized: "Logo"), subject: "team")
+            }
 
             if mode == .team {
                 LabeledField(
@@ -981,12 +986,29 @@ struct NewChatSheet: View {
             let txid: String
             if mode == .team {
                 try await publishConsensus(consensus, toDiskSid: diskSid)
-                txid = try await session.carveTeamCreateOnChain(
-                    stdName: name,
-                    desc: desc.isEmpty ? nil : desc,
-                    consensusId: consensus.isEmpty ? nil : consensus,
-                    home: home
-                )
+                let carve = { (logoId: String?) async throws -> String in
+                    try await session.carveTeamCreateOnChain(
+                        stdName: name,
+                        desc: desc.isEmpty ? nil : desc,
+                        consensusId: consensus.isEmpty ? nil : consensus,
+                        home: home,
+                        logo: logoId
+                    )
+                }
+                if case .newFile(let file) = groupLogo {
+                    txid = try await session.carveTogether(
+                        then: .team,
+                        note: String(localized: "Approving this also signs the create that names this image as the team's logo.")
+                    ) {
+                        let id = try await session.publishCoverImage(
+                            at: file, title: String(localized: "\(name) — logo"), lang: nil, authors: nil)
+                        // A retry names this image rather than carving another.
+                        await MainActor.run { groupLogo = .image(id: id) }
+                        return try await carve(id)
+                    }
+                } else {
+                    txid = try await carve(groupLogo.imageId)
+                }
             } else {
                 txid = try await session.carveSquareCreateOnChain(
                     name: name, desc: desc.isEmpty ? nil : desc, home: home

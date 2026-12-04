@@ -30,11 +30,15 @@ public struct GroupService {
     public enum Failure: Error, CustomStringConvertible {
         case fapiNonZeroCode(api: String, code: Int, message: String?)
         case underlying(Error)
+        /// A square update replaces the whole record, so it must carry a name.
+        case squareNameRequired(String)
 
         public var description: String {
             switch self {
             case let .fapiNonZeroCode(api, code, message):
                 return "GroupService: \(api) returned code=\(code) message=\(message ?? "<nil>")"
+            case .squareNameRequired:
+                return String(localized: "A square update must carry the square's name: it replaces the whole record.")
             case .underlying(let e):
                 return "GroupService: \(e)"
             }

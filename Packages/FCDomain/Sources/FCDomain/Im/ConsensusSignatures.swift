@@ -82,6 +82,8 @@ public enum TeamConsensusFailure: Error, Equatable, CustomStringConvertible {
     case noConsensus(String)
     case nothingToSign(teamId: String, fid: String)
     case nobodyNewToInvite(alreadyIn: [String], alreadyInvited: [String])
+    /// A team update must carry both; the parser refuses one without, after the fee.
+    case updateNeedsNameAndConsensus(String)
 
     public var description: String {
         switch self {
@@ -93,6 +95,8 @@ public enum TeamConsensusFailure: Error, Equatable, CustomStringConvertible {
             return String(localized: "This team names no consensus document, so there is nothing to sign.")
         case .nothingToSign:
             return String(localized: "The chain does not list you as owing a signature on this team. Either it already arrived — from another device, perhaps — or the owner has changed the consensus again since you were asked.")
+        case .updateNeedsNameAndConsensus:
+            return String(localized: "A team update must carry the team's name and consensus document: it replaces the whole record.")
         case let .nobodyNewToInvite(alreadyIn, alreadyInvited):
             if !alreadyIn.isEmpty && alreadyInvited.isEmpty {
                 return String(localized: "Already in this team. An invite carve would cost a fee and change nothing.")

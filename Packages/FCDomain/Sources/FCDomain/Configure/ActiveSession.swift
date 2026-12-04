@@ -2505,13 +2505,14 @@ public final class ActiveSession {
         desc: String? = nil,
         consensusId: String? = nil,
         home: [String: String]? = nil,
+        logo: String? = nil,
         feePerByte: Int64 = 1,
         timeoutMs: Int = 10_000
     ) async throws -> String {
         try await carveGroupOp(
             TeamFeip.envelope(
                 opJson: try TeamFeip.createOp(
-                    stdName: stdName, consensusId: consensusId, desc: desc, home: home
+                    stdName: stdName, consensusId: consensusId, desc: desc, home: home, logo: logo
                 )
             ),
             feePerByte: feePerByte, timeoutMs: timeoutMs
@@ -2537,15 +2538,17 @@ public final class ActiveSession {
         )
     }
 
-    /// Change a team's name, consensus document, description or home —
-    /// the port of Android's `UpdateTeamActivity`.
+    /// Change a team's name, consensus document, description, home or
+    /// logo — the port of Android's `UpdateTeamActivity`.
     ///
-    /// **Only the fields you pass travel.** A `nil` is *absent* from the
-    /// carve, and an absent field is one the update does not speak
-    /// about; there is no way to say "clear this" in the op, which is
-    /// why an empty description box must be sent as an empty string
-    /// rather than as nothing. `home` is the exception: an empty map is
-    /// omitted, so a team's DOCK can be moved but not withdrawn.
+    /// **An update replaces the team's whole editable record** (FEIP18
+    /// update): a field the carve leaves out is *removed*, not kept. So
+    /// the carve always states the full record. A `nil` argument means
+    /// "keep what the team holds", filled from the chain's copy (the
+    /// cache if the chain cannot be reached); an empty string or map
+    /// means "remove it". `localNames`, `waiters` and `accounts`, which
+    /// this app does not edit, are always carried over, so an update
+    /// from here never wipes what another client set.
     ///
     /// **The consensus document is the team's constitution, and swapping
     /// it is not a cosmetic edit.** Members joined by signing agreement
@@ -2560,14 +2563,30 @@ public final class ActiveSession {
         consensusId: String? = nil,
         desc: String? = nil,
         home: [String: String]? = nil,
+        logo: String? = nil,
         feePerByte: Int64 = 1,
         timeoutMs: Int = 10_000
     ) async throws -> String {
-        try await carveGroupOp(
+        let fresh = try? await freshTeam(id: teamId, timeoutMs: timeoutMs)
+        guard let current = fresh ?? (try? teams.get(id: teamId)) ?? nil else {
+            throw Failure.underlying(TeamConsensusFailure.noSuchTeam(teamId))
+        }
+        guard let name = stdName ?? current.stdName, !name.isEmpty,
+              let consensus = consensusId ?? current.consensusId, !consensus.isEmpty
+        else {
+            // The parser refuses an update without either, after the fee.
+            throw Failure.underlying(TeamConsensusFailure.updateNeedsNameAndConsensus(teamId))
+        }
+        return try await carveGroupOp(
             TeamFeip.envelope(
                 opJson: try TeamFeip.updateOp(
-                    tid: teamId, stdName: stdName, consensusId: consensusId,
-                    desc: desc, home: home
+                    tid: teamId, stdName: name, consensusId: consensus,
+                    desc: desc ?? current.desc,
+                    home: home ?? current.home,
+                    localNames: current.localNames,
+                    waiters: current.waiters,
+                    accounts: current.accounts,
+                    logo: logo ?? current.logo
                 )
             ),
             feePerByte: feePerByte, timeoutMs: timeoutMs
@@ -2584,6 +2603,10 @@ public final class ActiveSession {
     /// figure, so the price rises every time somebody pays it — which is
     /// the whole of a square's governance, and why nothing here checks
     /// who is asking.
+    ///
+    /// **The update replaces the whole record** (FEIP19 update), as a
+    /// team's does: `nil` keeps what the square holds, an empty string
+    /// or map removes it, and the carve always states all three fields.
     ///
     /// The requirement is read from the square's own record, so a caller
     /// cannot forget to pay it; passing it in is for tests and for a
@@ -2604,12 +2627,18 @@ public final class ActiveSession {
         feePerByte: Int64 = 1,
         timeoutMs: Int = 10_000
     ) async throws -> String {
-        let onRecord = (try? squares.get(id: squareId))??.cddToUpdate
-        let required = max(0, cddToUpdate ?? onRecord ?? 0)
+        let fresh = try? await freshSquare(id: squareId, timeoutMs: timeoutMs)
+        let current = fresh ?? (try? squares.get(id: squareId)) ?? nil
+        guard let newName = name ?? current?.name, !newName.isEmpty else {
+            throw Failure.underlying(GroupService.Failure.squareNameRequired(squareId))
+        }
+        let required = max(0, cddToUpdate ?? current?.cddToUpdate ?? 0)
         return try await carveGroupOp(
             SquareFeip.envelope(
                 opJson: try SquareFeip.updateOp(
-                    squareId: squareId, name: name, desc: desc, home: home
+                    squareId: squareId, name: newName,
+                    desc: desc ?? current?.desc,
+                    home: home ?? current?.home
                 )
             ),
             feePerByte: feePerByte,
@@ -4040,7 +4069,7 @@ public final class ActiveSession {
     /// has no such button.
     ///
     /// The rules go on chain **in the clear** and can never be changed.
-    /// The size guard in ``TokenFeip/deployCarve(name:desc:consensusId:capacity:decimal:transferable:closable:openIssue:maxAmtPerIssue:minCddPerIssue:maxIssuesPerAddr:cover:)``
+    /// The size guard in ``TokenFeip/deployCarve(name:desc:consensusId:capacity:decimal:transferable:closable:openIssue:maxAmtPerIssue:minCddPerIssue:maxIssuesPerAddr:logo:)``
     /// runs before a single satoshi is committed.
     @discardableResult
     public func carveTokenDeployOnChain(
@@ -4055,7 +4084,7 @@ public final class ActiveSession {
         maxAmtPerIssue: String? = nil,
         minCddPerIssue: String? = nil,
         maxIssuesPerAddr: String? = nil,
-        cover: String? = nil,
+        logo: String? = nil,
         feePerByte: Int64 = 1,
         timeoutMs: Int = 10_000
     ) async throws -> Token {
@@ -4067,7 +4096,7 @@ public final class ActiveSession {
             capacity: capacity, decimal: decimal,
             transferable: transferable, closable: closable, openIssue: openIssue,
             maxAmtPerIssue: maxAmtPerIssue, minCddPerIssue: minCddPerIssue,
-            maxIssuesPerAddr: maxIssuesPerAddr, cover: cover
+            maxIssuesPerAddr: maxIssuesPerAddr, logo: logo
         )
         let result = try await wallet.carve(
             fromAddress: liveFid, privkey: priv,
@@ -4099,7 +4128,7 @@ public final class ActiveSession {
             maxAmtPerIssue: openIssue ? clean(maxAmtPerIssue) : nil,
             minCddPerIssue: openIssue ? clean(minCddPerIssue) : nil,
             maxIssuesPerAddr: openIssue ? clean(maxIssuesPerAddr) : nil,
-            cover: clean(cover)?.lowercased(),
+            logo: clean(logo)?.lowercased(),
             closed: false,
             deployer: liveFid,
             circulating: 0,

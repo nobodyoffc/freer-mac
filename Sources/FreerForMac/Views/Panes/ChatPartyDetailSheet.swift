@@ -179,6 +179,15 @@ struct ChatPartyDetailSheet: View {
 
     private var identitySection: some View {
         section(String(localized: "Identity")) {
+            if let team = party?.team, let logo = team.logo {
+                // FEIP18 Logo rule 3: only the current owner's own Image is the logo.
+                CoverView(session: session, imageId: logo, title: String(localized: "Logo")) { publisher in
+                    team.showsLogo(publishedBy: publisher)
+                        ? nil
+                        : String(localized: "Not shown: the logo image \(logo.elidingMiddle(head: 8, tail: 6)) was not published by this team's current owner.")
+                }
+                .padding(.bottom, 8)
+            }
             row(conversation.type == .p2p ? "FID" : String(localized: "Group id")) {
                 if conversation.type == .p2p {
                     // Only a person has a `Freer` behind them. A team,
@@ -490,6 +499,8 @@ struct Party {
     var weAreMember = false
 
     // Team only
+    /// The team record, for its logo and the FEIP18 Logo rule.
+    var team: Team?
     /// The team's CDD-weighted mean rating, and the coin-days behind
     /// it. FEIP18 defines the same `rate` op the Construct four do;
     /// a square does not, which is why these are team-only.
@@ -537,6 +548,7 @@ struct Party {
 
             case .team:
                 let team = try session.teams.get(id: id)
+                party.team = team
                 party.name = team?.stdName
                 party.desc = team?.desc
                 party.owner = team?.owner

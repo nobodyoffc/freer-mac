@@ -472,8 +472,8 @@ struct TokensView: View {
         let busy = busyId == holder.id
         HStack(alignment: .top, spacing: 12) {
             CoverThumbnail(
-                session: session, coverId: token?.cover, side: 34,
-                accepts: { image in token?.showsCover(publishedBy: image.publisher) == true }
+                session: session, coverId: token?.logo, side: 34,
+                accepts: { image in token?.showsLogo(publishedBy: image.publisher) == true }
             ) {
                 Image(systemName: "circlebadge.2")
                     .font(.title2)
@@ -579,8 +579,8 @@ struct TokensView: View {
             // FEIP20 Cover rule 3, as in the detail sheet: only the
             // deployer's own Image is the logo.
             CoverThumbnail(
-                session: session, coverId: token.cover, side: 36,
-                accepts: { token.showsCover(publishedBy: $0.publisher) }
+                session: session, coverId: token.logo, side: 36,
+                accepts: { token.showsLogo(publishedBy: $0.publisher) }
             ) {
                 Button { inspectFid(token.deployer ?? "") } label: {
                     FidAvatarView(fid: token.deployer ?? "", size: 36)
