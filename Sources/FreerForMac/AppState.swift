@@ -1136,6 +1136,7 @@ final class AppState {
             // it yet.
             guard generation == sessionGeneration else { return }
             retireSession()
+            RecentMainFids.touch(fid)
             session.txApprover = self.txApprovals.approver()
             self.activeSession = session
             self.liveFid = session.liveFid

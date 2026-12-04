@@ -797,6 +797,7 @@
 "Choose identity" = "选择身份";
 "Vault %@%@" = "密钥库 %@%@";
 "Switch vault" = "切换密钥库";
+"Last used" = "上次使用";
 "Locks this vault and goes back to the password screen, where another password opens another vault." = "锁定此密钥库并返回密码界面，输入另一个密码可打开另一个密钥库。";
 "Delete key" = "删除密钥";
 "Delete key and data" = "删除密钥和数据";

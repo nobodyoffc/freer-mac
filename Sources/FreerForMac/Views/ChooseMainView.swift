@@ -17,6 +17,10 @@ struct ChooseMainView: View {
 
     @State private var pendingDelete: KeyInfo?
 
+    /// The identity opened last, if it is still in this vault: it heads
+    /// the list and wears a "Last used" caption.
+    @State private var lastFid: String?
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
@@ -170,6 +174,11 @@ struct ChooseMainView: View {
                 }
             }
             Spacer()
+            if lastFid == info.fid {
+                Text("Last used")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             if working == info.fid {
                 ProgressView().controlSize(.small)
             } else {
@@ -208,6 +217,9 @@ struct ChooseMainView: View {
     }
 
     private func reload() {
-        mains = appState.configureSession?.listMains() ?? []
+        // Most recently opened first: with several identities, the one
+        // wanted is usually the one used last time.
+        mains = RecentMainFids.sortedForChooser(appState.configureSession?.listMains() ?? [])
+        lastFid = mains.first.map(\.fid).flatMap { RecentMainFids.wasOpened($0) ? $0 : nil }
     }
 }
