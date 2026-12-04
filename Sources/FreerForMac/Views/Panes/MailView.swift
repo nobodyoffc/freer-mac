@@ -99,21 +99,25 @@ struct MailView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             PaneHeader(session: session)
-            Divider()
-            toolbar
-            banner
+            TabPanel {
+                tabRow
+            } controls: {
+                toolbar
+            } content: {
+                banner
 
-            if let err = loadError {
-                card {
-                    CopyableLabel(String(localized: "Couldn't load Cmail"), systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.red)
-                    CopyableText(err, font: .callout).foregroundStyle(.red)
+                if let err = loadError {
+                    card {
+                        CopyableLabel(String(localized: "Couldn't load Cmail"), systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.red)
+                        CopyableText(err, font: .callout).foregroundStyle(.red)
+                    }
+                } else {
+                    list
                 }
-            } else {
-                list
-            }
 
-            Spacer(minLength: 0)
+                Spacer(minLength: 0)
+            }
         }
         .padding()
         .frame(minWidth: 560)
@@ -198,23 +202,15 @@ struct MailView: View {
 
     // MARK: - chrome
 
+    /// The tabs, on top of the panel; the selected one joins it.
+    private var tabRow: some View {
+        PanelTabs(selection: $tab, values: Tab.allCases) { t in
+            t == .inbox && unreadCount > 0 ? Text("Inbox (\(unreadCount))") : Text(t.rawValue)
+        }
+    }
+
     private var toolbar: some View {
         HStack(spacing: 12) {
-            Picker("", selection: $tab) {
-                ForEach(Tab.allCases) { t in
-                    if t == .inbox && unreadCount > 0 {
-                        Text("Inbox (\(unreadCount))").tag(t)
-                    } else {
-                        Text(t.rawValue).tag(t)
-                    }
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(width: 260)
-
-            Spacer()
-
             SearchField(String(localized: "Search sender, body, id…"), text: $search, minWidth: 140)
                 .help("Matches the correspondents, their names, the id, and the body of any Cmail that has been decrypted")
 

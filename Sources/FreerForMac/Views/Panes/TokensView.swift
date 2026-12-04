@@ -154,39 +154,43 @@ struct TokensView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             PaneHeader(session: session)
-            Divider()
-            toolbar
-            if chainQuery != nil { chainSearchChip }
-            statusLine
-            banner
+            TabPanel {
+                tabRow
+            } controls: {
+                toolbar
+            } content: {
+                if chainQuery != nil { chainSearchChip }
+                statusLine
+                banner
 
-            if let err = loadError, rowCount == 0 {
-                card {
-                    CopyableLabel(String(localized: "Couldn't load tokens"), systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.red)
-                    CopyableText(err, font: .callout).foregroundStyle(.red)
-                    Text("Nothing is shown rather than the last list that loaded — a failed query has no answer, and rows left over from a different one would be read as this one's.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            } else if loading && rowCount == 0 {
-                card {
-                    HStack(spacing: 8) {
-                        ProgressView().controlSize(.small)
-                        Text("Loading \(tab.rawValue.lowercased())…")
-                            .font(.callout)
+                if let err = loadError, rowCount == 0 {
+                    card {
+                        CopyableLabel(String(localized: "Couldn't load tokens"), systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.red)
+                        CopyableText(err, font: .callout).foregroundStyle(.red)
+                        Text("Nothing is shown rather than the last list that loaded — a failed query has no answer, and rows left over from a different one would be read as this one's.")
+                            .font(.caption)
                             .foregroundStyle(.secondary)
                     }
+                } else if loading && rowCount == 0 {
+                    card {
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small)
+                            Text("Loading \(tab.rawValue.lowercased())…")
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                } else if rowCount == 0 {
+                    emptyCard
+                } else if filteredCount == 0 {
+                    noMatchCard
+                } else {
+                    list
                 }
-            } else if rowCount == 0 {
-                emptyCard
-            } else if filteredCount == 0 {
-                noMatchCard
-            } else {
-                list
-            }
 
-            Spacer(minLength: 0)
+                Spacer(minLength: 0)
+            }
         }
         .padding()
         .frame(minWidth: 700)
@@ -276,17 +280,13 @@ struct TokensView: View {
 
     // MARK: - toolbar
 
+    /// The tabs, on top of the panel; the selected one joins it.
+    private var tabRow: some View {
+        PanelTabs(selection: $tab, values: Tab.allCases) { Text($0.rawValue) }
+    }
+
     private var toolbar: some View {
         HStack(spacing: 12) {
-            Picker("", selection: $tab) {
-                ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(width: 260)
-
-            Spacer(minLength: 8)
-
             SearchField(searchPlaceholder, text: $searchText, minWidth: 150)
                 .help("Filters the rows loaded here. Search chain looks through the whole index.")
 

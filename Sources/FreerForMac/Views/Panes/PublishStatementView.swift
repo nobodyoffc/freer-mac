@@ -86,35 +86,39 @@ struct PublishStatementView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             PaneHeader(session: session)
-            Divider()
-            toolbar
-            if chainQuery != nil { chainSearchChip }
-            statusLine
-            banner
+            TabPanel {
+                tabRow
+            } controls: {
+                toolbar
+            } content: {
+                if chainQuery != nil { chainSearchChip }
+                statusLine
+                banner
 
-            if let err = loadError, source.isEmpty {
-                card {
-                    CopyableLabel(String(localized: "Couldn't load"), systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.red)
-                    CopyableText(err, font: .callout).foregroundStyle(.red)
-                }
-            } else if loading && source.isEmpty {
-                card {
-                    HStack(spacing: 8) {
-                        ProgressView().controlSize(.small)
-                        Text("Loading \(tab.rawValue.lowercased())…")
-                            .font(.callout).foregroundStyle(.secondary)
+                if let err = loadError, source.isEmpty {
+                    card {
+                        CopyableLabel(String(localized: "Couldn't load"), systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.red)
+                        CopyableText(err, font: .callout).foregroundStyle(.red)
                     }
+                } else if loading && source.isEmpty {
+                    card {
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small)
+                            Text("Loading \(tab.rawValue.lowercased())…")
+                                .font(.callout).foregroundStyle(.secondary)
+                        }
+                    }
+                } else if source.isEmpty {
+                    emptyCard
+                } else if filtered.isEmpty {
+                    noMatchCard
+                } else {
+                    list
                 }
-            } else if source.isEmpty {
-                emptyCard
-            } else if filtered.isEmpty {
-                noMatchCard
-            } else {
-                list
-            }
 
-            Spacer(minLength: 0)
+                Spacer(minLength: 0)
+            }
         }
         .padding()
         .frame(minWidth: 640)
@@ -179,17 +183,13 @@ struct PublishStatementView: View {
 
     // MARK: - toolbar
 
+    /// The tabs, on top of the panel; the selected one joins it.
+    private var tabRow: some View {
+        PanelTabs(selection: $tab, values: Tab.allCases) { Text(LocalizedStringKey($0.rawValue)) }
+    }
+
     private var toolbar: some View {
         HStack(spacing: 12) {
-            Picker("", selection: $tab) {
-                ForEach(Tab.allCases) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(width: 340)
-
-            Spacer(minLength: 8)
-
             SearchField(String(localized: "Search title, content, FID…"), text: $searchText, minWidth: 150)
                 .help("Filters the rows loaded here. Search chain looks through the whole index.")
 

@@ -28,10 +28,12 @@ struct TransactionsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             PaneHeader(session: session)
-            Divider()
-            tabPicker
-            header
-            content
+            TabPanel {
+                tabPicker
+            } content: {
+                header
+                content
+            }
         }
         .padding()
         .frame(minWidth: 480)
@@ -55,13 +57,13 @@ struct TransactionsView: View {
     }
 
     private var tabPicker: some View {
-        Picker("", selection: $kind) {
-            Text("All").tag(WalletService.ActivityKind.all)
-            Text("Incomes").tag(WalletService.ActivityKind.incomes)
-            Text("Expenses").tag(WalletService.ActivityKind.expenses)
+        PanelTabs(selection: $kind, values: [WalletService.ActivityKind.all, .incomes, .expenses]) {
+            switch $0 {
+            case .all: Text("All")
+            case .incomes: Text("Incomes")
+            case .expenses: Text("Expenses")
+            }
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
     }
 
     private func loadCacheIfNeeded() {
