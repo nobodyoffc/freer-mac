@@ -68,6 +68,8 @@ struct FidDetailSheet: View {
     @State private var ratingsError: String?
 
     @State private var rating = false
+    /// Open contact editor: `.createFor(fid)` to add this FID, `.edit` once it is one.
+    @State private var editingContact: ContactsView.EditorMode?
     @State private var rateNote: String?
 
     /// The vault's own entry for this FID, when it has one. Nil for a
@@ -132,6 +134,17 @@ struct FidDetailSheet: View {
                 rating = false
             }
         }
+        .sheet(item: $editingContact) { mode in
+            ContactEditorSheet(
+                session: session,
+                mode: mode,
+                onSaved: { _ in
+                    editingContact = nil
+                    Task { await load() }
+                },
+                onCancel: { editingContact = nil }
+            )
+        }
     }
 
     // MARK: - chrome
@@ -160,6 +173,7 @@ struct FidDetailSheet: View {
             if loading {
                 ProgressView().controlSize(.small)
             }
+            contactButton
             rateButton
         }
         .padding(.horizontal, 20)
@@ -203,6 +217,31 @@ struct FidDetailSheet: View {
         }
         .disabled(blocked != nil)
         .help(blocked ?? String(localized: "Rate this FID good or bad — an on-chain statement weighted by the coin-days it destroys"))
+    }
+
+    /// **Add** opens the contact editor with this FID filled in — Save
+    /// keeps it local, Save & carve puts it on chain. Once it is a
+    /// contact the button reads **Contact** and opens that contact.
+    /// Not offered on the live identity's own page.
+    @ViewBuilder
+    private var contactButton: some View {
+        if !isLive {
+            if let contact {
+                Button {
+                    editingContact = .edit(contact)
+                } label: {
+                    Label("Contact", systemImage: "person.crop.circle")
+                }
+                .help(String(localized: "Open this contact"))
+            } else {
+                Button {
+                    editingContact = .createFor(fid)
+                } label: {
+                    Label("Add", systemImage: "person.badge.plus")
+                }
+                .help(String(localized: "Add this FID to your contacts — save it locally, or carve it on chain"))
+            }
+        }
     }
 
     private var rateBlockedReason: String? {

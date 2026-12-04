@@ -4083,3 +4083,6 @@
 "Sender" = "发件人";
 "Recent" = "最近";
 "Sort this list — on the chain tabs the index sorts it, on the others the rows kept here are sorted" = "排序此列表：链上标签页由索引排序，其他标签页对本机保存的条目排序";
+"Contact" = "联系人";
+"Open this contact" = "打开此联系人";
+"Add this FID to your contacts — save it locally, or carve it on chain" = "将此FID加入联系人：可仅保存在本机，或上链刻写";
