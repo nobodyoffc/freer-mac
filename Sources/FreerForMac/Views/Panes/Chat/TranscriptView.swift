@@ -101,6 +101,10 @@ struct TranscriptView: View {
     /// Moving to the divider: the bottom a thread first lays out at does
     /// not count as seen.
     @State private var landing = false
+    /// The divider already moved to. On a phone the transcript appears
+    /// before the pane has read the mark, so it lands at the end first and
+    /// moves to the divider when the mark arrives — once per divider.
+    @State private var landedOn: String?
 
     /// The speaker's circle, and the gutter every bubble in their run
     /// is indented by. One constant so the two cannot drift apart and
@@ -178,6 +182,9 @@ struct TranscriptView: View {
             }
             .onChange(of: conversation.id) { _, _ in
                 follow(proxy)
+            }
+            .onChange(of: newMark) { _, _ in
+                if let anchor = markAnchor, landedOn != anchor { land(proxy) }
             }
             .overlay(alignment: .bottomTrailing) {
                 if !unseen.isEmpty {
@@ -270,6 +277,7 @@ struct TranscriptView: View {
         }
         let id = conversation.id
         landing = true
+        landedOn = anchor
         settledIn = id
         Task { @MainActor in
             // Twice: the first scroll realises the rows around the divider,
