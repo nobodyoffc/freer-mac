@@ -4096,3 +4096,8 @@
 "%@ is an old CID. Its owner now uses %@. Check the FID, then send again." = "%@ 是曾用 CID，其主人现在使用 %@。请核对 FID 后再发送。";
 "%@ is an old CID. Its owner now uses %@. Check the FID, then add again." = "%@ 是曾用 CID，其主人现在使用 %@。请核对 FID 后再添加。";
 "No FID owns the CID %@." = "没有 FID 拥有 CID %@。";
+
+/* Chat: the new-messages divider and the jump pill */
+"New messages" = "以下为新消息";
+"↓ %lld new" = "↓ %lld 条新消息";
+"↓ %lld+ new" = "↓ %lld+ 条新消息";

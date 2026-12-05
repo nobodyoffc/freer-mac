@@ -56,6 +56,9 @@ struct TranscriptView: View {
     /// owner. Their announcements are drawn as one; anybody else's
     /// `[ANNOUNCEMENT]` is the text it is.
     var announcers: Set<String> = []
+    /// Where the new part of this thread began when it was opened. The
+    /// pane reads it before it marks the thread read.
+    var newMark: NewMessagesMark? = nil
 
     /// The empty row pinned under the last bubble. Scrolling to a bubble
     /// would stop at the top of a tall one; scrolling here always lands
@@ -84,6 +87,21 @@ struct TranscriptView: View {
     @State private var jumpTo: String?
     @State private var flashed: String?
 
+    /// Incoming messages not yet scrolled into view, by id: the count on
+    /// the "↓ N new" pill.
+    @State private var unseen: Set<String> = []
+    /// The unread ran past the oldest loaded message, so the count is a floor.
+    @State private var unseenOverflow = false
+    /// Whether the end of the transcript is on screen. A message arriving
+    /// while it is not leaves the place being read and is counted instead.
+    @State private var atBottom = true
+    /// Rows realised now, by id. A lazy stack realises a little beyond the
+    /// viewport, so this is the screen give or take a row.
+    @State private var onScreen: Set<String> = []
+    /// Moving to the divider: the bottom a thread first lays out at does
+    /// not count as seen.
+    @State private var landing = false
+
     /// The speaker's circle, and the gutter every bubble in their run
     /// is indented by. One constant so the two cannot drift apart and
     /// leave a run stepping sideways at its second message.
@@ -99,13 +117,20 @@ struct TranscriptView: View {
                             .font(.caption)
                     }
                     ForEach(Array(page.messages.enumerated()), id: \.element.id) { index, message in
-                        pickable(message) {
-                            if message.isWithdrawn {
-                                withdrawnRow(message)
-                            } else {
-                                bubble(message, after: index > 0 ? page.messages[index - 1] : nil)
+                        VStack(alignment: .leading, spacing: 10) {
+                            if let anchor = markAnchor, message.id == anchor {
+                                newMessagesDivider
+                            }
+                            pickable(message) {
+                                if message.isWithdrawn {
+                                    withdrawnRow(message)
+                                } else {
+                                    bubble(message, after: index > 0 ? page.messages[index - 1] : nil)
+                                }
                             }
                         }
+                        .onAppear { rowAppeared(message) }
+                        .onDisappear { if let id = message.id { onScreen.remove(id) } }
                     }
                     if page.messages.isEmpty {
                         Text("Nothing said here yet.")
@@ -116,6 +141,11 @@ struct TranscriptView: View {
                     Color.clear
                         .frame(height: 1)
                         .id(Self.bottomAnchor)
+                        .onAppear {
+                            atBottom = true
+                            if !landing { clearUnseen() }
+                        }
+                        .onDisappear { atBottom = false }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
@@ -144,10 +174,28 @@ struct TranscriptView: View {
             // grows the list too, and yanking the view to the bottom
             // there would undo what the user just asked for.
             .onChange(of: newestId, initial: true) { _, _ in
-                scrollToBottom(proxy)
+                follow(proxy)
             }
             .onChange(of: conversation.id) { _, _ in
-                scrollToBottom(proxy)
+                follow(proxy)
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if !unseen.isEmpty {
+                    Button {
+                        scrollToBottom(proxy)
+                        clearUnseen()
+                    } label: {
+                        Text(unseenOverflow ? "↓ \(unseen.count)+ new" : "↓ \(unseen.count) new")
+                            .font(.callout)
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Capsule().fill(Color.accentColor))
+                            .shadow(radius: 1)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(10)
+                }
             }
             .onChange(of: jumpTo) { _, target in
                 guard let target else { return }
@@ -171,6 +219,85 @@ struct TranscriptView: View {
     /// or received changes this; a status flipping to Sent does not.
     private var newestId: String? {
         page.messages.last?.id
+    }
+
+    // MARK: - new messages
+
+    /// The divider's message, when the pane's mark is for this thread and
+    /// the message is on the page.
+    private var markAnchor: String? {
+        guard let newMark, newMark.conversationId == conversation.id else { return nil }
+        return newMark.anchorId
+    }
+
+    private var newMessagesDivider: some View {
+        HStack(spacing: 8) {
+            Rectangle().fill(Color.accentColor).frame(height: 1)
+            Text("New messages")
+                .font(.caption)
+                .foregroundStyle(Color.accentColor)
+                .fixedSize()
+            Rectangle().fill(Color.accentColor).frame(height: 1)
+        }
+        .padding(.horizontal, 8)
+    }
+
+    /// The newest message changed, or the thread did. Landing in a thread
+    /// goes to its divider when it has one; after that, a message sent or
+    /// arriving while the end is on screen is followed, and one arriving
+    /// while the user reads further up is counted on the pill.
+    private func follow(_ proxy: ScrollViewProxy) {
+        guard settledIn == conversation.id else {
+            land(proxy)
+            return
+        }
+        guard let newest = page.messages.last else { return }
+        if atBottom || newest.isOutgoing(from: session.liveFid) {
+            scrollToBottom(proxy)
+        } else if let id = newest.id {
+            unseen.insert(id)
+        }
+    }
+
+    private func land(_ proxy: ScrollViewProxy) {
+        unseen = []
+        unseenOverflow = false
+        guard let anchor = markAnchor, let newMark,
+              page.messages.contains(where: { $0.id == anchor })
+        else {
+            scrollToBottom(proxy)
+            return
+        }
+        let id = conversation.id
+        landing = true
+        settledIn = id
+        Task { @MainActor in
+            // Twice: the first scroll realises the rows around the divider,
+            // and their real heights move it from where the estimate put it.
+            // When everything after it fits, the scroll stops at the end.
+            proxy.scrollTo(String?.some(anchor), anchor: .top)
+            try? await Task.sleep(for: .milliseconds(150))
+            guard settledIn == id else { return }
+            proxy.scrollTo(String?.some(anchor), anchor: .top)
+            try? await Task.sleep(for: .milliseconds(100))
+            guard settledIn == id else { return }
+            landing = false
+            if atBottom { return }
+            unseen = Set(newMark.ids).subtracting(onScreen)
+            unseenOverflow = newMark.overflow && !unseen.isEmpty
+        }
+    }
+
+    private func rowAppeared(_ message: ImMessage) {
+        guard let id = message.id else { return }
+        onScreen.insert(id)
+        guard !landing, unseen.remove(id) != nil, unseen.isEmpty else { return }
+        unseenOverflow = false
+    }
+
+    private func clearUnseen() {
+        unseen = []
+        unseenOverflow = false
     }
 
     private func scrollToBottom(_ proxy: ScrollViewProxy) {
@@ -1013,5 +1140,38 @@ private struct EditHistoryView: View {
                 .foregroundStyle(.secondary)
             Text(text ?? "").textSelection(.enabled)
         }
+    }
+}
+
+/// Where the new part of a thread began when it was opened: the oldest of
+/// the unread incoming messages at its end. Our own replies between them do
+/// not end the run. Kept until the thread is closed — it marks where the new
+/// part began, not what is still unread.
+struct NewMessagesMark: Equatable {
+    let conversationId: String
+    /// The message the divider sits above; nil when nothing was new.
+    let anchorId: String?
+    /// The new incoming messages, newest first.
+    let ids: [String]
+    /// The unread ran past the oldest loaded message: there may be more.
+    let overflow: Bool
+
+    static func find(in page: MessagesStore.Page, conversationId: String, me: String) -> NewMessagesMark {
+        var ids: [String] = []
+        var reachedStart = true
+        for message in page.messages.reversed() {
+            if message.isOutgoing(from: me) { continue }
+            guard message.unread == true else {
+                reachedStart = false
+                break
+            }
+            if let id = message.id { ids.append(id) }
+        }
+        return NewMessagesMark(
+            conversationId: conversationId,
+            anchorId: ids.last,
+            ids: ids,
+            overflow: !ids.isEmpty && reachedStart && page.hasOlder
+        )
     }
 }

@@ -75,6 +75,8 @@ struct ChatView: View {
     /// opened again. So the transcript is drawn only from a page that is
     /// this thread's.
     @State private var pageFor: String?
+    /// Where the open thread's new part began, read before it is marked read.
+    @State private var newMark: NewMessagesMark?
 
     /// Messages typed here that the store has not taken yet, per
     /// conversation. Pressing Send has to fetch the recipient's key
@@ -1528,7 +1530,8 @@ struct ChatView: View {
                             )
                         },
                         myCid: names.cid(of: session.liveFid),
-                        announcers: announcers(of: conversation)
+                        announcers: announcers(of: conversation),
+                        newMark: newMark
                     )
                 }
 
@@ -1915,6 +1918,7 @@ struct ChatView: View {
         guard let id = selection[mode] else {
             page = .init(messages: [], olderCursor: nil)
             pageFor = nil
+            newMark = nil
             return
         }
         do {
@@ -1932,6 +1936,11 @@ struct ChatView: View {
             }
             page = withInFlight(try session.chat.page(id), of: id)
             pageFor = id
+            // Once per opening: a later reload of the same thread (a message
+            // arriving, say) keeps the divider where it was.
+            if newMark?.conversationId != id {
+                newMark = NewMessagesMark.find(in: page, conversationId: id, me: session.liveFid)
+            }
             // Everyone who has spoken in this thread. A transcript is a
             // handful of people saying many things, so the set is small
             // however long the page is — and the book drops the ones it
