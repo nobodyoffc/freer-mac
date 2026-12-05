@@ -365,7 +365,7 @@ struct SendPaymentView: View {
         sending = true
         defer { sending = false }
         do {
-            let r = try await session.directory.resolvePayee(typed)
+            let r = try await session.resolvePayee(typed)
             recipientFid = r.fid
             guard let cid = r.cid else { return true }
             if r.isOldCid, let current = r.currentCid {

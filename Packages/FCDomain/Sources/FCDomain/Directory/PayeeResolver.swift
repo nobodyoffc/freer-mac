@@ -58,10 +58,25 @@ public enum PayeeResolver {
         return isFid(t) || looksLikeCid(t)
     }
 
-    /// Resolve `input`. A FID returns at once; a CID is passed to `lookUp`,
-    /// which answers the freers that have ever used it.
+    /// What the device already knows about a CID: its owner, and the
+    /// owner's current CID as last seen.
+    public struct Known: Sendable, Equatable {
+        public let fid: String
+        public let currentCid: String?
+
+        public init(fid: String, currentCid: String?) {
+            self.fid = fid
+            self.currentCid = currentCid
+        }
+    }
+
+    /// Resolve `input`. A FID returns at once. A CID is answered from `known`
+    /// (Contacts, the ``CidBook``) when that is still the owner's current CID;
+    /// otherwise `lookUp` asks the chain for the freers that have ever used it,
+    /// and when the chain can't be reached a known owner still answers.
     public static func resolve(
         _ input: String,
+        known: (String) -> Known? = { _ in nil },
         lookUp: (String) async throws -> [Freer]
     ) async throws -> Resolved {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -70,7 +85,23 @@ public enum PayeeResolver {
             throw Failure.invalid(text)
         }
         let suffix = String(text[text.index(after: underscore)...])
-        for freer in try await lookUp(text) {
+
+        let local = known(text).flatMap { k in
+            (k.fid.hasSuffix(suffix) && isFid(k.fid)) ? k : nil
+        }
+        if let local, local.currentCid == text {
+            return Resolved(fid: local.fid, cid: text, currentCid: text)
+        }
+
+        let freers: [Freer]
+        do {
+            freers = try await lookUp(text)
+        } catch {
+            // A CID never changes hands, so a known owner is still the owner
+            if let local { return Resolved(fid: local.fid, cid: text, currentCid: local.currentCid) }
+            throw error
+        }
+        for freer in freers {
             guard let fid = freer.id else { continue }
             let used = freer.usedCids?.contains(text) == true || freer.cid == text
             guard used, fid.hasSuffix(suffix), isFid(fid) else { continue }
@@ -81,8 +112,12 @@ public enum PayeeResolver {
 }
 
 extension DirectoryService {
-    /// Resolve a payee typed as a FID or a CID against the chain.
+    /// Resolve a payee typed as a FID or a CID: this directory's ``CidBook``
+    /// first, then the chain.
     public func resolvePayee(_ input: String) async throws -> PayeeResolver.Resolved {
-        try await PayeeResolver.resolve(input) { cid in try await freersUsingCid(cid) }
+        let book = cids
+        return try await PayeeResolver.resolve(input, known: { cid in
+            book?.owner(ofCid: cid).map { .init(fid: $0, currentCid: book?.currentCid(ofFid: $0)) }
+        }, lookUp: { cid in try await freersUsingCid(cid) })
     }
 }

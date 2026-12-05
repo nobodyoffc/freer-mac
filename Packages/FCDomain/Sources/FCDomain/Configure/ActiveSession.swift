@@ -1297,7 +1297,26 @@ public final class ActiveSession {
     /// Identity-directory lookups (`base.freerByIds`). Computed so a
     /// `setFapi(_:)` swap is picked up immediately.
     public var directory: DirectoryService {
-        DirectoryService(fapi: fapi)
+        DirectoryService(fapi: fapi, cids: cidBook)
+    }
+
+    /// Every CID this identity has seen on chain, with its owner — see ``CidBook``.
+    public lazy var cidBook: CidBook = CidBook(
+        store: TypedStore(kv: storage, namespace: CidBook.namespace)
+    )
+
+    /// A payee typed as a FID or a CID, as the FID to pay. A CID is looked up
+    /// in Contacts, then the ``CidBook``, then on chain.
+    public func resolvePayee(_ input: String) async throws -> PayeeResolver.Resolved {
+        let contacts = (try? self.contacts.all()) ?? []
+        let book = cidBook
+        let directory = self.directory
+        return try await PayeeResolver.resolve(input, known: { cid in
+            if let c = contacts.first(where: { $0.cid == cid || $0.usedCids?.contains(cid) == true }) {
+                return .init(fid: c.id, currentCid: c.cid)
+            }
+            return book.owner(ofCid: cid).map { .init(fid: $0, currentCid: book.currentCid(ofFid: $0)) }
+        }, lookUp: { cid in try await directory.freersUsingCid(cid) })
     }
 
     // MARK: - live FID on-chain stats

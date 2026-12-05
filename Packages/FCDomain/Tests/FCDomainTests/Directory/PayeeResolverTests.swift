@@ -65,4 +65,43 @@ final class PayeeResolverTests: XCTestCase {
             XCTAssertEqual(error as? PayeeResolver.Failure, .invalid("hello"))
         }
     }
+
+    // MARK: - known first
+
+    private struct Offline: Error {}
+
+    func testKnownCurrentCidSkipsTheChain() async throws {
+        let r = try await PayeeResolver.resolve("Alice_mcjWK",
+            known: { _ in .init(fid: self.fid, currentCid: "Alice_mcjWK") },
+            lookUp: { _ in XCTFail("no chain lookup for a known current CID"); return [] })
+        XCTAssertEqual(r, .init(fid: fid, cid: "Alice_mcjWK", currentCid: "Alice_mcjWK"))
+    }
+
+    func testKnownOldCidAsksTheChain() async throws {
+        let owner = try freer(fid, cid: "Carol_mcjWK", used: ["Alice_mcjWK", "Bob_mcjWK", "Carol_mcjWK"])
+        let r = try await PayeeResolver.resolve("Alice_mcjWK",
+            known: { _ in .init(fid: self.fid, currentCid: "Bob_mcjWK") },
+            lookUp: { _ in [owner] })
+        XCTAssertEqual(r.currentCid, "Carol_mcjWK", "the chain's current CID wins")
+        XCTAssertTrue(r.isOldCid)
+    }
+
+    func testKnownOwnerAnswersOffline() async throws {
+        let r = try await PayeeResolver.resolve("Alice_mcjWK",
+            known: { _ in .init(fid: self.fid, currentCid: "Bob_mcjWK") },
+            lookUp: { _ in throw Offline() })
+        XCTAssertEqual(r.fid, fid)
+        XCTAssertTrue(r.isOldCid)
+    }
+
+    func testKnownWithWrongSuffixIsIgnored() async {
+        do {
+            _ = try await PayeeResolver.resolve("Alice_mcjWK",
+                known: { _ in .init(fid: self.otherFid, currentCid: "Alice_mcjWK") },
+                lookUp: { _ in throw Offline() })
+            XCTFail("expected the chain's error")
+        } catch {
+            XCTAssertTrue(error is Offline)
+        }
+    }
 }

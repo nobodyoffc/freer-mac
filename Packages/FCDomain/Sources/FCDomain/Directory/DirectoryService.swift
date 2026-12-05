@@ -38,14 +38,21 @@ public struct DirectoryService {
     /// avatar never depends on which pane happened to ask.
     public let nobodies: NobodyRegistry
 
-    public init(fapi: any FapiCalling, nobodies: NobodyRegistry = .shared) {
+    /// Told every CID a lookup turns up — owner and current CID — when the
+    /// directory belongs to a session.
+    public let cids: CidBook?
+
+    public init(fapi: any FapiCalling, nobodies: NobodyRegistry = .shared, cids: CidBook? = nil) {
         self.fapi = fapi
         self.nobodies = nobodies
+        self.cids = cids
     }
 
-    /// Record the nobodies among freshly decoded freers. Positives only:
-    /// a record fetched without the flag says nothing either way.
+    /// Record the CIDs and the nobodies among freshly decoded freers.
+    /// Nobodies are positives only: a record fetched without the flag
+    /// says nothing either way.
     private func observe<S: Sequence>(_ freers: S) where S.Element == Freer {
+        cids?.learn(freers)
         nobodies.markNobodies(freers.compactMap { freer in
             guard let id = freer.id,
                   freer.isNobody == true || !(freer.prikey ?? "").isEmpty
@@ -485,7 +492,9 @@ public struct DirectoryService {
         }
         guard let data = resp.data else { return [] }
         do {
-            return try JSONDecoder().decode([Freer].self, from: data)
+            let freers = try JSONDecoder().decode([Freer].self, from: data)
+            observe(freers)
+            return freers
         } catch {
             throw Failure.underlying(error)
         }

@@ -763,7 +763,7 @@ struct CreateTxView: View {
             busy = true
             defer { busy = false }
             do {
-                let r = try await session.directory.resolvePayee(payeeFid.trimmed)
+                let r = try await session.resolvePayee(payeeFid.trimmed)
                 payeeFid = r.fid
                 if let cid = r.cid {
                     if r.isOldCid, let current = r.currentCid {
