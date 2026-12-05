@@ -67,6 +67,8 @@ struct SendPaymentView: View {
     @State private var showScan: Bool = false
     @State private var showUnsigned: Bool = false
     @State private var pick: FidPickerRequest?
+    /// What a CID typed as the recipient resolved to, shown while the field still holds that FID.
+    @State private var payeeNote: PayeeNote?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -151,12 +153,13 @@ struct SendPaymentView: View {
                 LabeledField(
                     String(localized: "Recipient FID"),
                     hint: (!recipientFid.isEmpty && !recipientLooksValid)
-                        ? String(localized: "Not a valid FCH mainnet address.")
-                        : recipientContactLabel.map { String(localized: "In your contacts as: \($0)") },
-                    hintIsError: !recipientFid.isEmpty && !recipientLooksValid
+                        ? String(localized: "Not a valid FCH mainnet address or CID.")
+                        : currentPayeeNote?.text
+                            ?? recipientContactLabel.map { String(localized: "In your contacts as: \($0)") },
+                    hintIsError: (!recipientFid.isEmpty && !recipientLooksValid) || currentPayeeNote?.isWarning == true
                 ) {
                     HStack(spacing: 8) {
-                        TextField("", text: $recipientFid, prompt: Text("F…"))
+                        TextField("", text: $recipientFid, prompt: Text("F… or CID"))
                             .font(.system(.body, design: .monospaced))
                             .fieldInputStyle()
 
@@ -244,10 +247,15 @@ struct SendPaymentView: View {
                             // second time with better information,
                             // trains people to click through the
                             // first one.
-                            if session.confirmBeforeSigning {
-                                Task { await runSend() }
-                            } else {
-                                showConfirm = true
+                            // A CID is swapped for its owner's FID first, so the
+                            // confirmation names the address the coins go to.
+                            Task {
+                                guard await resolveRecipient() else { return }
+                                if session.confirmBeforeSigning {
+                                    await runSend()
+                                } else {
+                                    showConfirm = true
+                                }
                             }
                         } label: {
                             if sending {
@@ -267,7 +275,7 @@ struct SendPaymentView: View {
                         // Cold-sign path: nothing is broadcast, so no
                         // confirm alert — building is free to redo.
                         Button {
-                            Task { await runBuildUnsigned() }
+                            Task { if await resolveRecipient() { await runBuildUnsigned() } }
                         } label: {
                             if sending {
                                 HStack(spacing: 6) {
@@ -331,6 +339,47 @@ struct SendPaymentView: View {
 
     private var recipientLooksValid: Bool {
         (try? FchAddress(fid: recipientFid)) != nil
+            || PayeeResolver.looksLikeCid(recipientFid.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    struct PayeeNote {
+        let fid: String
+        let text: String
+        let isWarning: Bool
+    }
+
+    /// The note, only while the field still holds the FID it is about.
+    private var currentPayeeNote: PayeeNote? {
+        guard let note = payeeNote,
+              note.fid == recipientFid.trimmingCharacters(in: .whitespacesAndNewlines) else { return nil }
+        return note
+    }
+
+    /// A recipient typed as a CID becomes its owner's FID, in the field.
+    /// False stops the send: the lookup failed, or the CID is an old one —
+    /// then the user checks the FID and sends again.
+    @MainActor
+    private func resolveRecipient() async -> Bool {
+        let typed = recipientFid.trimmingCharacters(in: .whitespacesAndNewlines)
+        if (try? FchAddress(fid: typed)) != nil { return true }
+        sending = true
+        defer { sending = false }
+        do {
+            let r = try await session.directory.resolvePayee(typed)
+            recipientFid = r.fid
+            guard let cid = r.cid else { return true }
+            if r.isOldCid, let current = r.currentCid {
+                payeeNote = PayeeNote(fid: r.fid, text: String(localized: "\(cid) is an old CID. Its owner now uses \(current). Check the FID, then send again."), isWarning: true)
+                return false
+            }
+            payeeNote = PayeeNote(fid: r.fid, text: String(localized: "\(cid) → \(r.fid)"), isWarning: false)
+            return true
+        } catch PayeeResolver.Failure.notFound(let cid) {
+            sendError = String(localized: "No FID owns the CID \(cid).")
+        } catch {
+            sendError = String(describing: error)
+        }
+        return false
     }
 
     /// Parse `amountBch` as a decimal FCH amount and convert to

@@ -459,7 +459,14 @@ public struct DirectoryService {
     /// `usedCids` rather than `cid`: the parser refuses a CID that any
     /// other FID has *ever* held, not just one somebody holds today.
     public func fidUsingCid(_ cid: String, timeoutMs: Int = 10_000) async throws -> String? {
-        guard !cid.isEmpty else { return nil }
+        try await freersUsingCid(cid, timeoutMs: timeoutMs)
+            .first { $0.usedCids?.contains(cid) == true }?.id
+    }
+
+    /// Every freer whose `usedCids` hold `cid` — the whole record, so a
+    /// caller can tell the owner's current CID from an old one.
+    public func freersUsingCid(_ cid: String, timeoutMs: Int = 10_000) async throws -> [Freer] {
+        guard !cid.isEmpty else { return [] }
         let dict: [String: Any] = [
             "entity": "freer",
             "filter": ["terms": ["fields": ["usedCids"], "values": [cid]]],
@@ -473,13 +480,12 @@ public struct DirectoryService {
         )
         let resp = reply.response
         if let code = resp.code, code != 0 {
-            if code == 404 { return nil }
+            if code == 404 { return [] }
             throw Failure.fapiNonZeroCode(api: "base.search", code: code, message: resp.message)
         }
-        guard let data = resp.data else { return nil }
+        guard let data = resp.data else { return [] }
         do {
-            let freers = try JSONDecoder().decode([Freer].self, from: data)
-            return freers.first { $0.usedCids?.contains(cid) == true }?.id
+            return try JSONDecoder().decode([Freer].self, from: data)
         } catch {
             throw Failure.underlying(error)
         }

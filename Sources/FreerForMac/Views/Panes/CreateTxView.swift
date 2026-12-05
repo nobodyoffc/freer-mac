@@ -126,6 +126,11 @@ struct CreateTxView: View {
         (try? FchAddress(fid: payeeFid.trimmed, expectedVersionByte: nil)) != nil
     }
 
+    /// A FID, or a CID that Add looks up and swaps for its owner's FID.
+    private var payeeIsAcceptable: Bool {
+        payeeIsValid || PayeeResolver.looksLikeCid(payeeFid.trimmed)
+    }
+
     private var payeeAmountSats: Int64? {
         guard let coins = Double(payeeAmount.trimmed),
               coins >= TxFee.minAmountCoins, coins <= TxFee.maxAmountCoins
@@ -139,7 +144,7 @@ struct CreateTxView: View {
     }
 
     private var canAddOutput: Bool {
-        payeeIsValid && payeeAmountSats != nil && (!lockMode || lockDaysValue != nil)
+        payeeIsAcceptable && payeeAmountSats != nil && (!lockMode || lockDaysValue != nil)
     }
 
     /// Something has to be in the transaction. Outputs alone are
@@ -518,7 +523,7 @@ struct CreateTxView: View {
     private func addOutputRow(_ quote: WalletService.AdvancedQuote) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                TextField("", text: $payeeFid, prompt: Text("Pay to  F… or 3…"))
+                TextField("", text: $payeeFid, prompt: Text("Pay to  F…, 3… or CID"))
                     .font(.system(.body, design: .monospaced))
                     .fieldInputStyle()
                     .frame(minWidth: 200)
@@ -588,7 +593,7 @@ struct CreateTxView: View {
     /// and a disabled button says nothing about which one is missing.
     private var addOutputHelp: String {
         if payeeFid.trimmed.isEmpty { return String(localized: "Enter who to pay") }
-        if !payeeIsValid { return String(localized: "\(payeeFid.trimmed) is not a valid FCH address") }
+        if !payeeIsAcceptable { return String(localized: "\(payeeFid.trimmed) is not a valid FCH address or CID") }
         if payeeAmountSats == nil { return String(localized: "Enter an amount to pay") }
         if lockMode && lockDaysValue == nil { return String(localized: "Enter how many days to lock this payment for") }
         return String(localized: "Add this output")
@@ -751,12 +756,34 @@ struct CreateTxView: View {
             status = .bad(String(localized: "Amount must be between \(String(TxFee.minAmountCoins)) and \(String(Int(TxFee.maxAmountCoins))) F."))
             return
         }
-        let fid = payeeFid.trimmed
-        guard payeeIsValid else {
-            status = .bad(String(localized: "\(fid) is not a valid FCH address."))
-            return
-        }
         status = nil
+        if !payeeIsValid {
+            // A CID: put its owner's FID in the field. An old CID stops
+            // there, so the user checks the FID and adds again.
+            busy = true
+            defer { busy = false }
+            do {
+                let r = try await session.directory.resolvePayee(payeeFid.trimmed)
+                payeeFid = r.fid
+                if let cid = r.cid {
+                    if r.isOldCid, let current = r.currentCid {
+                        status = .bad(String(localized: "\(cid) is an old CID. Its owner now uses \(current). Check the FID, then add again."))
+                        return
+                    }
+                    status = .ok(String(localized: "\(cid) → \(r.fid)"))
+                }
+            } catch PayeeResolver.Failure.notFound(let cid) {
+                status = .bad(String(localized: "No FID owns the CID \(cid)."))
+                return
+            } catch PayeeResolver.Failure.invalid(let text) {
+                status = .bad(String(localized: "\(text) is not a valid FCH address."))
+                return
+            } catch {
+                status = .bad(String(describing: error))
+                return
+            }
+        }
+        let fid = payeeFid.trimmed
 
         guard lockMode, let days = lockDaysValue else {
             outputSlots.append(.output(to: fid, amount: amount))
