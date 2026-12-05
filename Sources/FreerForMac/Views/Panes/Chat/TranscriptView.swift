@@ -4,6 +4,17 @@ import FCCore
 import FCDomain
 import FCUI
 
+/// The transcript's scroll view, which rows measure themselves against
+/// to tell whether they are on screen.
+private let transcriptViewport = "transcript.viewport"
+
+/// Whether a row overlaps the transcript's viewport. Both rectangles are
+/// in the row's own coordinates: `bounds(of:)` converts the viewport.
+private func isOnTranscriptScreen(_ geometry: GeometryProxy) -> Bool {
+    guard let viewport = geometry.bounds(of: .named(transcriptViewport)) else { return false }
+    return CGRect(origin: .zero, size: geometry.size).intersects(viewport)
+}
+
 /// The messages of one conversation.
 ///
 /// The transcript itself is the one part of the pane that genuinely is
@@ -95,8 +106,7 @@ struct TranscriptView: View {
     /// Whether the end of the transcript is on screen. A message arriving
     /// while it is not leaves the place being read and is counted instead.
     @State private var atBottom = true
-    /// Rows realised now, by id. A lazy stack realises a little beyond the
-    /// viewport, so this is the screen give or take a row.
+    /// Rows inside the viewport now, by id.
     @State private var onScreen: Set<String> = []
     /// Moving to the divider: the bottom a thread first lays out at does
     /// not count as seen.
@@ -117,7 +127,15 @@ struct TranscriptView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 10) {
+                // Not lazy. A lazy stack measures only the rows it has
+                // realised and guesses the height of the rest from those;
+                // a run of long messages makes the guess wrong, so a
+                // `scrollTo` — to the end, or to the New messages divider —
+                // lands past where the content really ends and the pane
+                // shows blank until scrolling has realised enough rows. A
+                // page is 50 messages, so laying all of them out is cheap,
+                // and every offset is then exact.
+                VStack(alignment: .leading, spacing: 10) {
                     if page.hasOlder {
                         Button("Load earlier messages", action: onLoadOlder)
                             .buttonStyle(.borderless)
@@ -136,8 +154,10 @@ struct TranscriptView: View {
                                 }
                             }
                         }
-                        .onAppear { rowAppeared(message) }
-                        .onDisappear { if let id = message.id { onScreen.remove(id) } }
+                        .onGeometryChange(for: Bool.self, of: isOnTranscriptScreen) { visible in
+                            guard let id = message.id else { return }
+                            if visible { rowAppeared(message) } else { onScreen.remove(id) }
+                        }
                     }
                     if page.messages.isEmpty {
                         Text("Nothing said here yet.")
@@ -148,34 +168,21 @@ struct TranscriptView: View {
                     Color.clear
                         .frame(height: 1)
                         .id(Self.bottomAnchor)
-                        .onAppear {
-                            atBottom = true
-                            if !landing { clearUnseen() }
+                        .onGeometryChange(for: Bool.self, of: isOnTranscriptScreen) { visible in
+                            atBottom = visible
+                            if visible, !landing { clearUnseen() }
                         }
-                        .onDisappear { atBottom = false }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
             }
-            // A lazy stack measures only the rows it has realised and
-            // guesses the height of the rest from those. One very long
-            // message poisons that guess for every row still off screen,
-            // so the offset a one-shot `scrollTo` computes on the way in
-            // overshoots the true end of the transcript — and once the
-            // rows behind it realise at their real, shorter heights the
-            // content ends above the viewport and the pane shows a long
-            // blank instead of the newest messages.
-            //
-            // The anchor is a layout rule rather than an offset: the
-            // scroll view re-pins to the end of the content every time
-            // it measures differently, which is exactly what happens as
-            // those estimates are replaced by real heights.
+            .coordinateSpace(name: transcriptViewport)
+            // A thread opens at its end, and stays pinned there as rows
+            // change height (a translation arriving, an image loading)
+            // while the end is on screen.
             .defaultScrollAnchor(.bottom)
-            // One scroll view per thread. A reused one carries the
-            // previous transcript's offset *and* its height estimates
-            // into the new one, which is the same overshoot by another
-            // route; the anchor only places content it is laying out for
-            // the first time.
+            // One scroll view per thread, so none carries the previous
+            // transcript's offset into the next.
             .id(conversation.id)
             // The newest message, not the count: loading *earlier* pages
             // grows the list too, and yanking the view to the bottom
@@ -284,14 +291,11 @@ struct TranscriptView: View {
         landedOn = anchor
         settledIn = id
         Task { @MainActor in
-            // Twice: the first scroll realises the rows around the divider,
-            // and their real heights move it from where the estimate put it.
-            // When everything after it fits, the scroll stops at the end.
+            // After this layout pass, so the divider's row exists. When
+            // everything after it fits, the scroll stops at the end. The
+            // wait lets the rows report whether they are on screen.
             proxy.scrollTo(String?.some(anchor), anchor: .top)
             try? await Task.sleep(for: .milliseconds(150))
-            guard settledIn == id else { return }
-            proxy.scrollTo(String?.some(anchor), anchor: .top)
-            try? await Task.sleep(for: .milliseconds(100))
             guard settledIn == id else { return }
             landing = false
             if atBottom { return }
@@ -313,7 +317,7 @@ struct TranscriptView: View {
     }
 
     private func scrollToBottom(_ proxy: ScrollViewProxy) {
-        // The row that triggered this doesn't exist in the lazy stack yet
+        // The row that triggered this isn't laid out yet
         // on the turn the page changes, so the scroll is asked for once
         // that layout pass is behind us.
         let id = conversation.id
