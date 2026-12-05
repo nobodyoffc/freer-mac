@@ -4101,3 +4101,14 @@
 "New messages" = "以下为新消息";
 "↓ %lld new" = "↓ %lld 条新消息";
 "↓ %lld+ new" = "↓ %lld+ 条新消息";
+
+/* Chat: translating a message on this device (MessageTranslations) */
+"Translate" = "翻译";
+"Hide Translation" = "隐藏翻译";
+"Translating…" = "翻译中…";
+"Downloading %@ for translation…" = "正在下载%@以供翻译…";
+"Translated from %@" = "译自%@";
+"This message is already in %@." = "这条消息已经是%@。";
+"This language can't be translated on this device." = "本设备无法翻译这种语言。";
+"Couldn't tell which language this message is in." = "无法识别这条消息的语言。";
+"Couldn't translate this message." = "无法翻译这条消息。";

@@ -106,6 +106,9 @@ struct TranscriptView: View {
     /// moves to the divider when the mark arrives — once per divider.
     @State private var landedOn: String?
 
+    /// Translations made on this device, shown under their bubbles.
+    @ObservedObject private var translations = MessageTranslations.shared
+
     /// The speaker's circle, and the gutter every bubble in their run
     /// is indented by. One constant so the two cannot drift apart and
     /// leave a run stepping sideways at its second message.
@@ -220,6 +223,7 @@ struct TranscriptView: View {
         .sheet(item: $inspecting) { hat in
             HatDetailSheet(session: session, hat: hat) { inspecting = nil }
         }
+        .modifier(TranslationHost(store: translations))
     }
 
     /// What the user thinks of as "the latest message" — a new one sent
@@ -467,6 +471,9 @@ struct TranscriptView: View {
                         }
                     }
                     .contextMenu { messageMenu(message, mine: mine) }
+                if let state = translations.state(of: message) {
+                    TranslationRow(state: state) { translations.hide(message) }
+                }
                 HStack(spacing: 4) {
                     if let time = message.timestamp {
                         Text(ChatFormat.shortTime.string(from: Date(timeIntervalSince1970: Double(time) / 1000)))
@@ -536,6 +543,15 @@ struct TranscriptView: View {
                 NSPasteboard.general.setString(copy.text, forType: .string)
             }
         }
+        if let words = translatable(message) {
+            if translations.isShown(message) {
+                Button("Hide Translation") { translations.hide(message) }
+            } else {
+                Button { translations.translate(message, text: words) } label: {
+                    Label("Translate", systemImage: "translate")
+                }
+            }
+        }
         if canForward(message) {
             Button { onForward([message]) } label: {
                 Label("Forward…", systemImage: "arrowshape.turn.up.right")
@@ -545,6 +561,14 @@ struct TranscriptView: View {
         if mine, session.chat.canAmend(message, as: session.liveFid) {
             amendItems(message)
         }
+    }
+
+    /// The words Translate works on: a readable text message's, as Copy
+    /// takes them. Nil where the system cannot translate.
+    private func translatable(_ message: ImMessage) -> String? {
+        guard MessageTranslations.isAvailable, message.contentType == .text, !message.isSealed,
+              let copy = copyable(message) else { return nil }
+        return copy.text
     }
 
     /// What Copy puts on the pasteboard: a text message's text, or a file
