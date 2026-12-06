@@ -333,7 +333,7 @@ struct HomeCarveForm: View {
             }
             carveRow
         } footer: {
-            note("Carving the on-chain servers costs a small fee and shows here once a block confirms it. Each server bills your main FID by the KB; nothing is paid without your approval.")
+            note("Saving to chain costs a small fee; the change shows here once a block confirms it. Each server bills your main FID by the KB; nothing is paid without your approval.")
         }
     }
 
@@ -342,16 +342,31 @@ struct HomeCarveForm: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
+    /// "Save to chain", with what it will change and that it costs a fee —
+    /// "carve home" meant nothing to a newcomer. Disabled, and saying so,
+    /// when only this device's choice changed: that needs no saving.
     @ViewBuilder
     private var carveRow: some View {
+        let waiting = IdentityCarve.isWaiting(pendingHome)
+        let changes = changedServers
+        if !waiting {
+            Text(changes.isEmpty
+                 ? String(localized: "No changes to the on-chain servers")
+                 : String(localized: "Will update: \(changes.joined(separator: String(localized: ", "))) · small fee"))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
         HStack(spacing: 12) {
             Button {
                 Task { await carveHome() }
             } label: {
                 if carvingHome {
                     ProgressView().controlSize(.small)
+                } else if waiting {
+                    Text("Waiting for confirmation…")
                 } else {
-                    Text("Carve home")
+                    Text("Save to chain")
                 }
             }
             .disabled(!canCarveHome)
@@ -584,6 +599,29 @@ struct HomeCarveForm: View {
             disk: entry(disk, sealed: diskSealed),
             call: callEdit.call, removeCall: callEdit.remove, prikey: prikey
         )
+    }
+
+    /// The servers the save would change, each tried alone over what the
+    /// chain holds.
+    private var changedServers: [String] {
+        guard info != nil else { return [] }
+        let home = info?.home
+        let edit = callEdit
+        var out: [String] = []
+        if HomeFeip.wouldChange(over: home, base: entry(base, sealed: baseSealed), dock: nil, disk: nil, prikey: prikey) {
+            out.append(String(localized: "Chain server (BASE)"))
+        }
+        if HomeFeip.wouldChange(over: home, base: nil, dock: dock, disk: nil, prikey: prikey) {
+            out.append(String(localized: "Message server (DOCK)"))
+        }
+        if HomeFeip.wouldChange(over: home, base: nil, dock: nil, disk: entry(disk, sealed: diskSealed), prikey: prikey) {
+            out.append(String(localized: "File server (DISK)"))
+        }
+        if HomeFeip.wouldChange(over: home, base: nil, dock: nil, disk: nil,
+                                call: edit.call, removeCall: edit.remove, prikey: prikey) {
+            out.append(String(localized: "Voice server (CALL)"))
+        }
+        return out
     }
 
     /// A sealable field as the carve means it. An address is always

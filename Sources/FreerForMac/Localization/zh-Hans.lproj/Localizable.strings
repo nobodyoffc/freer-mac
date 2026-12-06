@@ -4145,4 +4145,9 @@
 "Holds messages to you while you're offline. Without one on chain, nobody can reach you." = "在你离线时保存发给你的消息。链上没有设置时，别人无法联系到你。";
 "Keeps your files and the bodies of what you publish." = "保存你的文件和你所发布内容的正文。";
 "Calls to you run on this relay, and callers pay it. Without one nobody can call you." = "别人呼叫你时经由此中继，费用由呼叫方支付。没有设置时，别人无法呼叫你。";
-"Carving the on-chain servers costs a small fee and shows here once a block confirms it. Each server bills your main FID by the KB; nothing is paid without your approval." = "上链服务器设置需要少量交易费，区块确认后会显示在这里。各服务器按 KB 向你的主 FID 收费，未经你确认不会付款。";
+"Save to chain" = "保存到链上";
+"Waiting for confirmation…" = "等待确认…";
+"No changes to the on-chain servers" = "链上设置未改动";
+"Will update: %@ · small fee" = "将更新：%@ · 需少量交易费";
+"Saving to chain costs a small fee; the change shows here once a block confirms it. Each server bills your main FID by the KB; nothing is paid without your approval." = "保存到链上需要少量交易费，区块确认后会显示在这里。各服务器按 KB 向你的主 FID 收费，未经你确认不会付款。";
+", " = "、";
