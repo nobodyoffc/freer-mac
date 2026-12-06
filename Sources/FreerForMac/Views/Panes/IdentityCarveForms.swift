@@ -289,31 +289,57 @@ struct HomeCarveForm: View {
     /// once per child.
     @ViewBuilder
     private var serverSections: some View {
-        hooks(Section(String(localized: "Chain server (BASE)")) {
+        hooks(Section {
             Text("This device").font(.subheadline.bold())
             deviceBase
             ServerBalanceLine(session: session, label: String(localized: "Chain server (BASE)"), sid: nil,
                               isBase: true, component: ServiceName.base)
             Text("On chain (all your devices)").font(.subheadline.bold())
             serviceRow(String(localized: "On chain"), value: $base, kind: "BASE", sealed: $baseSealed) { pickingBase = true }
+        } header: {
+            Text("Chain server (BASE)")
+        } footer: {
+            note("The server you read the chain through. This device's choice takes effect at once and is free; the one on chain is used by every device of yours once it is carved.")
         })
-        Section(String(localized: "Message server (DOCK)")) {
+        Section {
             serviceRow(String(localized: "On chain"), value: $dock, kind: "DOCK") { pickingDock = true }
             balanceLine("DOCK", label: String(localized: "Message server (DOCK)"), component: ServiceName.dock)
+        } header: {
+            Text("Message server (DOCK)")
+        } footer: {
+            note("Holds messages to you while you're offline. Without one on chain, nobody can reach you.")
         }
-        Section(String(localized: "File server (DISK)")) {
+        Section {
             serviceRow(String(localized: "On chain"), value: $disk, kind: "DISK", sealed: $diskSealed) { pickingDisk = true }
             balanceLine("DISK", label: String(localized: "File server (DISK)"), component: ServiceName.disk)
+        } header: {
+            Text("File server (DISK)")
+        } footer: {
+            note("Keeps your files and the bodies of what you publish.")
         }
-        Section(String(localized: "Voice server (CALL)")) {
+        Section {
             callRow(String(localized: "On chain"))
             if takeCalls {
                 balanceLine("CALL", label: String(localized: "Voice server (CALL)"), component: ServiceName.call)
             }
+        } header: {
+            Text("Voice server (CALL)")
+        } footer: {
+            note("Calls to you run on this relay, and callers pay it. Without one nobody can call you.")
         }
         Section {
+            if let blocker = IdentityCarve.blocker(session: session, info: info) {
+                CarveBlockerLabel(text: blocker)
+            }
             carveRow
+        } footer: {
+            note("Carving the on-chain servers costs a small fee and shows here once a block confirms it. Each server bills your main FID by the KB; nothing is paid without your approval.")
         }
+    }
+
+    private func note(_ text: LocalizedStringKey) -> some View {
+        Text(text).font(.caption).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder
