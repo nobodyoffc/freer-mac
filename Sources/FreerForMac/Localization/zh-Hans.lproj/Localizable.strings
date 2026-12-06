@@ -4112,3 +4112,32 @@
 "This language can't be translated on this device." = "本设备无法翻译这种语言。";
 "Couldn't tell which language this message is in." = "无法识别这条消息的语言。";
 "Couldn't translate this message." = "无法翻译这条消息。";
+
+/* Server accounts (Settings › Home) */
+"BASE (this Mac)" = "BASE（这台 Mac）";
+"BASE (this device)" = "BASE（本设备）";
+"Message server (DOCK)" = "消息服务器（DOCK）";
+"File server (DISK)" = "文件服务器（DISK）";
+"Voice server (CALL)" = "语音服务器（CALL）";
+"Not checked" = "未查询";
+"Check" = "查余额";
+"Top up…" = "充值…";
+"Asks the server once; a small paid request." = "向服务器查询一次，是一次小额付费请求。";
+"Each server bills your main FID by the KB. Nothing is paid without your approval." = "各服务器按 KB 向你的主 FID 收费。未经你确认不会付款。";
+"Top up %@: %@" = "充值 %@：%@";
+"Top up DOCK: %@" = "充值 DOCK：%@";
+"Price: %@" = "价格：%@";
+"Paid %@ F, TX %@. The balance goes up once the server sees it." = "已支付 %@ F，TX：%@。服务器看到这笔交易后余额会增加。";
+"Top-up failed: %@" = "充值失败：%@";
+"Pays" = "收款方";
+"Price" = "价格";
+"Amount (F)" = "金额（F）";
+"At most 1 F. You review the transaction next." = "最多 1 F。下一步会显示交易供你确认。";
+"Continue…" = "继续…";
+"%@ F/KB" = "%@ F/KB";
+"In %@ / Out %@ F/KB" = "入 %@ / 出 %@ F/KB";
+"Balance %@ F" = "余额 %@ F";
+"∞ KB left" = "剩余 ∞ KB";
+"%@ KB left" = "剩余 %@ KB";
+"Could not reach %@." = "无法连接 %@。";
+"%@ names no one to pay." = "%@ 没有指定收款方。";

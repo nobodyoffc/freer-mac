@@ -187,7 +187,12 @@ extension ActiveSession {
             throw DockTopUp.Failure.noDealer(service: service.displayName)
         }
 
-        let offered = await cashesOffered(by: client)
+        // A 402's cashes come with a free broadcast on *that* server, which
+        // needs its BASE component. A DOCK-only server can still list the
+        // cashes (it reads the chain through a remote BASE) but answers the
+        // broadcast with "Component not found: BASE" — so there the payment
+        // goes through our own BASE like any other.
+        let offered = service.offers(ServiceName.base) ? await cashesOffered(by: client) : []
         return DockTopUp(
             dockUrl: url,
             service: service,
@@ -220,9 +225,11 @@ extension ActiveSession {
         timeoutMs: Int = 10_000
     ) async throws -> WalletService.SendResult {
         let privkey = try mainPrikey()
+        let note = String(localized: "Top up DOCK: \(topUp.service.displayName)")
+            + (ServerAccount.priceText(of: topUp.service).map { "\n" + String(localized: "Price: \($0)") } ?? "")
         let result: WalletService.SendResult
         if topUp.offeredCashes.isEmpty {
-            result = try await wallet.send(
+            result = try await walletAsking(note: note, over: fapi).send(
                 fromAddress: topUp.payer, privkey: privkey,
                 to: topUp.dealer, amount: amount,
                 feePerByte: feePerByte, timeoutMs: timeoutMs
@@ -233,7 +240,7 @@ extension ActiveSession {
             }
             let fresh = await cashesOffered(by: client)
             guard !fresh.isEmpty else { throw DockTopUp.Failure.expectedCashes }
-            let wallet = wallet(over: client)
+            let wallet = walletAsking(note: note, over: client)
             let inputs = try wallet.topUpInputs(
                 offered: fresh, fromAddress: topUp.payer, amount: amount, feePerByte: feePerByte
             )

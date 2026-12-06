@@ -53,6 +53,7 @@ struct IdentitySettingsSection<BaseOnThisMac: View>: View {
             }
             HomeCarveForm(session: session)
             baseOnThisMac()
+            ServerAccountsSection(session: session)
         } header: {
             Text("Home")
         } footer: {
