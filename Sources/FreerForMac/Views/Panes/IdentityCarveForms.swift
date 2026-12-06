@@ -270,48 +270,73 @@ struct HomeCarveForm: View {
     private var info: LiveFidInfo? { appState.knownLiveFidInfo }
 
     var body: some View {
-        Group {
-            if let deviceBase {
-                Text("BASE").font(.headline)
-                Text("This device").font(.subheadline.bold())
-                deviceBase
-                ServerBalanceLine(session: session, label: "BASE", sid: nil, isBase: true,
-                                  component: ServiceName.base)
-                Text("On chain (all your devices)").font(.subheadline.bold())
-                serviceRow("BASE", value: $base, kind: "BASE", sealed: $baseSealed) { pickingBase = true }
-                Divider()
-                serviceRow(String(localized: "Message server (DOCK)"), value: $dock, kind: "DOCK") { pickingDock = true }
-                balanceLine("DOCK", label: String(localized: "Message server (DOCK)"), component: ServiceName.dock)
-                Divider()
-                serviceRow(String(localized: "File server (DISK)"), value: $disk, kind: "DISK", sealed: $diskSealed) { pickingDisk = true }
-                balanceLine("DISK", label: String(localized: "File server (DISK)"), component: ServiceName.disk)
-                Divider()
-                callRow(String(localized: "Voice server (CALL)"))
-                if takeCalls {
-                    balanceLine("CALL", label: String(localized: "Voice server (CALL)"), component: ServiceName.call)
-                }
-                Divider()
-            } else {
+        if deviceBase != nil {
+            serverSections
+        } else {
+            hooks(Group {
                 serviceRow("BASE", value: $base, kind: "BASE", sealed: $baseSealed) { pickingBase = true }
                 serviceRow("DOCK", value: $dock, kind: "DOCK") { pickingDock = true }
                 serviceRow("DISK", value: $disk, kind: "DISK", sealed: $diskSealed) { pickingDisk = true }
                 callRow("CALL")
-            }
-            HStack(spacing: 12) {
-                Button {
-                    Task { await carveHome() }
-                } label: {
-                    if carvingHome {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Text("Carve home")
-                    }
-                }
-                .disabled(!canCarveHome)
-                Spacer()
-            }
-            CarveOutcome(error: homeError, pending: pendingHome, what: String(localized: "your home"))
+                carveRow
+            })
         }
+    }
+
+    /// Settings › Servers: one Section per server, as Android's Servers
+    /// page gives each its own area — BASE first, being one of them. The
+    /// state hooks go on the first Section only: on a Group they would run
+    /// once per child.
+    @ViewBuilder
+    private var serverSections: some View {
+        hooks(Section(String(localized: "Chain server (BASE)")) {
+            Text("This device").font(.subheadline.bold())
+            deviceBase
+            ServerBalanceLine(session: session, label: String(localized: "Chain server (BASE)"), sid: nil,
+                              isBase: true, component: ServiceName.base)
+            Text("On chain (all your devices)").font(.subheadline.bold())
+            serviceRow(String(localized: "On chain"), value: $base, kind: "BASE", sealed: $baseSealed) { pickingBase = true }
+        })
+        Section(String(localized: "Message server (DOCK)")) {
+            serviceRow(String(localized: "On chain"), value: $dock, kind: "DOCK") { pickingDock = true }
+            balanceLine("DOCK", label: String(localized: "Message server (DOCK)"), component: ServiceName.dock)
+        }
+        Section(String(localized: "File server (DISK)")) {
+            serviceRow(String(localized: "On chain"), value: $disk, kind: "DISK", sealed: $diskSealed) { pickingDisk = true }
+            balanceLine("DISK", label: String(localized: "File server (DISK)"), component: ServiceName.disk)
+        }
+        Section(String(localized: "Voice server (CALL)")) {
+            callRow(String(localized: "On chain"))
+            if takeCalls {
+                balanceLine("CALL", label: String(localized: "Voice server (CALL)"), component: ServiceName.call)
+            }
+        }
+        Section {
+            carveRow
+        }
+    }
+
+    @ViewBuilder
+    private var carveRow: some View {
+        HStack(spacing: 12) {
+            Button {
+                Task { await carveHome() }
+            } label: {
+                if carvingHome {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Text("Carve home")
+                }
+            }
+            .disabled(!canCarveHome)
+            Spacer()
+        }
+        CarveOutcome(error: homeError, pending: pendingHome, what: String(localized: "your home"))
+    }
+
+    /// Loading, refreshing and the pickers — attached once.
+    private func hooks<Content: View>(_ content: Content) -> some View {
+        content
         .onAppear {
             loadHome()
             loadPending()
@@ -379,6 +404,7 @@ struct HomeCarveForm: View {
                 pickingCall = false
             }
         }
+    
     }
 
     /// Being callable is a choice: off unless the home already has a CALL

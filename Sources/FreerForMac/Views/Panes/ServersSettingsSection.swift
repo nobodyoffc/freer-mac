@@ -29,7 +29,6 @@ struct ServersSettingsSection<DeviceBase: View>: View {
             if let carveBlocker {
                 CarveBlockerLabel(text: carveBlocker)
             }
-            HomeCarveForm(session: session, deviceBase: AnyView(deviceBase()))
         } header: {
             Text("Servers")
         } footer: {
@@ -38,5 +37,7 @@ struct ServersSettingsSection<DeviceBase: View>: View {
                 details: "Your BASE is the server you read the chain through: once it is carved, every device of yours connects to it. Your DOCK holds messages while you're offline and your DISK keeps your files — until both are on the chain, nobody has anywhere to reach you. Each is a service id, so a server can move without anyone losing you. Each server bills your main FID by the KB; nothing is paid without your approval. Carving your home costs a small fee, and shows here once a block confirms it."
             )
         }
+        // One Section per server, BASE among them.
+        HomeCarveForm(session: session, deviceBase: AnyView(deviceBase()))
     }
 }
