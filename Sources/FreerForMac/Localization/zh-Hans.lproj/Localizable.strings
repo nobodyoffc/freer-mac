@@ -488,7 +488,7 @@
 "No FAPI server configured — nothing will load. Open Settings and set the host, port and server pubkey (Discover fills the pubkey in), then Save." = "未配置 FAPI 服务器——不会加载任何内容。请打开“设置”，填写主机、端口和服务器公钥（“发现”可自动填入公钥），然后保存。";
 "Couldn't read main prikey: %@" = "无法读取主身份私钥：%@";
 "FAPI connect failed: %@" = "FAPI 连接失败：%@";
-"Your home BASE is an address, not a service id, so there is no record to check its key against. Choose the service in Home › BASE and carve again." = "你的 home BASE 是一个地址而不是服务 ID，因此没有记录可用来核对其密钥。请在“主页 › BASE”中选择服务并重新上链。";
+"Your home BASE is an address, not a service id, so there is no record to check its key against. Choose the service in Home › BASE and carve again." = "你的链上 BASE 是一个地址而不是服务 ID，因此没有记录可用来核对其密钥。请在“服务器 › BASE”中选择服务并重新上链。";
 "Your home BASE is private, and this FID's prikey does not open it." = "你的 home BASE 是私密的，而此 FID 的私钥无法打开它。";
 "Your home BASE %@ has no service record with an address on the chain." = "你的 home BASE %@ 在链上没有带地址的服务记录。";
 "The server at %@ does not hold the key your home BASE's record names." = "位于 %@ 的服务器不持有你的 home BASE 记录所指定的密钥。";
@@ -2433,8 +2433,8 @@
 "You used %@ before; carving makes it current again." = "你以前用过 %@；上链后它会重新成为当前名称。";
 "%@ would be a fifth CID, and the chain allows four. Reuse one of yours: %@." = "%@ 将是第五个 CID，而链只允许四个。请重用你已有的：%@。";
 "Every CID this name could become is taken." = "此名称可能形成的每个 CID 都已被占用。";
-"Carve home" = "上链主页";
-"your home" = "你的主页";
+"Carve home" = "上链服务器设置";
+"your home" = "你的服务器设置";
 "Choose your BASE" = "选择你的 BASE";
 "The server you read the chain through. Once it is carved, every device of yours connects here — and if it is down, falls back to the server set in Settings." = "你读取链上数据所经由的服务器。一旦上链，你的每台设备都会连接这里——如果它不可用，则回退到“设置”中指定的服务器。";
 "Choose your DOCK" = "选择你的 DOCK";
@@ -3299,18 +3299,18 @@
 "Theme" = "主题";
 "Connected to" = "已连接到";
 "Nothing — the wallet is on the stub client" = "无——钱包正在使用占位客户端";
-"Follow my home BASE" = "跟随我的 home BASE";
-"Connect to the BASE your main FID's home names. Off pins this Mac to the server below." = "连接主身份的主页所指定的 BASE。关闭后这台 Mac 固定使用下面的服务器。";
-"Used until your home is read, whenever it names no BASE, and whenever your BASE is down. Saved on this Mac only." = "在读取到你的主页之前、主页未指定 BASE 时，以及你的 BASE 不可用时使用。仅保存在这台 Mac 上。";
+"Follow my home BASE" = "使用链上 BASE";
+"Connect to the BASE your main FID's home names. Off pins this Mac to the server below." = "连接主 FID 在链上设置的 BASE。关闭后这台 Mac 固定使用下面的服务器。";
+"Used until your home is read, whenever it names no BASE, and whenever your BASE is down. Saved on this Mac only." = "在读取到链上设置之前、链上未设置 BASE 时，以及链上 BASE 不可用时使用。仅保存在这台 Mac 上。";
 "The only server this Mac connects to. Saved on this Mac only." = "这台 Mac 连接的唯一服务器。仅保存在这台 Mac 上。";
-"BASE on this Mac" = "这台 Mac 上的 BASE";
-"your home BASE" = "你的 home BASE";
+"BASE on this Mac" = "本机服务器设置";
+"your home BASE" = "链上 BASE";
 "set on this Mac" = "在这台 Mac 上设置";
 "the starting server" = "起始服务器";
-"your home BASE is down" = "你的 home BASE 不可用";
+"your home BASE is down" = "链上 BASE 不可用";
 "not set" = "未设置";
 "%@:%@ — no pubkey" = "%@:%@——没有公钥";
-"Following home · starts on %@" = "跟随主页 · 从 %@ 开始";
+"Following home · starts on %@" = "使用链上 BASE · 从 %@ 开始";
 "Pinned to %@" = "固定为 %@";
 "Port" = "端口";
 "Server pubkey" = "服务器公钥";
@@ -4114,16 +4114,12 @@
 "Couldn't translate this message." = "无法翻译这条消息。";
 
 /* Server accounts (Settings › Home) */
-"BASE (this Mac)" = "BASE（这台 Mac）";
-"BASE (this device)" = "BASE（本设备）";
 "Message server (DOCK)" = "消息服务器（DOCK）";
 "File server (DISK)" = "文件服务器（DISK）";
 "Voice server (CALL)" = "语音服务器（CALL）";
-"Not checked" = "未查询";
 "Check" = "查余额";
 "Top up…" = "充值…";
 "Asks the server once; a small paid request." = "向服务器查询一次，是一次小额付费请求。";
-"Each server bills your main FID by the KB. Nothing is paid without your approval." = "各服务器按 KB 向你的主 FID 收费。未经你确认不会付款。";
 "Top up %@: %@" = "充值 %@：%@";
 "Top up DOCK: %@" = "充值 DOCK：%@";
 "Price: %@" = "价格：%@";
@@ -4141,3 +4137,9 @@
 "%@ KB left" = "剩余 %@ KB";
 "Could not reach %@." = "无法连接 %@。";
 "%@ names no one to pay." = "%@ 没有指定收款方。";
+"Servers" = "服务器";
+"This device" = "本设备";
+"On chain (all your devices)" = "链上（你的所有设备）";
+"Balance not checked" = "未查询余额";
+"Changes on this device take effect at once; changes on chain take effect once carved." = "本设备的更改立即生效；链上的更改需上链后生效。";
+"Your BASE is the server you read the chain through: once it is carved, every device of yours connects to it. Your DOCK holds messages while you're offline and your DISK keeps your files — until both are on the chain, nobody has anywhere to reach you. Each is a service id, so a server can move without anyone losing you. Each server bills your main FID by the KB; nothing is paid without your approval. Carving your home costs a small fee, and shows here once a block confirms it." = "BASE 是你读取链上数据所经由的服务器：一旦上链，你的每台设备都会连接它。DOCK 在你离线时保存消息，DISK 保存你的文件——在两者都上链之前，别人无处联系你。每一项都是服务 ID，因此服务器迁移时不会有人找不到你。各服务器按 KB 向你的主 FID 收费，未经你确认不会付款。上链服务器设置需要少量交易费，区块确认后会显示在这里。";

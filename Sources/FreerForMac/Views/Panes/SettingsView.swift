@@ -112,7 +112,8 @@ struct SettingsView: View {
         Form {
             // First: who this FID is on the chain matters more than how
             // this Mac reaches it.
-            IdentitySettingsSection(session: session) { baseOnThisMac }
+            IdentitySettingsSection(session: session)
+            ServersSettingsSection(session: session) { baseOnThisMac }
 
             Section("Appearance") {
                 LabeledField(String(localized: "Theme")) {

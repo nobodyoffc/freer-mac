@@ -241,6 +241,10 @@ struct HomeCarveForm: View {
     let session: ActiveSession
     /// Called once the carve is broadcast.
     var onCarved: () -> Void = {}
+    /// Set by Settings › Servers: this device's BASE, shown above the
+    /// on-chain BASE, and each server's balance under its row — Android's
+    /// Servers page. Nil in the getting-started dialog: just the fields.
+    var deviceBase: AnyView? = nil
 
     @State private var base = ""
     @State private var dock = ""
@@ -267,10 +271,32 @@ struct HomeCarveForm: View {
 
     var body: some View {
         Group {
-            serviceRow("BASE", value: $base, kind: "BASE", sealed: $baseSealed) { pickingBase = true }
-            serviceRow("DOCK", value: $dock, kind: "DOCK") { pickingDock = true }
-            serviceRow("DISK", value: $disk, kind: "DISK", sealed: $diskSealed) { pickingDisk = true }
-            callRow
+            if let deviceBase {
+                Text("BASE").font(.headline)
+                Text("This device").font(.subheadline.bold())
+                deviceBase
+                ServerBalanceLine(session: session, label: "BASE", sid: nil, isBase: true,
+                                  component: ServiceName.base)
+                Text("On chain (all your devices)").font(.subheadline.bold())
+                serviceRow("BASE", value: $base, kind: "BASE", sealed: $baseSealed) { pickingBase = true }
+                Divider()
+                serviceRow(String(localized: "Message server (DOCK)"), value: $dock, kind: "DOCK") { pickingDock = true }
+                balanceLine("DOCK", label: String(localized: "Message server (DOCK)"), component: ServiceName.dock)
+                Divider()
+                serviceRow(String(localized: "File server (DISK)"), value: $disk, kind: "DISK", sealed: $diskSealed) { pickingDisk = true }
+                balanceLine("DISK", label: String(localized: "File server (DISK)"), component: ServiceName.disk)
+                Divider()
+                callRow(String(localized: "Voice server (CALL)"))
+                if takeCalls {
+                    balanceLine("CALL", label: String(localized: "Voice server (CALL)"), component: ServiceName.call)
+                }
+                Divider()
+            } else {
+                serviceRow("BASE", value: $base, kind: "BASE", sealed: $baseSealed) { pickingBase = true }
+                serviceRow("DOCK", value: $dock, kind: "DOCK") { pickingDock = true }
+                serviceRow("DISK", value: $disk, kind: "DISK", sealed: $diskSealed) { pickingDisk = true }
+                callRow("CALL")
+            }
             HStack(spacing: 12) {
                 Button {
                     Task { await carveHome() }
@@ -357,8 +383,8 @@ struct HomeCarveForm: View {
 
     /// Being callable is a choice: off unless the home already has a CALL
     /// service, and unticking an existing one removes it.
-    private var callRow: some View {
-        LabeledField("CALL", hint: callHint) {
+    private func callRow(_ label: String) -> some View {
+        LabeledField(label, hint: callHint) {
             HStack(spacing: 8) {
                 Toggle("Take calls", isOn: $takeCalls)
                 TextField("", text: $call, prompt: Text("Service id or URL"))
@@ -467,6 +493,18 @@ struct HomeCarveForm: View {
         let value = home[exact] ?? home.first { $0.key.uppercased().hasPrefix(kind) }?.value
         guard let value, !value.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
         return value
+    }
+
+    /// The balance at the server the chain names for `kind` — the one that
+    /// bills you, not what is typed in the box. Only the main FID's
+    /// servers bill the main FID.
+    @ViewBuilder
+    private func balanceLine(_ kind: String, label: String, component: String) -> some View {
+        if session.liveFid == session.mainFid,
+           let sid = HomeServiceResolver.extractSid(HomePrivacy.open(storedValue(kind), prikey: prikey)) {
+            ServerBalanceLine(session: session, label: label, sid: sid, isBase: false, component: component)
+                .id(sid)
+        }
     }
 
     /// The live FID's prikey, which opens its own sealed entries. Nil for a
