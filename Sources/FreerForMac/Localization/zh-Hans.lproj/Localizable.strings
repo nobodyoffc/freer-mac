@@ -3637,7 +3637,7 @@
 "Plaintext" = "明文";
 "This cipher needs its password — uncheck “Use my prikey” and type it" = "此密文需要密码——请取消勾选“使用我的私钥”并输入密码";
 "This cipher needs its 32-byte symkey in hex" = "此密文需要 32 字节十六进制的对称密钥";
-"This cipher needs a 32-byte prikey in hex" = "此密文需要 32 字节十六进制的私钥";
+"This cipher needs a prikey: 64 hex characters or WIF" = "此密文需要私钥：64 位十六进制或 WIF";
 "Unsupported cipher type '%@'" = "不支持的密文类型“%@”";
 "Sign a message or a file" = "为消息或文件签名";
 "Text to be signed" = "要签名的文本";

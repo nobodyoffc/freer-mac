@@ -197,6 +197,11 @@ public enum AsyOneWayCipher {
         guard bundle.count > 6 + 1 + 33 else { throw Failure.badBundle }
         let prefixHex = bundle.prefix(6).map { String(format: "%02x", $0) }.joined()
         guard let alg = bundleAlgByPrefix[prefixHex] else {
+            // Not an FC bundle. A raw Bitcore encbuf starts with a compressed
+            // EC point (Android `Decryptor.decryptBundleByAsy`).
+            if bundle.first == 0x02 || bundle.first == 0x03 {
+                return try bitcoreDecrypt(encbuf: bundle, privkey: privkey)
+            }
             throw Failure.badBundle
         }
         // type byte: 1 = AsyOneWay, 2 = AsyTwoWay — both carry pubkeyA next.
@@ -218,6 +223,33 @@ public enum AsyOneWayCipher {
             privkey: privkey,
             sum: sumLen == 0 ? nil : Data(bundle.suffix(sumLen))
         )
+    }
+
+    static let algBitcore = "BitCore_EccAes256"
+
+    /// Java `Bitcore.decrypt` (bitcore-ecies, 32-byte tag): the encbuf is
+    /// ephemeral pubkey (33) ‖ iv (16) ‖ AES-256-CBC ciphertext ‖
+    /// HMAC-SHA256 (32) over iv ‖ ciphertext, with kE ‖ kM =
+    /// SHA-512(ECDH x as 32 bytes).
+    static func bitcoreDecrypt(encbuf: Data, privkey: Data) throws -> Data {
+        let e = Data(encbuf)
+        let tagLength = 32
+        guard e.count >= 33 + 16 + 16 + tagLength else { throw Failure.badBundle }
+        let pubkey = e.prefix(33)
+        let body = e.subdata(in: 33..<(e.count - tagLength))
+        let tag = e.suffix(tagLength)
+        let x: Data
+        do {
+            x = try Secp256k1.sharedSecretX(privateKey: privkey, publicKey: Data(pubkey))
+        } catch {
+            throw Failure.decryptFailed(alg: algBitcore, underlying: error)
+        }
+        let k = Data(SHA512.hash(data: x))
+        let kM = SymmetricKey(data: k.suffix(32))
+        guard HMAC<SHA256>.isValidAuthenticationCode(Data(tag), authenticating: body, using: kM) else {
+            throw Failure.badSum(alg: algBitcore)
+        }
+        return try cbcOpen(alg: algBitcore, key: Data(k.prefix(32)), iv: body.prefix(16), cipher: Data(body.dropFirst(16)))
     }
 
     /// - Parameter sum: the envelope's `sum`, when it carried one. Only the

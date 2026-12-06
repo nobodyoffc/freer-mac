@@ -61,6 +61,46 @@ public enum TextCipher {
         return envelope
     }
 
+    /// Which key a pasted cipher needs.
+    public enum KeyNeeded: Sendable { case password, symkey, privkey }
+
+    /// Classify a pasted cipher: a CryptoDataStr JSON envelope, or a base64
+    /// bundle — an FC `CryptoDataByte` bundle or a raw Bitcore encbuf
+    /// (Android's Decrypt tool accepts all three).
+    public static func keyNeeded(for cipherString: String) throws -> KeyNeeded {
+        let trimmed = cipherString.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.hasPrefix("{") {
+            switch try parse(trimmed).type {
+            case "Password": return .password
+            case "Symkey": return .symkey
+            case "AsyOneWay", "AsyTwoWay", nil: return .privkey
+            case .some(let other): throw Failure.unsupportedType(other)
+            }
+        }
+        guard let bundle = Data(base64Encoded: trimmed) else { throw Failure.badEnvelope }
+        switch CryptoBundle.encryptType(of: bundle) {
+        case "password": return .password
+        case "symkey": return .symkey
+        default: return .privkey   // FC asy bundle, or a raw Bitcore encbuf
+        }
+    }
+
+    /// Decrypt a JSON envelope or base64 bundle with a password.
+    public static func decrypt(cipherString: String, password: Data) throws -> Data {
+        let trimmed = cipherString.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.hasPrefix("{") { return try decrypt(envelope: parse(trimmed), password: password) }
+        guard let bundle = Data(base64Encoded: trimmed) else { throw Failure.badEnvelope }
+        return try CryptoBundle.open(bundle: bundle, password: password)
+    }
+
+    /// Decrypt a JSON envelope or base64 bundle with a 32-byte symkey.
+    public static func decrypt(cipherString: String, symkey: Data) throws -> Data {
+        let trimmed = cipherString.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.hasPrefix("{") { return try decrypt(envelope: parse(trimmed), symkey: symkey) }
+        guard let bundle = Data(base64Encoded: trimmed) else { throw Failure.badEnvelope }
+        return try CryptoBundle.open(bundle: bundle, symkey: symkey)
+    }
+
     // MARK: - Encrypt (always AES-256-GCM, like Android's Encrypt tool)
 
     /// Password mode: symkey = Argon2id(password, salt = iv), Freer

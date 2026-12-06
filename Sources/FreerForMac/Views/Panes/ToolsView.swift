@@ -237,35 +237,31 @@ private struct DecryptToolView: View {
     private func decrypt() {
         result = ""; error = nil
         do {
-            let envelope = try TextCipher.parse(cipher)
             let plaintext: Data
-            switch envelope.type {
-            case "Password":
+            switch try TextCipher.keyNeeded(for: cipher) {
+            case .password:
                 guard !key.isEmpty, !(session.canSign && useMyKey) else {
                     error = String(localized: "This cipher needs its password — uncheck “Use my prikey” and type it")
                     return
                 }
-                plaintext = try TextCipher.decrypt(envelope: envelope, password: Data(key.utf8))
-            case "Symkey":
+                plaintext = try TextCipher.decrypt(cipherString: cipher, password: Data(key.utf8))
+            case .symkey:
                 guard let symkey = Data(fcHex: key), symkey.count == 32 else {
                     error = String(localized: "This cipher needs its 32-byte symkey in hex")
                     return
                 }
-                plaintext = try TextCipher.decrypt(envelope: envelope, symkey: symkey)
-            case "AsyOneWay", "AsyTwoWay", nil:
+                plaintext = try TextCipher.decrypt(cipherString: cipher, symkey: symkey)
+            case .privkey:
                 let privkey: Data
                 if session.canSign && useMyKey {
                     privkey = try session.livePrikey()
-                } else if let parsed = Data(fcHex: key), parsed.count == 32 {
+                } else if let parsed = try? WifPrivkey.privkey32(from: key) {
                     privkey = parsed
                 } else {
-                    error = String(localized: "This cipher needs a 32-byte prikey in hex")
+                    error = String(localized: "This cipher needs a prikey: 64 hex characters or WIF")
                     return
                 }
                 plaintext = try AsyOneWayCipher.decrypt(cipherString: cipher, privkey: privkey)
-            case .some(let other):
-                error = String(localized: "Unsupported cipher type '\(other)'")
-                return
             }
             result = toHex ? plaintext.fcToolsPaneHex : (String(data: plaintext, encoding: .utf8) ?? plaintext.fcToolsPaneHex)
         } catch {
