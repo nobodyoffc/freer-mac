@@ -40,7 +40,7 @@ Status: implemented on branch `release-sync`, 2026-10-08. Not carved yet.
    is broadcast, so a code can reference a pid carved moments earlier.
 5. **Granularity:**
    - Freeverse: one Code per Maven leaf module, one App per release jar/war.
-     FC-SDK.jar is a library, not an app.
+     FC-JDK-all.jar is a library, not an app.
    - FreerForMac, Freer (Android), FreeverseExplorer: one Code for the whole
      repo, one App.
 6. **The PID row.** A `publish` leaves the Summary table's `|PID||` empty. An
