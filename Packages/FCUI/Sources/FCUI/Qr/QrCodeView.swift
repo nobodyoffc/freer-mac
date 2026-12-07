@@ -178,10 +178,10 @@ public struct QrCodePage: View {
     }
 
     #if os(macOS)
-    private static let startText = String(localized: "Click Scan to scan a QR code.")
+    private static let startText = String(localized: "Click here to scan a QR code.")
     private static let cameraDeniedText = String(localized: "Camera access denied — enable it in System Settings › Privacy & Security › Camera.")
     #else
-    private static let startText = String(localized: "Tap the Scan button to scan a QR code.")
+    private static let startText = String(localized: "Tap here to scan a QR code.")
     private static var cameraDeniedText: String {
         let app = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
             ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? ""
