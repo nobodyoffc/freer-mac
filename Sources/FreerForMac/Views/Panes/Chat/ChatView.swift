@@ -201,6 +201,8 @@ struct ChatView: View {
     @State private var delivering = false
     @State private var attaching = false
     @State private var attachProgress: (sent: Int64, total: Int64)?
+    /// A file is being dragged over the open conversation.
+    @State private var dropTargeted = false
     /// The chat files being fetched or that failed to fetch, by data id.
     /// Keyed by the HAT rather than the message so the same file
     /// forwarded twice shows one transfer, and a second click on either
@@ -1573,6 +1575,34 @@ struct ChatView: View {
                 }
                 }
             }
+            // A file dragged onto the open conversation is shared at
+            // once, exactly as if it had been picked with the paperclip.
+            .onDrop(of: [.fileURL], isTargeted: $dropTargeted) { providers in
+                guard verdict.canSend, !attaching else { return false }
+                Task {
+                    var urls: [URL] = []
+                    for provider in providers {
+                        if let url = try? await provider.loadFileURL() { urls.append(url) }
+                    }
+                    await MainActor.run { share(urls, in: conversation) }
+                }
+                return true
+            }
+            .overlay {
+                if dropTargeted && verdict.canSend && !attaching {
+                    RoundedRectangle(cornerRadius: 12)
+                        .strokeBorder(style.tint, style: StrokeStyle(lineWidth: 2, dash: [6]))
+                        .overlay {
+                            Label("Drop to share", systemImage: "paperclip")
+                                .font(.headline)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 8)
+                                .background(.regularMaterial, in: Capsule())
+                        }
+                        .padding(4)
+                        .allowsHitTesting(false)
+                }
+            }
         } else {
             card {
                 Text("Pick a \(style.noun) on the left.")
@@ -2475,48 +2505,76 @@ struct ChatView: View {
     }
 
     /// Pick a file, upload it, and send the reference.
-    ///
-    /// The upload happens *before* the send, so a failed upload leaves
-    /// nothing queued — the alternative is a message pointing at bytes
-    /// that never arrived.
     private func attach(in conversation: Conversation) {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        share([url], in: conversation)
+    }
+
+    /// Upload each file and send its reference, one message per file,
+    /// in order. Folders are skipped — a share is one file's bytes.
+    ///
+    /// Each upload happens *before* its send, so a failed upload leaves
+    /// nothing queued — the alternative is a message pointing at bytes
+    /// that never arrived. A failure stops nothing else: the remaining
+    /// files still go, and the error line names the ones that did not.
+    private func share(_ urls: [URL], in conversation: Conversation) {
+        guard !attaching else { return }
+        var failures: [String] = []
+        let files = urls.filter { url in
+            var isDirectory: ObjCBool = false
+            let exists = FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
+            if exists, !isDirectory.boolValue { return true }
+            failures.append(String(localized: "\(url.lastPathComponent): folders can't be shared"))
+            return false
+        }
+        guard !files.isEmpty else {
+            if !failures.isEmpty { sendError = failures.joined(separator: "; ") }
+            return
+        }
 
         attaching = true
         sendError = nil
         Task {
-            do {
-                let privkey = try session.livePrikey()
-                let pubkey = try Secp256k1.publicKey(fromPrivateKey: privkey)
-                let message = try await session.fileShare.share(
-                    fileAt: url,
-                    in: conversation,
-                    as: session.liveFid,
-                    ownPubkey: pubkey,
-                    privkey: privkey,
-                    progress: { sent, total in
-                        Task { @MainActor in attachProgress = (sent, total) }
-                    }
-                )
-                let keys = try await sendKeys(for: conversation)
-                _ = try session.chat.send(
-                    message, in: conversation, as: session.liveFid, keys: keys
-                )
+            var sentAny = false
+            for url in files {
+                do {
+                    let privkey = try session.livePrikey()
+                    let pubkey = try Secp256k1.publicKey(fromPrivateKey: privkey)
+                    let message = try await session.fileShare.share(
+                        fileAt: url,
+                        in: conversation,
+                        as: session.liveFid,
+                        ownPubkey: pubkey,
+                        privkey: privkey,
+                        progress: { sent, total in
+                            Task { @MainActor in attachProgress = (sent, total) }
+                        }
+                    )
+                    let keys = try await sendKeys(for: conversation)
+                    _ = try session.chat.send(
+                        message, in: conversation, as: session.liveFid, keys: keys
+                    )
+                    sentAny = true
+                } catch {
+                    failures.append(
+                        files.count == 1 && failures.isEmpty
+                            ? String(describing: error)
+                            : "\(url.lastPathComponent): \(String(describing: error))"
+                    )
+                }
+                await MainActor.run { attachProgress = nil }
+            }
+            if sentAny {
                 _ = try? await session.courier.drainOutbox(as: session.liveFid)
-                await MainActor.run {
-                    attaching = false
-                    attachProgress = nil
-                    openSelected()
-                }
-            } catch {
-                await MainActor.run {
-                    attaching = false
-                    attachProgress = nil
-                    sendError = String(describing: error)
-                }
+            }
+            await MainActor.run {
+                attaching = false
+                attachProgress = nil
+                if !failures.isEmpty { sendError = failures.joined(separator: "; ") }
+                if sentAny { openSelected() }
             }
         }
     }

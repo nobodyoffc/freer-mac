@@ -1285,6 +1285,8 @@
 "No squares yet" = "还没有广场";
 
 /* ---- Views/Panes/Chat/ChatView.swift ---- */
+"Drop to share" = "拖放到此处即可分享";
+"%@: folders can't be shared" = "%@：无法分享文件夹";
 "Leave this %@?" = "离开此%@？";
 "Leave (broadcast a carve)" = "离开（广播上链）";
 "Leaving is a transaction: it costs a miner fee and is public on the chain. You are still in until it confirms. The transcript stays on this Mac." = "离开是一笔交易：需要矿工费，并在链上公开。确认之前你仍在其中。聊天记录保留在这台 Mac 上。";

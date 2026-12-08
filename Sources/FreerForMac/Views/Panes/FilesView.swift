@@ -768,7 +768,7 @@ struct FilesView: View {
 
 // MARK: - drag & drop helper
 
-private extension NSItemProvider {
+extension NSItemProvider {
     /// Bridge the callback-based file-URL load into async/await.
     func loadFileURL() async throws -> URL? {
         try await withCheckedThrowingContinuation { continuation in
