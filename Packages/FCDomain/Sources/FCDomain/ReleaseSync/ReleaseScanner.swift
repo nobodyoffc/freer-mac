@@ -57,7 +57,7 @@ public struct ReleaseScanner: Sendable {
 
     /// Each work's file and DID. A release asset's DID comes from GitHub's
     /// SHA-256 when it has one; the file is downloaded only when it has
-    /// not, or when it goes onto DISK. A repo file is read at the tag.
+    /// not. A repo file is read at the tag.
     private func withWorks(_ scan: RepoScan, _ manifest: ReleaseManifest, _ tag: String, git: GitRepo?,
                            _ progress: @Sendable (String) -> Void) async -> RepoScan {
         var scan = scan
@@ -86,7 +86,9 @@ public struct ReleaseScanner: Sendable {
                     fileName = asset.name
                     link = asset.url
                     size = asset.size
-                    if let fromDigest = asset.did, entry.disk != true {
+                    if let fromDigest = asset.did {
+                        // The run stores the file on DISK: from the entry's
+                        // local copy when one matches, else downloaded then.
                         did = fromDigest
                     } else {
                         progress(String(localized: "Downloading \(asset.name)…"))

@@ -57,10 +57,16 @@ public struct ReleaseManifest: Codable, Equatable, Sendable {
         public var codes: [String]?
         /// Protocol references, `<TYPE><SN>`.
         public var protocols: [String]?
+        /// Where this Mac keeps a copy of the file, relative to the repo
+        /// root: `{name}` is the asset's name and `*` matches any run of
+        /// characters in the last part (`build/release/Freer-*.apk`). A copy
+        /// whose bytes hash to the release's DID goes onto DISK instead of a
+        /// download from GitHub. Never carved.
+        public var local: String?
 
         public init(stdName: String, asset: String, os: String? = nil, types: [String]? = nil,
                     desc: String? = nil, localNames: [String: String]? = nil,
-                    codes: [String]? = nil, protocols: [String]? = nil) {
+                    codes: [String]? = nil, protocols: [String]? = nil, local: String? = nil) {
             self.stdName = stdName
             self.asset = asset
             self.os = os
@@ -69,6 +75,7 @@ public struct ReleaseManifest: Codable, Equatable, Sendable {
             self.localNames = localNames
             self.codes = codes
             self.protocols = protocols
+            self.local = local
         }
     }
 
@@ -97,10 +104,17 @@ public struct ReleaseManifest: Codable, Equatable, Sendable {
         /// The cover: the `asset` or `path` of an image work in this
         /// manifest, or a 64-hex `imageId`. Not for an image.
         public var cover: String?
+        /// Where this Mac keeps a copy of the file, relative to the repo
+        /// root: `{name}` is the asset's name and `*` matches any run of
+        /// characters in the last part (`build/release/Freer-*.apk`). A copy
+        /// whose bytes hash to the release's DID goes onto DISK instead of a
+        /// download from GitHub. Never carved.
+        public var local: String?
 
         public init(kind: WorkKind, id: String? = nil, title: String, asset: String? = nil, path: String? = nil,
                     type: String? = nil, lang: String? = nil, authors: [String]? = nil, format: String? = nil,
-                    summary: String? = nil, mirrors: [String]? = nil, disk: Bool? = nil, cover: String? = nil) {
+                    summary: String? = nil, mirrors: [String]? = nil, disk: Bool? = nil, cover: String? = nil,
+                    local: String? = nil) {
             self.kind = kind
             self.id = id
             self.title = title
@@ -114,6 +128,7 @@ public struct ReleaseManifest: Codable, Equatable, Sendable {
             self.mirrors = mirrors
             self.disk = disk
             self.cover = cover
+            self.local = local
         }
 
         /// Where the bytes come from: the asset pattern or the repo path.
@@ -178,6 +193,9 @@ public struct ReleaseManifest: Codable, Equatable, Sendable {
             guard !app.stdName.isEmpty else { throw Failure.invalid(String(localized: "an app has an empty stdName")) }
             guard stdNames.insert(app.stdName).inserted else { throw Failure.invalid(String(localized: "app \"\(app.stdName)\" is listed twice")) }
             guard !app.asset.isEmpty else { throw Failure.invalid(String(localized: "app \"\(app.stdName)\" has no asset")) }
+            if let local = app.local, !Self.isRepoRelative(local) {
+                throw Failure.invalid(String(localized: "app \"\(app.stdName)\" local must be a path inside the repo"))
+            }
         }
         var sources = Set<String>()
         for work in works ?? [] {
@@ -191,6 +209,9 @@ public struct ReleaseManifest: Codable, Equatable, Sendable {
             guard sources.insert(work.source).inserted else { throw Failure.invalid(String(localized: "\(work.source) is listed as two works")) }
             if let path = work.path, path.hasPrefix("/") || path.split(separator: "/").contains("..") {
                 throw Failure.invalid(String(localized: "\(label) path must stay inside the repo"))
+            }
+            if let local = work.local, !Self.isRepoRelative(local) {
+                throw Failure.invalid(String(localized: "\(label) local must be a path inside the repo"))
             }
             if work.type != nil, work.kind != .text { throw Failure.invalid(String(localized: "\(label): only a text has a type")) }
             if let id = work.id, !Self.isRawId(id) { throw Failure.invalid(String(localized: "\(label): id must be 64 hex digits")) }
@@ -213,6 +234,32 @@ public struct ReleaseManifest: Codable, Equatable, Sendable {
                 throw Failure.invalid(String(localized: "\"\(ref)\" is not a protocol reference like FEIP1, nor a 64-hex pid"))
             }
         }
+    }
+
+    static func isRepoRelative(_ path: String) -> Bool {
+        !path.isEmpty && !path.hasPrefix("/") && !path.split(separator: "/").contains("..")
+    }
+
+    /// The files a `local` pattern names for the asset `name`, newest first:
+    /// `{name}` becomes the name, and `*` in the last part matches as in
+    /// ``assetMatches(pattern:name:)``.
+    public static func localFiles(root: URL, pattern: String, name: String) -> [URL] {
+        guard isRepoRelative(pattern) else { return [] }
+        let path = pattern.replacingOccurrences(of: "{name}", with: name)
+        let full = root.appendingPathComponent(path)
+        let last = full.lastPathComponent
+        guard last.contains("*") else {
+            return FileManager.default.fileExists(atPath: full.path) ? [full] : []
+        }
+        let folder = full.deletingLastPathComponent()
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        func modified(_ url: URL) -> Date {
+            (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+        }
+        return names.filter { assetMatches(pattern: last, name: $0) }
+            .map { folder.appendingPathComponent($0) }
+            .filter { (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true }
+            .sorted { modified($0) > modified($1) }
     }
 
     /// A pid or codeId written as is: what review write-back stores for a

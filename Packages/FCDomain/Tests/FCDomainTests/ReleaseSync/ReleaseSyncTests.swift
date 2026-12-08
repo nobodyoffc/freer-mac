@@ -438,10 +438,21 @@ final class ReleaseRunnerTests: XCTestCase {
     func makePlan() throws -> ReleasePlan {
         let a = try t.writeDoc(sn: "1"), b = try t.writeDoc(sn: "2")
         let chain = ReleaseChainState(protocols: [t.spec("p2", sn: "2", did: "old")])
+        let (asset, did) = try srvAsset()
         let app = LocalApp(entry: .init(stdName: "Srv", asset: "Srv.jar", codes: ["Lib"], protocols: ["FEIP1"]), tag: "v1",
-                           asset: .init(name: "Srv.jar", size: 1, url: "https://x/Srv.jar", digest: nil), did: "d")
+                           asset: asset, did: did)
         return ReleasePlanner.plan(scans: [t.scan([a, b], codes: [t.code("Lib", did: "z", protocols: ["FEIP1", "FEIP2"])], apps: [app])],
                                    chain: chain, owner: t.owner)
+    }
+
+    /// The app's release asset: the run fetches it to put it on DISK, so a
+    /// local file stands in for GitHub.
+    func srvAsset() throws -> (GitHubReleases.Asset, String) {
+        let jar = t.dir.appendingPathComponent("release-assets/Srv.jar")
+        try FileManager.default.createDirectory(at: jar.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("srv".utf8).write(to: jar)
+        return (.init(name: "Srv.jar", size: 3, url: jar.absoluteString, digest: nil),
+                Hex.encode(Hash.doubleSha256(Data("srv".utf8))).lowercased())
     }
 
     func allKeys(_ plan: ReleasePlan) -> Set<String> {
@@ -460,7 +471,7 @@ final class ReleaseRunnerTests: XCTestCase {
             "disk FEIP1V1_P1.md", "P FEIP1 publish 01",
             "disk FEIP2V1_P2.md", "P FEIP2 update 02",
             "disk Lib-v1.zip", "gh Lib.zip", "C Lib protocols=[\"01\", \"p2\"]",
-            "A Srv codes=[\"03\"]",
+            "disk Srv.jar", "A Srv codes=[\"03\"]",
         ])
         // The update wrote its PID into the document; the publish did not.
         let p2 = try String(contentsOf: t.dir.appendingPathComponent("Protocols/FEIP2V1_P2.md"))
@@ -490,6 +501,59 @@ final class ReleaseRunnerTests: XCTestCase {
         XCTAssertTrue(events.all.contains { if case .failed(key: "app:Srv", _) = $0 { return true }; return false })
     }
 
+    func testAnAppAssetGoesOntoDiskOnlyWhenItsBytesMatchTheDid() async throws {
+        let plan = try makePlan()
+        let fake = FakeBackend()
+        var runner = ReleaseRunner(backend: fake, logURL: t.dir.appendingPathComponent("log.json"))
+        runner.downloader = { _, to in try Data("not the release".utf8).write(to: to) }
+        let events = EventBox()
+        try await runner.run(plan, selected: allKeys(plan)) { events.add($0) }
+        XCTAssertFalse(fake.calls.contains("disk Srv.jar"))
+        XCTAssertFalse(fake.calls.contains { $0.hasPrefix("A ") }, "not carved without its file on DISK")
+        XCTAssertTrue(events.all.contains(.failed(key: "app:Srv", RunFailure.didChanged("Srv.jar").description)))
+        let uploads = t.dir.appendingPathComponent("disk-uploads")
+        XCTAssertEqual((try? FileManager.default.contentsOfDirectory(atPath: uploads.path)) ?? [], [],
+                       "the download is removed")
+    }
+
+    func testALocalCopyThatMatchesIsStoredWithoutADownload() async throws {
+        var plan = try makePlan()
+        let build = t.dir.appendingPathComponent("build/release")
+        try FileManager.default.createDirectory(at: build, withIntermediateDirectories: true)
+        try Data("an older build".utf8).write(to: build.appendingPathComponent("Srv-0.9.jar"))
+        try Data("srv".utf8).write(to: build.appendingPathComponent("Srv-1.0.jar"))
+        plan.apps[0].local.entry.local = "build/release/Srv-*.jar"
+        let fake = FakeBackend()
+        var runner = ReleaseRunner(backend: fake, logURL: t.dir.appendingPathComponent("log.json"))
+        runner.downloader = { _, _ in XCTFail("a matching local copy needs no download") }
+        let events = EventBox()
+        try await runner.run(plan, selected: allKeys(plan)) { events.add($0) }
+        XCTAssertTrue(fake.calls.contains("disk Srv.jar"))
+        XCTAssertTrue(fake.calls.contains { $0.hasPrefix("A Srv") })
+        XCTAssertTrue(events.all.contains { if case .step(key: "app:Srv", let s) = $0 { return s.contains("Srv-1.0.jar") }; return false })
+    }
+
+    func testALocalCopyThatDiffersFallsBackToTheDownload() async throws {
+        var plan = try makePlan()
+        let build = t.dir.appendingPathComponent("build")
+        try FileManager.default.createDirectory(at: build, withIntermediateDirectories: true)
+        try Data("rebuilt since".utf8).write(to: build.appendingPathComponent("Srv.jar"))
+        plan.apps[0].local.entry.local = "build/{name}"
+        let fake = FakeBackend()
+        try await ReleaseRunner(backend: fake, logURL: t.dir.appendingPathComponent("log.json"))
+            .run(plan, selected: allKeys(plan)) { _ in }
+        XCTAssertTrue(fake.calls.contains("disk Srv.jar"), "the release itself, downloaded")
+    }
+
+    func testLocalMustStayInsideTheRepo() {
+        var app = ReleaseManifest.AppEntry(stdName: "A", asset: "a.apk", local: "build/a.apk")
+        XCTAssertNoThrow(try ReleaseManifest(github: "o/r", apps: [app]).validate())
+        app.local = "../other/a.apk"
+        XCTAssertThrowsError(try ReleaseManifest(github: "o/r", apps: [app]).validate())
+        app.local = "/tmp/a.apk"
+        XCTAssertThrowsError(try ReleaseManifest(github: "o/r", apps: [app]).validate())
+    }
+
     func testTheRunPausesAtTheUnconfirmedLimit() async throws {
         let plan = try makePlan()
         let fake = FakeBackend()
@@ -516,7 +580,7 @@ final class ReleaseRunnerTests: XCTestCase {
         second.counter = 10
         let events = EventBox()
         try await ReleaseRunner(backend: second, logURL: log).run(plan, selected: ["app:Srv"]) { events.add($0) }
-        XCTAssertEqual(second.calls, ["A Srv codes=[\"02\"]"], "the logged codeId, not a failure")
+        XCTAssertEqual(second.calls, ["disk Srv.jar", "A Srv codes=[\"02\"]"], "the logged codeId, not a failure")
     }
 
     /// A manifest on disk for the plan's repo, so write-back has a file.
@@ -532,8 +596,8 @@ final class ReleaseRunnerTests: XCTestCase {
         let manifest = try ReleaseManifest.load(repo: t.dir)
         let code = LocalCode(entry: manifest.codes![0], tag: "v1", zipURL: t.dir.appendingPathComponent("Lib.zip"),
                              assetName: "Lib-v1.zip", did: "z", fileCount: 1, byteCount: 1)
-        let app = LocalApp(entry: manifest.apps![0], tag: "v1",
-                           asset: .init(name: "Srv.jar", size: 1, url: "https://x/Srv.jar", digest: nil), did: "d")
+        let (asset, did) = try srvAsset()
+        let app = LocalApp(entry: manifest.apps![0], tag: "v1", asset: asset, did: did)
         let scan = RepoScan(root: t.dir, manifest: manifest, tag: "v1", branch: "main", protocols: [a, b], codes: [code], apps: [app])
         return ReleasePlanner.plan(scans: [scan], chain: ReleaseChainState(protocols: [t.spec("p2", sn: "2", did: "old")]), owner: t.owner)
     }

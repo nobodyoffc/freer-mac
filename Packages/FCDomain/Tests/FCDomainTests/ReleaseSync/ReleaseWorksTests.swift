@@ -142,6 +142,7 @@ final class ReleaseWorksTests: XCTestCase {
         let log = dir.appendingPathComponent("log.json")
         try await ReleaseRunner(backend: fake, logURL: log).run(plan, selected: Set(plan.works.map(\.key))) { _ in }
         XCTAssertEqual(fake.calls, [
+            "disk cover.png",
             "W image Cover publish locas=[\"https://github.com/o/School/releases/download/v1/cover.png\"]",
             "disk U1-01.mp4",
             "W video U1-01 Hello publish locas=[\"(sid)disk\", \"https://github.com/o/School/releases/download/v1/U1-01.mp4\"]",

@@ -48,8 +48,16 @@ Status: implemented on branch `release-sync`, 2026-10-08. Not carved yet.
    DID is of a document that names its own id. The edited files are left in
    the working tree for the user to commit. A document whose only difference
    from the chain is that its PID row is still empty counts as unchanged.
-7. **DISK.** Every `.md` and every code archive is first copied into the app's
-   own file store and registered as a HAT in the signer's Files. It is then
+7. **DISK.** Every `.md`, every code archive, every app's release asset and
+   every work's file is first copied into the app's
+   own file store and registered as a HAT in the signer's Files. An app asset,
+   or a work file the scan did not download, is downloaded when its record is
+   carved, refused unless it hashes to the scanned DID, and the download is
+   removed once stored. An app or work entry may name `"local"`, where this Mac
+   keeps a copy (relative to the repo root; `{name}` is the asset's name, `*`
+   matches in the last part, e.g. `build/release/Freer-*.apk`): the newest
+   matching file that hashes to the DID is stored instead of a download.
+   `local` is never carved. It is then
    carved onto DISK unencrypted and permanently (`HatSyncService.uploadRaw`,
    `permanent: true`), so anyone can fetch it by the DID on chain. A DID that
    DISK already holds permanently is not uploaded again.
@@ -215,7 +223,7 @@ the encoder would fail that test before it changed every code's DID.
 
 A manifest's `works` (FVEP11 section 5) are scanned with the release tag:
 an asset's DID comes from GitHub's digest, so a video is not downloaded unless
-GitHub has no digest or the entry sets `"disk": true`; a repo `path` is read
+GitHub has no digest; a repo `path` is read
 with `git cat-file blob <tag>:<path>` into the work folder.
 
 - **Matching**: by the entry's `id`, else by kind + title among the signer's
@@ -223,8 +231,8 @@ with `git cat-file blob <tag>:<path>` into the work folder.
   included). Two records with that title need a choice, as for duplicates.
 - **Unchanged**: same DID, same manifest fields, same `https://` locations, and
   a DISK location present when `disk` is set.
-- **Run**: after apps, images first. A `disk` work is stored on DISK first and
-  its `(sid)` put first in `locas`; the carve then goes through the session's
+- **Run**: after apps, images first. Every work's file is stored on DISK first;
+  a `disk` work also has its `(sid)` put first in `locas`; the carve then goes through the session's
   usual text/media carve, so it also shows under My Texts / Images / Sounds /
   Videos. After a publish the new id is written into the entry as `"id"`,
   with any review edits; commit the manifest afterwards.

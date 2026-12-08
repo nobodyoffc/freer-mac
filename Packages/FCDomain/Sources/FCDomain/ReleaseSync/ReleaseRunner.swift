@@ -261,6 +261,9 @@ public struct ReleaseRunner: Sendable {
     public var pollInterval: Duration = .seconds(30)
     /// Asked before each carve; nil carves without asking.
     public var reviewer: (any ReleaseReviewer)?
+    /// Fetches a release asset the scan did not download (it took the DID
+    /// from GitHub's SHA-256), so it can go onto DISK.
+    public var downloader: @Sendable (URL, URL) async throws -> Void = ReleaseScanner.download
 
     public init(backend: any ReleaseSyncBackend, logURL: URL) {
         self.backend = backend
@@ -268,6 +271,41 @@ public struct ReleaseRunner: Sendable {
     }
 
     struct Pending { let kind: ReleaseEntityKind; let id: String; let txid: String }
+
+    /// Puts a released file on DISK, so apps can fetch it by its DID and
+    /// servers syncing from this DISK copy it. A file the scan kept on this
+    /// Mac is used as is; else the first of `candidates` (the manifest's
+    /// `local` copies) that hashes to `did`; else it is downloaded from
+    /// `link`, refused unless it hashes to `did`, and removed once stored.
+    func storeReleasedFile(local: URL?, candidates: [URL] = [], link: String?, name: String, did: String,
+                           note: (String) -> Void = { _ in }) async throws {
+        if let local {
+            try await backend.storeOnDisk(local, name: name)
+            return
+        }
+        for candidate in candidates {
+            guard let hash = try? Hash.doubleSha256(fileAt: candidate),
+                  Hex.encode(hash).lowercased() == did.lowercased() else { continue }
+            note(String(localized: "using the copy at \(candidate.path)"))
+            try await backend.storeOnDisk(candidate, name: name)
+            return
+        }
+        if !candidates.isEmpty {
+            note(String(localized: "no local copy of \(name) matches the release; downloading it"))
+        }
+        guard let link, let url = URL(string: link) else { throw RunFailure.noFile(name) }
+        let folder = logURL.deletingLastPathComponent()
+            .appendingPathComponent("disk-uploads", isDirectory: true)
+            .appendingPathComponent(did, isDirectory: true)
+        let file = folder.appendingPathComponent(name)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try await downloader(url, file)
+        guard Hex.encode(try Hash.doubleSha256(fileAt: file)).lowercased() == did.lowercased() else {
+            throw RunFailure.didChanged(name)
+        }
+        try await backend.storeOnDisk(file, name: name)
+    }
 
     /// - Parameter selected: plan item keys (choice keys) to carve.
     public func run(_ plan: ReleasePlan, selected: Set<String>,
@@ -429,6 +467,14 @@ public struct ReleaseRunner: Sendable {
                     }
                     carve = reviewed
                 }
+                events(.step(key: key, String(localized: "storing \(item.local.asset.name) on DISK")))
+                let appCopies = item.local.entry.local.map {
+                    ReleaseManifest.localFiles(root: item.repo.root, pattern: $0, name: item.local.asset.name)
+                } ?? []
+                try await storeReleasedFile(local: nil, candidates: appCopies, link: item.local.asset.url,
+                                            name: item.local.asset.name, did: item.local.did) {
+                    events(.step(key: key, $0))
+                }
                 try await waitForRoom()
                 events(.step(key: key, "carving"))
                 let txid = try await backend.carveApp(carve)
@@ -468,10 +514,18 @@ public struct ReleaseRunner: Sendable {
                         reviewed = edited
                     }
                     var carve = reviewed
+                    // Every work's file goes onto DISK; its DISK location is
+                    // written into the record only when the manifest asks.
+                    events(.step(key: key, String(localized: "storing \(item.local.fileName) on DISK")))
+                    let workCopies = item.local.entry.local.map {
+                        ReleaseManifest.localFiles(root: item.repo.root, pattern: $0, name: item.local.fileName)
+                    } ?? []
+                    try await storeReleasedFile(local: item.local.fileURL, candidates: workCopies,
+                                                link: item.local.locas.first,
+                                                name: item.local.fileName, did: item.local.did) {
+                        events(.step(key: key, $0))
+                    }
                     if carve.disk {
-                        guard let file = item.local.fileURL else { throw RunFailure.noFile(item.local.fileName) }
-                        events(.step(key: key, String(localized: "storing \(item.local.fileName) on DISK")))
-                        try await backend.storeOnDisk(file, name: item.local.fileName)
                         carve = carve.withDisk(await backend.diskLocas(did: carve.did))
                     }
                     try await waitForRoom()
