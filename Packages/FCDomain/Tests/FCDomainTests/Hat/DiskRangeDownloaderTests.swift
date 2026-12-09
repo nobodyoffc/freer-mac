@@ -189,6 +189,7 @@ final class DiskRangeDownloaderTests: XCTestCase {
 
     func testAnOldServerIgnoringTheRangeOnResumeStillGivesTheFile() async throws {
         for reportSize in [true, false] {
+            try? FileManager.default.removeItem(at: out) // not the file from the round before
             try FileManager.default.createDirectory(at: part.deletingLastPathComponent(),
                                                     withIntermediateDirectories: true)
             try content.prefix(2000).write(to: part)
@@ -301,6 +302,7 @@ final class DiskRangeDownloaderTests: XCTestCase {
         try await downloader().download(did: ownDid, to: out, partURL: ownPart, fetch: server(own).fetcher)
         let afterSuccess = await DidGate.shared.activeCount
         XCTAssertEqual(afterSuccess, before)
+        try FileManager.default.removeItem(at: out) // not already downloaded, so the failing server is asked
         let failing = server(own)
         failing.failures = [0: 402]
         _ = await downloadFails(failing, did: ownDid, part: ownPart)
@@ -417,6 +419,52 @@ final class DiskRangeDownloaderTests: XCTestCase {
         XCTAssertEqual(d.nextPieceBytes(requested: 4000, received: 3000, elapsedMs: 4000), 3000, "what the last speed carries in 4 s")
     }
 
+    // MARK: - a file already downloaded
+
+    func testAnAlreadyDownloadedFileIsNotDownloadedAgain() async throws {
+        try content.write(to: out)
+        let s = server()
+        let item = try await downloader().download(did: did, to: out, partURL: part, fetch: s.fetcher)
+        XCTAssertEqual(item.size, 4500)
+        XCTAssertTrue(s.calls.isEmpty, "nothing fetched")
+        XCTAssertEqual(try Data(contentsOf: out), content)
+    }
+
+    func testAnotherFileAtTheOutputPathIsReplaced() async throws {
+        try Data([1, 2, 3]).write(to: out)
+        let s = server()
+        try await downloader().download(did: did, to: out, partURL: part, fetch: s.fetcher)
+        XCTAssertEqual(s.calls.count, 5)
+        XCTAssertEqual(try Data(contentsOf: out), content)
+    }
+
+    func testASecondRequestWaitingAtTheGateFindsTheFinishedFile() async throws {
+        let s = server()
+        let hold = Hold()
+        let fetch: DiskRangeDownloader.PieceFetcher = { [s, hold] offset, length, progress in
+            if hold.take() { // hold the first piece until the second request waits
+                while !hold.released { try await Task.sleep(nanoseconds: 5_000_000) }
+            }
+            return try s.fetch(offset, length, progress)
+        }
+        let (did, out, part) = (self.did, self.out!, self.part!)
+        let first = Task { try await self.downloader().download(did: did, to: out, partURL: part, fetch: fetch) }
+        while !hold.taken { try await Task.sleep(nanoseconds: 5_000_000) }
+        let second = Task { try await self.downloader().download(did: did, to: out, partURL: part, fetch: fetch) }
+        var waited = 0
+        while await DidGate.shared.waiting(did) == 0 && waited < 1000 {
+            try await Task.sleep(nanoseconds: 5_000_000)
+            waited += 1
+        }
+        let waiting = await DidGate.shared.waiting(did)
+        XCTAssertEqual(waiting, 1, "the second request waits at the gate")
+        hold.release()
+        _ = try await first.value
+        _ = try await second.value
+        XCTAssertEqual(s.calls.count, 5, "the file was downloaded once, not twice")
+        XCTAssertEqual(try Data(contentsOf: out), content)
+    }
+
     func testNetworkDownIsRecognised() {
         XCTAssertTrue(DiskRangeDownloader.isNetworkDown(
             FapiClient.Failure.underlying(FudpClient.Failure.transportClosed)))
@@ -432,4 +480,15 @@ private final class ProgressLog: @unchecked Sendable {
     func add(_ v: Int64) { lock.lock(); values.append(v); lock.unlock() }
     var first: Int64? { lock.lock(); defer { lock.unlock() }; return values.first }
     var last: Int64? { lock.lock(); defer { lock.unlock() }; return values.last }
+}
+
+private final class Hold: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _taken = false
+    private var _released = false
+    /// True for the first caller only.
+    func take() -> Bool { lock.lock(); defer { lock.unlock() }; if _taken { return false }; _taken = true; return true }
+    var taken: Bool { lock.lock(); defer { lock.unlock() }; return _taken }
+    var released: Bool { lock.lock(); defer { lock.unlock() }; return _released }
+    func release() { lock.lock(); _released = true; lock.unlock() }
 }

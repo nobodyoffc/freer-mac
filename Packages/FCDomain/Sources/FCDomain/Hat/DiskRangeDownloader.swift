@@ -183,6 +183,15 @@ public final class DiskRangeDownloader: @unchecked Sendable {
         fetch: PieceFetcher
     ) async throws -> DiskItem {
         let fm = FileManager.default
+        // Two requests for the same file (two taps, or a thumbnail and the
+        // viewer) meet at the gate: the second waits, then finds the first
+        // one's finished file. Only a file already here is hashed, so a
+        // normal download costs nothing extra.
+        let have = Self.length(of: outputURL)
+        if have > 0 && Self.matches(outputURL, did: did) {
+            log("\(did.prefix(12)): already downloaded (\(have) bytes), by a download that held the gate before this one")
+            return DiskItem(id: did, size: have)
+        }
         try fm.createDirectory(at: partURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         var meta: DiskItem?
         var total: Int64 = -1
@@ -401,6 +410,9 @@ actor DidGate {
     }
 
     var activeCount: Int { waiters.count }
+
+    /// Downloads of `key` waiting behind the running one (for tests).
+    func waiting(_ key: String) -> Int { waiters[key]?.count ?? 0 }
 }
 
 private final class SweepOnce: @unchecked Sendable {
