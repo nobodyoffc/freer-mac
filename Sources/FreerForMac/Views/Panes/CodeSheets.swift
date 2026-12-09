@@ -113,6 +113,7 @@ struct PublishCodeSheet: View {
     @State private var pick: FidPickerRequest?
     @State private var pickingProtocols = false
     @State private var busy = false
+    @State private var progressNote: String?
     @State private var error: String?
 
     private var trimmedName: String {
@@ -249,12 +250,13 @@ struct PublishCodeSheet: View {
                     }
 
                     field(String(localized: "Artefact DID")) {
-                        TextField("digest of the code being registered", text: $did)
-                            .disabled(review != nil)
-                            .fieldInputStyle()
-                            .font(.system(.body, design: .monospaced))
+                        DidFileField(
+                            session: session, did: $did,
+                            placeholder: String(localized: "digest of the code being registered"),
+                            locked: review != nil
+                        )
                     }
-                    .help("The code itself is not carved. This is its digest, so whoever fetches it can check it is what was registered.")
+                    .help("The code itself is not carved. This is its digest, so whoever fetches it can check it is what was registered. Drop the archive here to take its digest; it goes to DISK when you publish.")
 
                     field(String(localized: "Where to get it")) {
                         HomeMapEditor(rows: $homeRows)
@@ -324,7 +326,12 @@ struct PublishCodeSheet: View {
             HStack {
                 Button("Cancel") { onDone(.cancelled) }
                 Spacer()
-                if busy { ProgressView().controlSize(.small) }
+                if busy {
+                    ProgressView().controlSize(.small)
+                    if let progressNote {
+                        Text(progressNote).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 if !target.isUpdate {
                     // An on-chain record has no draft to fall back to:
                     // saving a "draft" of something already published
@@ -415,9 +422,17 @@ struct PublishCodeSheet: View {
 
     private func carve() async {
         busy = true
-        defer { busy = false }
+        defer { busy = false; progressNote = nil }
         error = nil
         do {
+            // A dropped file goes public with the record, not before:
+            // and before the carve, so a DISK that cannot be reached
+            // fails while it is still free.
+            if let digest = clean(did) {
+                progressNote = String(localized: "Uploading the code to DISK…")
+                try await session.publishBody.ensureOnDisk(did: digest)
+                progressNote = String(localized: "Carving the record…")
+            }
             if case .update(let code) = target {
                 let txid = try await session.carveCodeUpdateOnChain(
                     codeId: code.id,

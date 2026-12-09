@@ -118,6 +118,7 @@ struct PublishAppSheet: View {
     @State private var pickingProtocols = false
     @State private var pickingCodes = false
     @State private var busy = false
+    @State private var progressNote: String?
     @State private var error: String?
 
     private var trimmedName: String {
@@ -263,7 +264,7 @@ struct PublishAppSheet: View {
                     }
 
                     field(String(localized: "Downloads")) {
-                        DownloadsEditor(downloads: $downloads)
+                        DownloadsEditor(session: session, downloads: $downloads)
                             .disabled(review != nil)
                     }
 
@@ -371,7 +372,12 @@ struct PublishAppSheet: View {
             HStack {
                 Button("Cancel") { onDone(.cancelled) }
                 Spacer()
-                if busy { ProgressView().controlSize(.small) }
+                if busy {
+                    ProgressView().controlSize(.small)
+                    if let progressNote {
+                        Text(progressNote).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 if !target.isUpdate {
                     // An on-chain record has no draft to fall back to:
                     // saving a "draft" of something already published
@@ -478,9 +484,20 @@ struct PublishAppSheet: View {
 
     private func carve() async {
         busy = true
-        defer { busy = false }
+        defer { busy = false; progressNote = nil }
         error = nil
         do {
+            // Every build this Mac holds goes to DISK before the carve,
+            // so a reader can fetch it by digest even without a link,
+            // and a DISK that cannot be reached fails while it is free.
+            let digests = carvableDownloads.compactMap(\.did)
+            for (n, digest) in digests.enumerated() {
+                progressNote = digests.count == 1
+                    ? String(localized: "Uploading the build to DISK…")
+                    : String(localized: "Uploading build \(String(n + 1)) of \(String(digests.count)) to DISK…")
+                try await session.publishBody.ensureOnDisk(did: digest)
+            }
+            progressNote = String(localized: "Carving the record…")
             if case .update(let app) = target {
                 let txid = try await session.carveAppUpdateOnChain(
                     aid: app.id,
@@ -561,57 +578,84 @@ struct PublishAppSheet: View {
 /// registered. A row without one still carves; it just says less, and
 /// the editor says so.
 struct DownloadsEditor: View {
+    let session: ActiveSession
     @Binding var downloads: [AppRecord.Download]
+
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var targeted = false
 
     /// Platforms worth one click. Free text underneath, because the OS
     /// string is the publisher's and the chain does not police it.
     private static let commonOS = ["macos", "windows", "linux", "android", "ios"]
 
+    /// The platform a build file is most likely for, from its extension.
+    /// A guess the user can overwrite — the OS string is theirs.
+    static func guessOS(for url: URL) -> String? {
+        switch url.pathExtension.lowercased() {
+        case "dmg", "pkg": return "macos"
+        case "apk", "aab": return "android"
+        case "exe", "msi", "msix", "appx": return "windows"
+        case "deb", "rpm", "appimage", "snap", "flatpak": return "linux"
+        case "ipa": return "ios"
+        default: return nil
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if downloads.isEmpty {
-                CopyableText(String(localized: "None — nobody reading this record will know where to get the app."))
+                CopyableText(String(localized: "None — nobody reading this record will know where to get the app. Drop a build here to add it."))
                     .font(.caption)
                     .foregroundStyle(.orange)
             }
 
-            ForEach($downloads) { $row in
+            // Rows by position: a row's model id is its content, which
+            // changes with every keystroke and every dropped file.
+            ForEach(downloads.indices, id: \.self) { i in
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         TextField("os", text: Binding(
-                            get: { row.os ?? "" },
-                            set: { row.os = $0.isEmpty ? nil : $0 }
+                            get: { downloads[safe: i]?.os ?? "" },
+                            set: { if downloads.indices.contains(i) { downloads[i].os = $0.isEmpty ? nil : $0 } }
                         ))
                         .fieldInputStyle()
                         .frame(width: 90)
 
-                        TextField("https://… where to download it", text: Binding(
-                            get: { row.link ?? "" },
-                            set: { row.link = $0.isEmpty ? nil : $0 }
+                        TextField("https://… where to download it — optional once the build is on DISK", text: Binding(
+                            get: { downloads[safe: i]?.link ?? "" },
+                            set: { if downloads.indices.contains(i) { downloads[i].link = $0.isEmpty ? nil : $0 } }
                         ))
                         .fieldInputStyle()
 
                         Button {
-                            let id = row.id
-                            downloads.removeAll { $0.id == id }
+                            if downloads.indices.contains(i) { downloads.remove(at: i) }
                         } label: {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundStyle(.secondary)
                         }
                         .buttonStyle(.plain)
                     }
-                    HStack(spacing: 6) {
-                        TextField("digest of that file — what a reader checks it against", text: Binding(
-                            get: { row.did ?? "" },
-                            set: { row.did = $0.isEmpty ? nil : $0 }
-                        ))
-                        .fieldInputStyle()
-                        .font(.system(.caption, design: .monospaced))
-                        if (row.did ?? "").trimmingCharacters(in: .whitespaces).isEmpty {
-                            CopyableText(String(localized: "no digest — the link is unverifiable"))
-                                .font(.caption2)
-                                .foregroundStyle(.orange)
+                    DidFileField(
+                        session: session,
+                        did: Binding(
+                            get: { downloads[safe: i]?.did ?? "" },
+                            set: { if downloads.indices.contains(i) { downloads[i].did = $0.isEmpty ? nil : $0 } }
+                        ),
+                        placeholder: String(localized: "digest of that file — what a reader checks it against"),
+                        locked: !isEnabled,
+                        monospacedFont: .system(.caption, design: .monospaced),
+                        onFile: { url in
+                            guard downloads.indices.contains(i),
+                                  (downloads[i].os ?? "").isEmpty,
+                                  let os = Self.guessOS(for: url) else { return }
+                            downloads[i].os = os
                         }
+                    )
+                    if let row = downloads[safe: i], (row.did ?? "").trimmingCharacters(in: .whitespaces).isEmpty,
+                       !(row.link ?? "").trimmingCharacters(in: .whitespaces).isEmpty {
+                        CopyableText(String(localized: "no digest — the link is unverifiable"))
+                            .font(.caption2)
+                            .foregroundStyle(.orange)
                     }
                 }
                 .padding(.bottom, 2)
@@ -628,6 +672,57 @@ struct DownloadsEditor: View {
                 .fixedSize()
                 Spacer()
             }
+        }
+        // A file dropped on the editor, not on a row's digest, is a new
+        // build: a row with its platform guessed, whose digest field
+        // takes the file as if it had been dropped there.
+        .onDrop(of: [.fileURL], isTargeted: $targeted) { providers in
+            guard isEnabled, !providers.isEmpty else { return false }
+            Task {
+                for provider in providers {
+                    guard let url = try? await provider.loadFileURL() else { continue }
+                    await addBuild(url)
+                }
+            }
+            return true
+        }
+        .overlay {
+            if targeted && isEnabled {
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [6]))
+                    .overlay {
+                        Label("Drop to add a build", systemImage: "plus.square.on.square")
+                            .font(.headline)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(.regularMaterial, in: Capsule())
+                    }
+                    .padding(-4)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    /// Hash `url` and add it as a build. Hashing is the slow part, so
+    /// the row appears when its digest is known.
+    @MainActor
+    private func addBuild(_ url: URL) async {
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), !isDir.boolValue else { return }
+        let body = session.publishBody
+        guard let digest = try? await Task.detached(operation: { try body.storeFileLocally(at: url) }).value
+        else { return }
+        if let i = downloads.firstIndex(where: { ($0.did ?? "").lowercased() == digest }) {
+            if (downloads[i].os ?? "").isEmpty { downloads[i].os = Self.guessOS(for: url) }
+            return
+        }
+        // Fill an empty row the user already added for this platform.
+        let os = Self.guessOS(for: url)
+        if let i = downloads.firstIndex(where: { ($0.did ?? "").isEmpty && ($0.link ?? "").isEmpty && (os == nil || $0.os == os) }) {
+            downloads[i].did = digest
+            if (downloads[i].os ?? "").isEmpty { downloads[i].os = os }
+        } else {
+            downloads.append(AppRecord.Download(os: os, did: digest))
         }
     }
 }
@@ -1058,5 +1153,11 @@ struct CloseAppSheet: View {
         } catch {
             self.error = String(localized: "Couldn't close: \(String(describing: error))")
         }
+    }
+}
+
+private extension Array {
+    subscript(safe index: Int) -> Element? {
+        indices.contains(index) ? self[index] : nil
     }
 }

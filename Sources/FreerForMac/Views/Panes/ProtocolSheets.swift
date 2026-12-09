@@ -110,6 +110,7 @@ struct PublishProtocolSheet: View {
 
     @State private var pick: FidPickerRequest?
     @State private var busy = false
+    @State private var progressNote: String?
     @State private var error: String?
 
     private var trimmedName: String {
@@ -217,12 +218,13 @@ struct PublishProtocolSheet: View {
                     }
 
                     field(String(localized: "Document DID")) {
-                        TextField("digest of the specification document", text: $did)
-                            .disabled(review != nil)
-                            .fieldInputStyle()
-                            .font(.system(.body, design: .monospaced))
+                        DidFileField(
+                            session: session, did: $did,
+                            placeholder: String(localized: "digest of the specification document"),
+                            locked: review != nil
+                        )
                     }
-                    .help("The spec itself is not carved. This is its digest, so a reader who fetches the document can check it is the one that was registered.")
+                    .help("The spec itself is not carved. This is its digest, so a reader who fetches the document can check it is the one that was registered. Drop the document here to take its digest; it goes to DISK when you publish.")
 
                     field(String(localized: "Supersedes")) {
                         TextField("id of the protocol record this replaces", text: $preDid)
@@ -299,7 +301,12 @@ struct PublishProtocolSheet: View {
             HStack {
                 Button("Cancel") { onDone(.cancelled) }
                 Spacer()
-                if busy { ProgressView().controlSize(.small) }
+                if busy {
+                    ProgressView().controlSize(.small)
+                    if let progressNote {
+                        Text(progressNote).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 if !target.isUpdate {
                     // An on-chain record has no draft to fall back to:
                     // saving a "draft" of something already published
@@ -370,9 +377,17 @@ struct PublishProtocolSheet: View {
 
     private func carve() async {
         busy = true
-        defer { busy = false }
+        defer { busy = false; progressNote = nil }
         error = nil
         do {
+            // A dropped file goes public with the record, not before:
+            // and before the carve, so a DISK that cannot be reached
+            // fails while it is still free.
+            if let digest = clean(did) {
+                progressNote = String(localized: "Uploading the specification to DISK…")
+                try await session.publishBody.ensureOnDisk(did: digest)
+                progressNote = String(localized: "Carving the record…")
+            }
             if case .update(let spec) = target {
                 let txid = try await session.carveProtocolUpdateOnChain(
                     pid: spec.id,

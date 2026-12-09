@@ -45,6 +45,8 @@ public struct PublishBody {
         case emptyBody
         case notUtf8(did: String)
         case unreachable(did: String, diagnostics: String)
+        case fileChanged(did: String, url: URL)
+        case fileGone(did: String, name: String?)
         case underlying(Error)
 
         public var description: String {
@@ -55,6 +57,10 @@ public struct PublishBody {
                 return "PublishBody: the bytes at \(did) are not UTF-8 text. They hash correctly, so this is the right file for the wrong kind of record."
             case let .unreachable(did, diagnostics):
                 return "PublishBody: could not fetch the body at \(did) — \(diagnostics). The record is on chain; its bytes are not on any DISK this identity can reach."
+            case let .fileChanged(did, url):
+                return "PublishBody: \(url.lastPathComponent) changed after it was hashed, so it no longer matches \(did). Choose or drop the file again to take its new digest."
+            case let .fileGone(did, name):
+                return "PublishBody: \(name ?? "the file") behind \(did) is no longer on this Mac as it was hashed — moved, deleted or edited — and no DISK holds it. Choose or drop the file again."
             case .underlying(let e):
                 return "PublishBody: \(e)"
             }
@@ -611,5 +617,87 @@ extension PublishBody {
         }
         _ = try files.adoptAppCopy(hatId: did, at: destination)
         return destination
+    }
+}
+
+// MARK: - a file named by digest: put on DISK at publish
+
+extension PublishBody {
+
+    /// What this Mac holds for a digest a composer is about to carve.
+    public enum LocalState: Equatable, Sendable {
+        /// The bytes are here and still hash to the digest.
+        case here(URL)
+        /// The file the digest was taken from has been edited since.
+        case changed(URL, newDid: String)
+        /// No bytes for it on this Mac: a digest typed in, or of a file
+        /// that has moved. The carve names it; nothing is uploaded.
+        case absent
+    }
+
+    /// Whether a digest names bytes on this Mac. Costs a `stat` for a
+    /// file that is unchanged, a hash pass for one that is not.
+    public func localState(did: String) -> LocalState {
+        let did = did.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard did.count == 64, (try? hats.exists(id: did)) == true,
+              let resolution = try? files.inspect(hatId: did)
+        else { return .absent }
+        switch resolution {
+        case .available(let url): return .here(url)
+        case let .modified(url, newDid): return .changed(url, newDid: newDid)
+        case .unavailable: return .absent
+        }
+    }
+
+    public enum DiskOutcome: Equatable, Sendable {
+        case uploaded
+        case alreadyOnDisk
+        /// Not on this Mac: the carve names a digest nothing here holds.
+        case notHere
+    }
+
+    /// Put the bytes behind `did` on our DISK, permanently and in the
+    /// clear, if this Mac holds them — what a code, protocol or app
+    /// composer does just before the carve, for a file the user dropped
+    /// or chose. Dropping only hashes and registers
+    /// (``storeFileLocally(at:name:types:)``), so a draft puts nothing
+    /// on DISK.
+    ///
+    /// A file edited since it was hashed is refused rather than
+    /// uploaded: its bytes are no longer the ones the digest names, and
+    /// a notarized or re-signed build changes exactly that way.
+    @discardableResult
+    public func ensureOnDisk(
+        did: String,
+        progress: (@Sendable (Int64, Int64) -> Void)? = nil
+    ) async throws -> DiskOutcome {
+        let did = did.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        switch localState(did: did) {
+        case .absent:
+            // A HAT that was only ever registered here — no DISK, no
+            // other location — is a file somebody dropped or chose on
+            // this Mac, now moved or edited out from under its digest
+            // (something else may have resolved it and let it go). The
+            // carve would name bytes nobody holds, so say so.
+            if let hat = try? hats.hat(id: did), hat.remoteLocas.isEmpty,
+               (try? await disk.check(did: did)) ?? nil == nil {
+                throw Failure.fileGone(did: did, name: hat.name)
+            }
+            return .notHere
+        case let .changed(url, _):
+            throw Failure.fileChanged(did: did, url: url)
+        case .here:
+            // Already carved permanently: nothing to pay for twice.
+            if let item = try? await disk.check(did: did), item.expire == nil {
+                _ = try? hats.addLoca(sync.currentLocation, toId: did)
+                return .alreadyOnDisk
+            }
+            do {
+                try await sync.uploadRaw(hatId: did, permanent: true, progress: progress)
+            } catch {
+                throw Failure.underlying(error)
+            }
+            return .uploaded
+        }
     }
 }

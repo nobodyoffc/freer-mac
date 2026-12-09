@@ -245,6 +245,31 @@ public struct FileVault {
         return modified ?? .unavailable
     }
 
+    /// ``resolve(hatId:)`` without the healing: what a form shows while
+    /// the user is still deciding. Resolving detaches a stamped file
+    /// that changed, so the next look would say "unavailable" and the
+    /// edit would be forgotten; this only looks, so the same answer
+    /// holds until something acts on it.
+    public func inspect(hatId: String) throws -> Resolution {
+        guard let record = try hats.record(id: hatId) else { throw Failure.hatNotFound(hatId) }
+        var candidates = record.wire.localPaths
+        let appCopyPath = defaultLocalURL(did: hatId).path
+        if !candidates.contains(appCopyPath) { candidates.append(appCopyPath) }
+        var modified: Resolution?
+        for path in candidates {
+            let url = URL(fileURLWithPath: path)
+            guard let attributes = try? fileAttributes(at: url) else { continue }
+            let stamp = record.local.stamps[path]
+            if let stamp, stamp.size == attributes.size, stamp.modifiedAtMs == attributes.modifiedAtMs {
+                return .available(url)
+            }
+            let did = try hashFile(at: url)
+            if did == hatId { return .available(url) }
+            if stamp != nil, modified == nil { modified = .modified(url: url, newDid: did) }
+        }
+        return modified ?? .unavailable
+    }
+
     /// Convenience for callers that only care whether bytes are there.
     public func localURL(hatId: String) throws -> URL? {
         if case .available(let url) = try resolve(hatId: hatId) { return url }

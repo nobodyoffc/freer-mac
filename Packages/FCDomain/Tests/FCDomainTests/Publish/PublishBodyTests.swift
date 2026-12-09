@@ -283,6 +283,78 @@ final class PublishBodyTests: XCTestCase {
         XCTAssertTrue(body.isLocal(did: did))
     }
 
+    // MARK: - a dropped file, put on DISK at publish
+
+    /// A code, protocol or app composer hashes a dropped file and puts
+    /// it on DISK only at publish — once: a second publish of the same
+    /// bytes finds them carved and pays for nothing.
+    func testADroppedFileGoesToDiskAtPublishAndOnlyOnce() async throws {
+        let (body, _) = try makeBody()
+        let build = baseDir.appendingPathComponent("Freer.dmg")
+        let bytes = Data(repeating: 0x42, count: 2048)
+        try bytes.write(to: build)
+
+        let did = try body.storeFileLocally(at: build)
+        XCTAssertEqual(body.localState(did: did), .here(build))
+        XCTAssertTrue(server.storedDids.isEmpty, "dropping uploads nothing")
+
+        let first = try await body.ensureOnDisk(did: did.uppercased())
+        XCTAssertEqual(first, .uploaded)
+        XCTAssertEqual(server.blob(did: did), bytes)
+        XCTAssertEqual(server.carveCount, 1)
+
+        let second = try await body.ensureOnDisk(did: did)
+        XCTAssertEqual(second, .alreadyOnDisk)
+        XCTAssertEqual(server.carveCount, 1)
+    }
+
+    /// A digest typed in — nothing on this Mac holds it — is carved as
+    /// it stands; there is nothing to upload and nothing to complain of.
+    func testATypedDigestNothingHereHoldsUploadsNothing() async throws {
+        let (body, _) = try makeBody()
+        let did = String(repeating: "ab", count: 32)
+        XCTAssertEqual(body.localState(did: did), .absent)
+        let outcome = try await body.ensureOnDisk(did: did)
+        XCTAssertEqual(outcome, .notHere)
+        XCTAssertTrue(server.storedDids.isEmpty)
+    }
+
+    /// A build re-signed or stapled after it was dropped no longer has
+    /// the digest the form shows. Uploading it would put bytes on DISK
+    /// that the carve does not name, so publish refuses.
+    func testAFileEditedAfterItWasDroppedIsRefused() async throws {
+        let (body, _) = try makeBody()
+        let build = baseDir.appendingPathComponent("Freer.apk")
+        try Data(repeating: 1, count: 256).write(to: build)
+        let did = try body.storeFileLocally(at: build)
+
+        try Data(repeating: 2, count: 300).write(to: build)
+
+        guard case .changed(_, let newDid) = body.localState(did: did) else {
+            return XCTFail("expected .changed")
+        }
+        XCTAssertNotEqual(newDid, did)
+        do {
+            try await body.ensureOnDisk(did: did)
+            XCTFail("an edited file must not be uploaded")
+        } catch PublishBody.Failure.fileChanged(let failed, _) {
+            XCTAssertEqual(failed, did)
+        }
+        XCTAssertTrue(server.storedDids.isEmpty)
+
+        // Looking twice does not forget the edit, and once something
+        // else has resolved the HAT and let the file go, publish still
+        // refuses rather than carving a digest nobody holds.
+        XCTAssertNotEqual(body.localState(did: did), .absent)
+        _ = try body.files.resolve(hatId: did)
+        do {
+            try await body.ensureOnDisk(did: did)
+            XCTFail("a digest whose file is gone must not be carved silently")
+        } catch PublishBody.Failure.fileGone(let failed, _) {
+            XCTAssertEqual(failed, did)
+        }
+    }
+
     /// `fetchURL` is the generic read the image, sound and video panes
     /// use — same three attempts, same hash check, no UTF-8 decode.
     func testFetchURLReturnsVerifiedBytesForANonTextBody() async throws {

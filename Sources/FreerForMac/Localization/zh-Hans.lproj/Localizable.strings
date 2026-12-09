@@ -1013,8 +1013,11 @@
 "Couldn't save the draft: %@" = "无法保存草稿：%@";
 "Couldn't update: %@" = "无法更新：%@";
 "Couldn't publish: %@" = "无法发布：%@";
-"None — nobody reading this record will know where to get the app." = "无——阅读此记录的人不会知道从哪里获取应用。";
-"https://… where to download it" = "https://… 下载地址";
+"None — nobody reading this record will know where to get the app. Drop a build here to add it." = "无——阅读此记录的人不会知道从哪里获取应用。把构建文件拖到这里即可添加。";
+"https://… where to download it — optional once the build is on DISK" = "https://… 下载地址——构建文件已在 DISK 上时可不填";
+"Uploading the build to DISK…" = "正在将构建文件上传到 DISK…";
+"Uploading build %@ of %@ to DISK…" = "正在上传第 %1$@ 个构建文件（共 %2$@ 个）到 DISK…";
+"Drop to add a build" = "松开以添加构建文件";
 "digest of that file — what a reader checks it against" = "该文件的摘要值——供读者核对";
 "no digest — the link is unverifiable" = "没有摘要值——链接无法验证";
 "Add a build" = "添加构建版本";
@@ -1897,7 +1900,8 @@
 "None — the registration does not say what it is written in." = "无——登记中没有说明它是用什么语言写的。";
 "Artefact DID" = "制品 DID";
 "digest of the code being registered" = "所登记代码的摘要值";
-"The code itself is not carved. This is its digest, so whoever fetches it can check it is what was registered." = "代码本身不会上链。这是它的摘要值，获取代码的人可以据此核对是否与登记的一致。";
+"The code itself is not carved. This is its digest, so whoever fetches it can check it is what was registered. Drop the archive here to take its digest; it goes to DISK when you publish." = "代码本身不会上链。这是它的摘要值，获取代码的人可以据此核对是否与登记的一致。把压缩包拖到这里即可取得摘要值；发布时它会上传到 DISK。";
+"Uploading the code to DISK…" = "正在将代码上传到 DISK…";
 "Where to get it" = "获取地址";
 "Nobody — the owner is the only contact for this implementation." = "无——所有者是此实现的唯一联系人。";
 "They are listed as serving this implementation. A waiter is not a co-owner — only you can carve against the record." = "他们被列为此实现的服务人员。服务员不是共同所有者——只有你能对这条记录上链。";
@@ -2774,7 +2778,8 @@
 "The whole registration rides in one transaction — %lld bytes for everything on this form." = "整个登记放在一笔交易中——此表单上的所有内容共 %lld 字节。";
 "Document DID" = "文档 DID";
 "digest of the specification document" = "规范文档的摘要值";
-"The spec itself is not carved. This is its digest, so a reader who fetches the document can check it is the one that was registered." = "规范本身不会上链。这是它的摘要值，获取文档的读者可以据此核对是否就是所登记的那份。";
+"The spec itself is not carved. This is its digest, so a reader who fetches the document can check it is the one that was registered. Drop the document here to take its digest; it goes to DISK when you publish." = "规范本身不会上链。这是它的摘要值，获取文档的读者可以据此核对是否就是所登记的那份。把文档拖到这里即可取得摘要值；发布时它会上传到 DISK。";
+"Uploading the specification to DISK…" = "正在将规范文档上传到 DISK…";
 "Supersedes" = "取代";
 "id of the protocol record this replaces" = "被它取代的协议记录的 ID";
 "A published version is not editable in place: a new version is a new record that points back at the old one." = "已发布的版本不能原地修改：新版本是一条指回旧版本的新记录。";
@@ -4167,3 +4172,20 @@
 "The bytes hash to the carved document ID, so this is the right file. Open it to hand it to another app." = "字节与链上记录的文档 ID 相符，文件无误，只是这里无法显示。打开它，交给其他应用处理。";
 "Full screen" = "全屏";
 "Exit full screen" = "退出全屏";
+
+/* PublishDidField.swift */
+"Choose File…" = "选择文件…";
+"%@ is on this Mac. It is uploaded to DISK, unencrypted, when you publish; the file stays where it is." = "%@ 在这台 Mac 上。发布时它会不加密地上传到 DISK；文件留在原处。";
+"%@ has changed since it was hashed, so it no longer matches. Drop it again to take its new digest." = "%@ 在计算摘要后被修改过，已不再匹配。请重新拖入以取得新的摘要值。";
+"Drop the file here, or choose it, to fill in its digest." = "把文件拖到这里或选择文件，即可填入它的摘要值。";
+"Not on this Mac: the chain gets the digest only, and nothing is uploaded." = "不在这台 Mac 上：链上只记录摘要值，不会上传任何内容。";
+"%@ is a folder. Drop the file itself — an archive of the folder, for instance." = "%@ 是文件夹。请拖入文件本身——例如该文件夹的压缩包。";
+"Drop to take its digest" = "松开以取得摘要值";
+"Hashing %@…" = "正在计算 %@ 的摘要值…";
+"Couldn't hash %@: %@" = "无法计算 %1$@ 的摘要值：%2$@";
+
+/* PublishMediaSheets.swift, PublishTextSheets.swift — file drops */
+"%@ is not an image." = "%@ 不是图片。";
+"%@ is not an audio file." = "%@ 不是音频文件。";
+"%@ is not a video." = "%@ 不是视频。";
+"%@ is not plain text, Markdown, RTF, Word, OpenDocument or PDF." = "%@ 不是纯文本、Markdown、RTF、Word、OpenDocument 或 PDF。";

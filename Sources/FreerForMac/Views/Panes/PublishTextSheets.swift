@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import AppKit
 import FCCore
 import FCDomain
@@ -84,6 +85,7 @@ struct PublishTextComposer: View {
     /// current body" — the record's `did` stands.
     @State private var cover: CoverChoice
     @State private var pickedURL: URL?
+    @State private var fileDropTargeted = false
     @State private var pickedSize: Int64?
     @State private var busy = false
     @State private var progressNote: String?
@@ -284,6 +286,30 @@ struct PublishTextComposer: View {
                 }
                 Spacer(minLength: 0)
             }
+            .padding(4)
+            .onDrop(of: [.fileURL], isTargeted: $fileDropTargeted) { providers in
+                guard !busy, let provider = providers.first else { return false }
+                Task {
+                    guard let url = try? await provider.loadFileURL() else { return }
+                    let accepted = PublishDocument.contentTypes
+                    await MainActor.run {
+                        if accepted.contains(where: { (UTType(filenameExtension: url.pathExtension) ?? .data).conforms(to: $0) }) {
+                            error = nil
+                            take(url)
+                        } else {
+                            error = String(localized: "\(url.lastPathComponent) is not plain text, Markdown, RTF, Word, OpenDocument or PDF.")
+                        }
+                    }
+                }
+                return true
+            }
+            .overlay {
+                if fileDropTargeted && !busy {
+                    RoundedRectangle(cornerRadius: 8)
+                        .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [6]))
+                        .allowsHitTesting(false)
+                }
+            }
         }
     }
 
@@ -294,6 +320,12 @@ struct PublishTextComposer: View {
         panel.allowedContentTypes = PublishDocument.contentTypes
         panel.prompt = String(localized: "Choose")
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        take(url)
+    }
+
+    /// A file chosen or dropped. Nothing is hashed or uploaded yet: a
+    /// draft registers it, publishing uploads it.
+    private func take(_ url: URL) {
         pickedURL = url
         pickedSize = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)??.int64Value
         if title.isEmpty {
