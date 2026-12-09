@@ -21,10 +21,19 @@ import FCTransport
 ///   request would only wait in the transport to be delivered later.
 /// - A wrong-size piece is dropped alone: the bytes already held are
 ///   checked against the DID at the end anyway.
+/// - Piece size adapts to the link: each piece is sized to take about
+///   ``targetPieceMs`` at the speed of the one before, at most doubling per
+///   piece, between ``pieceBytes`` and ``maxPieceBytes``, and back to the
+///   smallest after a failed piece. Each piece costs a round trip of idle
+///   time, which on a fast link was about half of every 1 MiB piece.
 public final class DiskRangeDownloader: @unchecked Sendable {
 
-    /// Bytes requested per piece.
+    /// Bytes requested for the first piece, and the least ever per piece.
     public static let pieceBytes: Int64 = 1 << 20
+    /// The most requested per piece.
+    public static let maxPieceBytes: Int64 = 8 << 20
+    /// How long a piece should take: the next is sized from the last one's speed.
+    static let targetPieceMs: Int64 = 4_000
     /// Tries per piece for timeouts and transient server errors.
     public static let pieceAttempts = 3
     /// The piece could not be sent: this device has no usable network.
@@ -70,16 +79,44 @@ public final class DiskRangeDownloader: @unchecked Sendable {
     }
 
     private let pieceBytes: Int64
+    private let maxPieceBytes: Int64
     private let retryDelayMs: UInt64
+    private let nowMs: @Sendable () -> Int64
+
+    private static let monotonicMs: @Sendable () -> Int64 = {
+        Int64(DispatchTime.now().uptimeNanoseconds / 1_000_000)
+    }
 
     public init() {
         self.pieceBytes = Self.pieceBytes
+        self.maxPieceBytes = Self.maxPieceBytes
         self.retryDelayMs = 2_000
+        self.nowMs = Self.monotonicMs
     }
 
+    /// Fixed piece size (for tests).
     init(pieceBytes: Int64, retryDelayMs: UInt64) {
         self.pieceBytes = pieceBytes
+        self.maxPieceBytes = pieceBytes
         self.retryDelayMs = retryDelayMs
+        self.nowMs = Self.monotonicMs
+    }
+
+    init(pieceBytes: Int64, maxPieceBytes: Int64, retryDelayMs: UInt64,
+         nowMs: @escaping @Sendable () -> Int64) {
+        self.pieceBytes = pieceBytes
+        self.maxPieceBytes = max(pieceBytes, maxPieceBytes)
+        self.retryDelayMs = retryDelayMs
+        self.nowMs = nowMs
+    }
+
+    /// The next piece's size: what the last piece's speed delivers in
+    /// ``targetPieceMs``, at most twice the last request, within
+    /// [`pieceBytes`, `maxPieceBytes`].
+    func nextPieceBytes(requested: Int64, received: Int64, elapsedMs: Int64) -> Int64 {
+        let target = elapsedMs <= 0 ? Int64.max : received * Self.targetPieceMs / elapsedMs
+        let next = min(target, requested * 2)
+        return max(pieceBytes, min(maxPieceBytes, next))
     }
 
     // MARK: - part files
@@ -150,6 +187,8 @@ public final class DiskRangeDownloader: @unchecked Sendable {
         var meta: DiskItem?
         var total: Int64 = -1
         var failures = 0
+        // This piece's size; adapts to the link once the file's size is known.
+        var next = pieceBytes
         let resumedFrom = Self.length(of: partURL)
         if resumedFrom > 0 { log("\(did.prefix(12)): resuming at \(resumedFrom) bytes") }
 
@@ -163,9 +202,13 @@ public final class DiskRangeDownloader: @unchecked Sendable {
                     throw Failure.discarded("the partial download is longer than the file")
                 }
             }
-            let want = total >= 0 ? min(pieceBytes, total - offset) : pieceBytes
+            // Until the size is known, always exactly pieceBytes: the no-size
+            // check below relies on it.
+            let want = total >= 0 ? min(next, total - offset) : pieceBytes
             let base = offset
+            let started = nowMs()
             let piece = try await fetch(offset, want, progress.map { p in { @Sendable bytes in p(base + bytes) } })
+            let elapsedMs = nowMs() - started
 
             if piece.code != 0 {
                 if let data = piece.data { try? fm.removeItem(at: data) }
@@ -184,6 +227,7 @@ public final class DiskRangeDownloader: @unchecked Sendable {
                     try? fm.removeItem(at: partURL)
                     throw Failure.discarded("the server rejected the range at \(offset): \(message)")
                 }
+                next = pieceBytes // a failed piece: back to small pieces
                 failures += 1
                 if Self.retryable.contains(piece.code) && failures < Self.pieceAttempts {
                     log("\(did.prefix(12)): piece at \(offset) failed (\(piece.code) \(message)), retry \(failures) of \(Self.pieceAttempts - 1)")
@@ -231,6 +275,11 @@ public final class DiskRangeDownloader: @unchecked Sendable {
             try Self.append(piece.data, to: partURL)
             if let data = piece.data { try? fm.removeItem(at: data) }
             total = size
+            let resized = nextPieceBytes(requested: want, received: received, elapsedMs: elapsedMs)
+            if resized != next {
+                log("\(did.prefix(12)): \(received) bytes took \(elapsedMs) ms; next pieces \(resized / 1024) KB")
+            }
+            next = resized
         }
 
         guard Self.matches(partURL, did: did) else {

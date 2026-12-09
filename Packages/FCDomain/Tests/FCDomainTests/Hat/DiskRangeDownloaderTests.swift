@@ -54,6 +54,12 @@ final class DiskRangeDownloaderTests: XCTestCase {
         var shortAt: Int64?
         /// Run before answering call n (e.g. to cancel).
         var onCall: ((Int) -> Void)?
+        /// Simulated link: each piece advances `clock` by rttMs plus its
+        /// bytes at this speed (0 = takes no time).
+        var bytesPerSecond: Int64 = 0
+        var rttMs: Int64 = 0
+        private var _clock: Int64 = 0
+        var clock: Int64 { lock.lock(); defer { lock.unlock() }; return _clock }
         private(set) var calls: [(offset: Int64, length: Int64)] = []
         private let lock = NSLock()
 
@@ -82,6 +88,11 @@ final class DiskRangeDownloaderTests: XCTestCase {
                 let want = offset == shortAt ? length - 10 : length
                 let end = min(Int64(data.count), offset + want)
                 body = data.subdata(in: Int(offset)..<Int(end))
+            }
+            if bytesPerSecond > 0 {
+                lock.lock()
+                _clock += rttMs + Int64(body.count) * 1000 / bytesPerSecond
+                lock.unlock()
             }
             let url = dir.appendingPathComponent("piece-\(UUID().uuidString)")
             try body.write(to: url)
@@ -309,6 +320,101 @@ final class DiskRangeDownloaderTests: XCTestCase {
         DiskRangeDownloader.sweepParts(in: partsDir)
         XCTAssertFalse(FileManager.default.fileExists(atPath: old.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: fresh.path))
+    }
+
+    // MARK: - adaptive piece size
+
+    private static let maxPiece: Int64 = 8 * piece
+
+    private func adaptive(_ s: FakeServer) -> DiskRangeDownloader {
+        DiskRangeDownloader(pieceBytes: Self.piece, maxPieceBytes: Self.maxPiece, retryDelayMs: 1,
+                            nowMs: { [s] in s.clock })
+    }
+
+    /// A bigger file for the adaptive tests; `did` and `part` follow it.
+    private func big(_ n: Int) -> FakeServer {
+        let data = Self.bytes(n, seed: 11)
+        did = Self.did(data)
+        part = dir.appendingPathComponent("parts/\(did).part")
+        return server(data)
+    }
+
+    private func lengths(_ s: FakeServer) -> [Int64] { s.calls.map(\.length) }
+
+    func testPiecesGrowOnAFastLinkUpToTheCap() async throws {
+        let s = big(60_000)
+        s.bytesPerSecond = 100_000 // 8000 bytes take 80 ms + rtt: far under the target
+        s.rttMs = 50
+        try await adaptive(s).download(did: did, to: out, partURL: part, fetch: s.fetcher)
+        XCTAssertEqual(try Data(contentsOf: out), s.data)
+        XCTAssertEqual(Array(lengths(s).prefix(5)), [1000, 2000, 4000, 8000, 8000], "doubling per piece, capped")
+        XCTAssertTrue(lengths(s).allSatisfy { $0 <= Self.maxPiece })
+    }
+
+    func testPiecesSettleNearTheTargetTime() async throws {
+        let s = big(60_000)
+        s.bytesPerSecond = 1000 // 1000 bytes take 1.2 s with the round trip
+        s.rttMs = 200
+        try await adaptive(s).download(did: did, to: out, partURL: part, fetch: s.fetcher)
+        let l = lengths(s)
+        XCTAssertEqual(l[1], 2000, "1.2 s for a piece: grows, but at most doubles")
+        XCTAssertTrue((3500...4000).contains(l[6]), "about what the link moves in 4 s, not the cap: \(l)")
+    }
+
+    func testPiecesStayAtTheSmallestOnASlowLink() async throws {
+        let s = big(10_000)
+        s.bytesPerSecond = 200 // 1000 bytes take 5 s
+        try await adaptive(s).download(did: did, to: out, partURL: part, fetch: s.fetcher)
+        XCTAssertTrue(lengths(s).allSatisfy { $0 == Self.piece }, "\(lengths(s))")
+    }
+
+    func testPiecesShrinkWhenTheLinkSlowsDown() async throws {
+        let s = big(60_000)
+        s.bytesPerSecond = 100_000
+        s.onCall = { [s] n in if n == 4 { s.bytesPerSecond = 500 } } // the 5th piece (8000) takes 16 s
+        try await adaptive(s).download(did: did, to: out, partURL: part, fetch: s.fetcher)
+        let l = lengths(s)
+        XCTAssertEqual(l[4], 8000)
+        XCTAssertEqual(l[5], 2000, "8000 bytes in 16 s: the next piece is what 4 s carries")
+    }
+
+    func testAFailedPieceIsRetriedAtTheSmallestSize() async throws {
+        let s = big(30_000)
+        s.bytesPerSecond = 100_000
+        s.failures = [3: 408] // the 4th request (8000 bytes) times out
+        try await adaptive(s).download(did: did, to: out, partURL: part, fetch: s.fetcher)
+        let l = lengths(s)
+        XCTAssertEqual(l[3], 8000)
+        XCTAssertEqual(l[4], Self.piece, "the retry asks for a small piece")
+        XCTAssertEqual(s.calls[4].offset, 7000, "at the same offset")
+        XCTAssertEqual(try Data(contentsOf: out), s.data)
+    }
+
+    func testResumesFromAPartFileOfMixedPieceSizes() async throws {
+        let first = big(30_000)
+        first.bytesPerSecond = 100_000
+        first.failures = [4: 408, 5: 408, 6: 408]
+        do {
+            try await adaptive(first).download(did: did, to: out, partURL: part, fetch: first.fetcher)
+            XCTFail("expected the first attempt to stop")
+        } catch {}
+        XCTAssertEqual(partLength(), 1000 + 2000 + 4000 + 8000, "pieces of 1, 2, 4 and 8 thousand kept")
+
+        let second = server(first.data)
+        second.bytesPerSecond = 100_000
+        try await adaptive(second).download(did: did, to: out, partURL: part, fetch: second.fetcher)
+        XCTAssertEqual(second.calls[0].offset, 15_000, "resumes at the end of the part file")
+        XCTAssertEqual(second.calls[0].length, Self.piece, "starting again from a small piece")
+        XCTAssertEqual(try Data(contentsOf: out), first.data)
+    }
+
+    func testNextPieceSizeBounds() {
+        let d = DiskRangeDownloader(pieceBytes: Self.piece, maxPieceBytes: Self.maxPiece, retryDelayMs: 1,
+                                    nowMs: { 0 })
+        XCTAssertEqual(d.nextPieceBytes(requested: 1000, received: 1000, elapsedMs: 0), 2000, "no time measured: doubles")
+        XCTAssertEqual(d.nextPieceBytes(requested: 8000, received: 8000, elapsedMs: 1), 8000, "never past the cap")
+        XCTAssertEqual(d.nextPieceBytes(requested: 8000, received: 8000, elapsedMs: 1_000_000), 1000, "never under the floor")
+        XCTAssertEqual(d.nextPieceBytes(requested: 4000, received: 3000, elapsedMs: 4000), 3000, "what the last speed carries in 4 s")
     }
 
     func testNetworkDownIsRecognised() {
