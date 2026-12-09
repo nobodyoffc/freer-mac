@@ -92,6 +92,9 @@ struct AudioPlaybackView: View {
     let url: URL
     /// The record's format, for bytes stored without an extension.
     var format: String? = nil
+    /// Start playing as soon as it appears: the viewer window, opened
+    /// by a row's ▶, plays at once as a Video does.
+    var autoplay = false
 
     @State private var player: AVPlayer?
     @State private var playing = false
@@ -137,6 +140,10 @@ struct AudioPlaybackView: View {
                 playing = false
                 player.seek(to: .zero)
             }
+        }
+        if autoplay {
+            player.play()
+            playing = true
         }
     }
 

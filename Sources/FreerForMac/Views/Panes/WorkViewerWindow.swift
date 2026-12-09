@@ -156,7 +156,7 @@ struct WorkViewerView: View {
                 VideoPlayerView(player: player ?? MediaViewerSheet.videoPlayer(url, format: format))
                     .background(Color.black)
             case .sound:
-                AudioPlaybackView(url: url, format: format)
+                AudioPlaybackView(url: url, format: format, autoplay: true)
                     .padding(24)
                     .frame(maxWidth: 520)
             case .document:

@@ -470,15 +470,15 @@ struct PublishMediaView: View {
                 MediaThumbnail(session: session, kind: kind, did: record.did, side: 44)
             }
             // A published work's thumbnail opens its file in a window of
-            // its own (a Video plays, with a ▶ to say so); the rest of the
-            // row opens the reader.
+            // its own (a Video or Sound plays, with a ▶ to say so); the
+            // rest of the row opens the reader.
             .contentShape(Rectangle())
             .onTapGesture {
                 if viewable(record) { view(record) } else if record.onChain == false { editing = record } else { open(record) }
             }
             .help(viewable(record) ? String(localized: "Open in its own window") : "")
             .overlay {
-                if kind == .video, viewable(record) {
+                if kind == .video || kind == .sound, viewable(record) {
                     Button { view(record) } label: {
                         Image(systemName: "play.fill")
                             .font(.system(size: 12, weight: .bold))

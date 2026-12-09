@@ -458,13 +458,27 @@ struct PublishTextView: View {
                 .help("Show this FID's details, standing and ratings")
             }
             // A published text's cover opens the text in a window of its
-            // own; the rest of the row opens the reader.
+            // own, with a document badge to say so; the rest of the row
+            // opens the reader. The badge is a button of its own, so it
+            // opens the text even while the avatar stands in for a cover
+            // not yet on this Mac.
             .contentShape(Rectangle())
             .onTapGesture {
+                if viewable(record) { view(record) } else if record.onChain == false { editing = record } else { open(record) }
+            }
+            .overlay(alignment: .bottomTrailing) {
                 if viewable(record) {
-                    WorkViewerWindow.show(session: session, .text(record))
-                    markRead(record)
-                } else if record.onChain == false { editing = record } else { open(record) }
+                    Button { view(record) } label: {
+                        Image(systemName: "doc.text.fill")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 18, height: 18)
+                            .background(Circle().fill(.black.opacity(0.6)))
+                    }
+                    .buttonStyle(.plain)
+                    .offset(x: 3, y: 3)
+                    .help("Open in its own window")
+                }
             }
 
             VStack(alignment: .leading, spacing: 4) {
@@ -878,6 +892,12 @@ struct PublishTextView: View {
 
     private func viewable(_ record: TextRecord) -> Bool {
         record.onChain != false && !selecting && record.cover != nil && (record.did ?? "").isEmpty == false
+    }
+
+    /// The text in a window of its own, downloading it if need be.
+    private func view(_ record: TextRecord) {
+        WorkViewerWindow.show(session: session, .text(record))
+        markRead(record)
     }
 
     private func markRead(_ record: TextRecord) {
