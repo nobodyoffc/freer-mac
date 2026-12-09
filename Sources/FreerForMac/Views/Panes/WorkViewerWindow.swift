@@ -45,6 +45,7 @@ enum WorkViewerWindow {
         )
         window.title = work.title
         window.isReleasedWhenClosed = false
+        window.collectionBehavior.insert(.fullScreenPrimary)
         window.contentViewController = NSHostingController(rootView: view)
         window.setContentSize(NSSize(width: 820, height: 640))
         window.center()
@@ -67,7 +68,9 @@ enum WorkViewerWindow {
 
 /// Fetches a work (this Mac, then our DISK, the record's DISKs, the
 /// publisher's), showing the download's progress, and then shows it: a
-/// picture, a playing video, a sound, a document.
+/// picture, a playing video, a sound, a document. A picture can be
+/// zoomed, and its ⛶ button puts the window in full screen without the
+/// button row; a video has the player's own full-screen button.
 struct WorkViewerView: View {
     let session: ActiveSession
     let work: ViewedWork
@@ -81,24 +84,39 @@ struct WorkViewerView: View {
     @State private var transfer: TransferProgress?
     /// For a cover: the Image it resolved to.
     @State private var coverRecord: MediaRecord?
+    @State private var window: NSWindow?
+    @State private var fullScreen = false
 
     var body: some View {
         VStack(spacing: 0) {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Divider()
+            if !fullScreen {
+                Divider()
+                buttonRow
+            }
+        }
+        .background(HostWindowReader { window = $0 })
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEnterFullScreenNotification)) {
+            if ($0.object as? NSWindow) === window { fullScreen = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification)) {
+            if ($0.object as? NSWindow) === window { fullScreen = false }
+        }
+        .task { await load() }
+    }
+
+    private var buttonRow: some View {
             HStack {
                 if url != nil {
                     Button("Open") { if let url { _ = FileOpening.open(url, named: suggestedName) } }
                     Button("Save a copy…") { saveCopy() }
                 }
                 Spacer()
-                Button("Close") { NSApp.keyWindow?.performClose(nil) }
+                Button("Close") { (window ?? NSApp.keyWindow)?.performClose(nil) }
                     .keyboardShortcut(.cancelAction)
             }
             .padding(12)
-        }
-        .task { await load() }
     }
 
     @ViewBuilder
@@ -127,11 +145,10 @@ struct WorkViewerView: View {
             switch shownKind {
             case .picture:
                 if let picture {
-                    Image(nsImage: picture)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
+                    ZoomableImage(Image(nsImage: picture), size: picture.size)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(Color.black)
+                        .overlay(alignment: .topTrailing) { fullScreenButton }
                 } else {
                     undecodable
                 }
@@ -150,6 +167,21 @@ struct WorkViewerView: View {
                 }
             }
         }
+    }
+
+    private var fullScreenButton: some View {
+        Button { window?.toggleFullScreen(nil) } label: {
+            Image(systemName: fullScreen
+                  ? "arrow.down.right.and.arrow.up.left"
+                  : "arrow.up.left.and.arrow.down.right")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(Color.black.opacity(0.4)))
+        }
+        .buttonStyle(.plain)
+        .help(fullScreen ? String(localized: "Exit full screen") : String(localized: "Full screen"))
+        .padding(12)
     }
 
     private var undecodable: some View {
@@ -235,6 +267,7 @@ struct WorkViewerView: View {
             }
             transfer = t
         }
+        fetchCover()
         do {
             let wasLocal = body.isLocal(did: did)
             if !wasLocal, let size = await body.diskSize(did: did) { meter.onTotal(size) }
@@ -259,6 +292,32 @@ struct WorkViewerView: View {
         }
     }
 
+    /// Playing a Video (or reading a Text) fetches its cover too, so the
+    /// list's row shows the cover from then on: the sign that the work is
+    /// on this device. Runs beside the work's own download; rows already
+    /// on screen pick it up through `CoverRecords.kept`.
+    private func fetchCover() {
+        let cover: String?
+        switch work {
+        case .media(.video, let r), .media(.sound, let r): cover = r.cover
+        case .text(let r): cover = r.cover
+        default: cover = nil
+        }
+        guard let cover, !cover.isEmpty else { return }
+        let session = session
+        Task {
+            guard let r = await CoverRecords.shared.record(cover, session: session),
+                  !r.isDeleted, let did = r.did, did.count == 64 else { return }
+            let body = session.publishBody
+            if !body.isLocal(did: did) {
+                guard (try? await body.fetchURL(
+                    did: did, publisher: r.publisher, locas: r.locas, work: try? Hat.fromMedia(r)
+                )) != nil else { return }
+            }
+            CoverRecords.shared.kept.insert(did)
+        }
+    }
+
     private func fail(_ why: String) {
         failure = why
         transfer = nil
@@ -273,4 +332,17 @@ struct WorkViewerView: View {
         try? FileManager.default.removeItem(at: target)
         try? FileManager.default.copyItem(at: source, to: target)
     }
+}
+
+/// Hands back the window a SwiftUI view sits in, once it has one.
+private struct HostWindowReader: NSViewRepresentable {
+    let found: (NSWindow?) -> Void
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async { found(view.window) }
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {}
 }
