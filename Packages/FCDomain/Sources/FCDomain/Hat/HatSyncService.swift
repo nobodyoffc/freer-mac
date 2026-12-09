@@ -300,15 +300,43 @@ public struct HatSyncService {
     /// Every failed attempt is recorded, and the accumulated reasons
     /// travel in the thrown error — a transfer that quietly finds
     /// nothing is otherwise impossible to diagnose.
+    ///
+    /// One download of a HAT at a time: a second request (two clicks)
+    /// waits, then finds the first one's verified file instead of fetching
+    /// and decrypting into the same file again.
     @discardableResult
     public func download(
         hatId: String,
         privkey: Data? = nil,
         progress: (@Sendable (Int64) -> Void)? = nil
     ) async throws -> URL {
+        let key = "hat-download:" + hatId.lowercased()
+        await DidGate.shared.acquire(key)
+        do {
+            let url = try await downloadLocked(hatId: hatId, privkey: privkey, progress: progress)
+            await DidGate.shared.release(key)
+            return url
+        } catch {
+            await DidGate.shared.release(key)
+            throw error
+        }
+    }
+
+    private func downloadLocked(
+        hatId: String,
+        privkey: Data?,
+        progress: (@Sendable (Int64) -> Void)?
+    ) async throws -> URL {
         guard let rawHat = try hats.hat(id: hatId) else { throw Failure.hatNotFound(hatId) }
         let destination = files.defaultLocalURL(did: hatId)
         try ensureDataDirectory()
+
+        // Already here and verified (by a download that held the gate first):
+        // only an existing file is hashed.
+        if DiskRangeDownloader.length(of: destination) > 0,
+           (try? hashFile(at: destination)) == hatId.lowercased() {
+            return try await adopt(hatId: hatId, at: destination)
+        }
 
         var diagnostics: [String] = []
 

@@ -165,6 +165,28 @@ final class HatSyncServiceTests: XCTestCase {
         XCTAssertEqual(try fx.session.files.localURL(hatId: raw.id!)?.path, url.path)
     }
 
+    func testTwoDownloadsOfOneHatFetchItOnce() async throws {
+        let fx = try makeFixture()
+        let contents = String(repeating: "two clicks, one download. ", count: 2000)
+        let file = try writeFile("twice.txt", contents)
+        let raw = try fx.session.files.registerFile(at: file)
+        try await fx.sync.upload(hatId: raw.id!, ownPubkey: fx.pubkey)
+        try fx.session.files.removeLocalData(hatId: raw.id!)
+        try FileManager.default.removeItem(at: file)
+
+        let before = server.getCount
+        async let first = fx.sync.download(hatId: raw.id!, privkey: fx.privkey)
+        async let second = fx.sync.download(hatId: raw.id!, privkey: fx.privkey)
+        let (a, b) = try await (first, second)
+        XCTAssertEqual(server.getCount - before, 1, "the cipher file was fetched once, not twice")
+        XCTAssertEqual(a.path, b.path)
+        XCTAssertEqual(try Data(contentsOf: a), Data(contents.utf8))
+
+        // Asked again later, the verified local copy is used as it is.
+        _ = try await fx.sync.download(hatId: raw.id!, privkey: fx.privkey)
+        XCTAssertEqual(server.getCount - before, 1)
+    }
+
     func testDownloadWithoutPrivkeyOrKeyFails() async throws {
         let fx = try makeFixture()
         let file = try writeFile("locked.txt", "needs a key")
