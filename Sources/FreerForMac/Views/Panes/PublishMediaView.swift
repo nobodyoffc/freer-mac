@@ -82,7 +82,6 @@ struct PublishMediaView: View {
     @State private var editing: MediaRecord?
     @State private var reading: MediaRecord?
     /// Whether the record being read was opened by its ▶, to play at once.
-    @State private var playOnOpen = false
     @State private var pendingDelete: [MediaRecord] = []
     @State private var busyId: String?
     @State private var actionError: String?
@@ -204,7 +203,6 @@ struct PublishMediaView: View {
                 kind: kind,
                 record: record,
                 name: { names[$0] },
-                autoplay: playOnOpen,
                 onClose: { reading = nil }
             )
         }
@@ -471,11 +469,17 @@ struct PublishMediaView: View {
             CoverThumbnail(session: session, coverId: kind == .image ? nil : record.cover, side: 44) {
                 MediaThumbnail(session: session, kind: kind, did: record.did, side: 44)
             }
+            // A published work's thumbnail opens its file in a window of
+            // its own (a Video plays, with a ▶ to say so); the rest of the
+            // row opens the reader.
+            .contentShape(Rectangle())
+            .onTapGesture {
+                if viewable(record) { view(record) } else if record.onChain == false { editing = record } else { open(record) }
+            }
+            .help(viewable(record) ? String(localized: "Open in its own window") : "")
             .overlay {
-                // A published Video plays from its ▶; the rest of the row
-                // opens it without playing.
-                if kind == .video, record.onChain != false, !selecting, (record.did ?? "").isEmpty == false {
-                    Button { open(record, play: true) } label: {
+                if kind == .video, viewable(record) {
+                    Button { view(record) } label: {
                         Image(systemName: "play.fill")
                             .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(.white)
@@ -895,9 +899,22 @@ struct PublishMediaView: View {
 
     /// Open the viewer, and mark a followed row read on the way. The
     /// file itself is not fetched until asked for there.
-    private func open(_ record: MediaRecord, play: Bool = false) {
-        playOnOpen = play
+    private func open(_ record: MediaRecord) {
         reading = record
+        markRead(record)
+    }
+
+    private func viewable(_ record: MediaRecord) -> Bool {
+        record.onChain != false && !selecting && (record.did ?? "").isEmpty == false
+    }
+
+    /// The file in a window of its own, downloading it if need be.
+    private func view(_ record: MediaRecord) {
+        WorkViewerWindow.show(session: session, .media(kind, record))
+        markRead(record)
+    }
+
+    private func markRead(_ record: MediaRecord) {
         if (try? session.following.markRead(followedKind, id: record.id)) == true {
             if let i = followed.firstIndex(where: { $0.id == record.id }) { followed[i].unread = false }
             appState.reloadFollowingUnread()

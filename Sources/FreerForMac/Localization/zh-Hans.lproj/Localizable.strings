@@ -4156,3 +4156,12 @@
 "Play" = "播放";
 "Download" = "下载";
 "Download which file?" = "下载哪个文件？";
+"Fetching…" = "正在获取…";
+"Not on this Mac yet." = "尚未下载到本机。";
+"Could not be fetched" = "无法获取";
+"Open in its own window" = "在单独的窗口中打开";
+"Open in its own window, downloading it if need be" = "在单独的窗口中打开（需要时先下载）";
+"This record has no file." = "此记录没有文件。";
+"This record has no body." = "此记录没有正文。";
+"The cover image was deleted by its publisher." = "封面图片已被发布者删除。";
+"The bytes hash to the carved document ID, so this is the right file. Open it to hand it to another app." = "字节与链上记录的文档 ID 相符，文件无误，只是这里无法显示。打开它，交给其他应用处理。";

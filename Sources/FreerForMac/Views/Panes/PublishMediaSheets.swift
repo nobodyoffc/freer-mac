@@ -602,11 +602,14 @@ struct MediaViewerSheet: View {
     let kind: MediaKind
     let record: MediaRecord
     let name: (String) -> String?
-    /// Set by a Video row's ▶: play as soon as the file is here.
-    var autoplay = false
     let onClose: () -> Void
 
     @State private var localURL: URL?
+    /// The file is not on this Mac: the reader fetches nothing unasked,
+    /// it offers the viewer window instead.
+    @State private var notHere = false
+    /// Bumped when the viewer fetched the cover, so it is drawn.
+    @State private var coverEpoch = 0
     @State private var image: NSImage?
     @State private var loading = true
     @State private var loadError: String?
@@ -626,7 +629,10 @@ struct MediaViewerSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     if kind != .image, let cover = record.cover {
-                        CoverView(session: session, imageId: cover)
+                        CoverView(session: session, imageId: cover, onOpen: {
+                            WorkViewerWindow.show(session: session, .cover(cover)) { coverEpoch += 1 }
+                        })
+                        .id(coverEpoch)
                         Divider()
                     }
                     presentation
@@ -754,10 +760,22 @@ struct MediaViewerSheet: View {
 
             HStack(spacing: 12) {
                 idLine(String(localized: "Record"), record.id)
-                if let did = record.did { idLine(String(localized: "Document"), did) }
+                if let did = record.did {
+                    idLine(String(localized: "Document"), did)
+                    Button { openViewer() } label: {
+                        Image(systemName: kind == .image ? "eye" : "play.circle")
+                    }
+                    .buttonStyle(.borderless)
+                    .controlSize(.regular)
+                    .help(String(localized: "Open in its own window, downloading it if need be"))
+                }
             }
             PublishLocasLine(locas: record.locas)
         }
+    }
+
+    private func openViewer() {
+        WorkViewerWindow.show(session: session, .media(kind, record)) { load() }
     }
 
     private func idLine(_ label: String, _ value: String) -> some View {
@@ -805,6 +823,14 @@ struct MediaViewerSheet: View {
                     .frame(height: 380)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
             }
+        } else if notHere {
+            HStack(spacing: 10) {
+                Text("Not on this Mac yet.").font(.callout).foregroundStyle(.secondary)
+                Button { openViewer() } label: {
+                    Label("Open", systemImage: kind == .image ? "eye" : "play.circle")
+                }
+                .controlSize(.regular)
+            }
         } else if record.did == nil {
             Label("This record has no \(kind.noun)", systemImage: "questionmark.folder")
                 .font(.callout)
@@ -842,10 +868,17 @@ struct MediaViewerSheet: View {
             loading = false
             return
         }
+        let body = session.publishBody
+        // Only what is here already: downloading is the viewer window's.
+        guard body.isLocal(did: did) else {
+            notHere = true
+            loading = false
+            return
+        }
+        notHere = false
         loading = true
         loadError = nil
         transfer = nil
-        let body = session.publishBody
         let meter = TransferMeter { received, total in
             var t = transfer ?? TransferProgress()
             if let total {
@@ -873,9 +906,7 @@ struct MediaViewerSheet: View {
                     localURL = url
                     image = decoded
                     if kind == .video {
-                        let p = Self.videoPlayer(url, format: record.format)
-                        player = p
-                        if autoplay { p.play() }
+                        player = Self.videoPlayer(url, format: record.format)
                     }
                     transfer = nil
                     loading = false
