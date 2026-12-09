@@ -54,11 +54,15 @@ public final class TransferMachinery: @unchecked Sendable {
     public func processAckFrame(_ frame: AckFrame) {
         let previousLargestSeq = sentPackets.largestAckedTrackedSeq
         var rttRecord: SentPacketRecord?
-        for record in sentPackets.onAckFrame(intervals: frame.acknowledgedIntervals()) {
+        let result = sentPackets.onAck(intervals: frame.acknowledgedIntervals())
+        for record in result.acked {
             if rttRecord.map({ record.trackedSeq > $0.trackedSeq }) ?? true {
                 rttRecord = record
             }
             congestion.onAck(record.size)
+        }
+        if result.spuriousLossBytes > 0 {
+            congestion.onSpuriousLoss(result.spuriousLossBytes)
         }
         if let rttRecord, rttRecord.trackedSeq > previousLargestSeq {
             let sampleMs = nowMs() - rttRecord.sentTimeMs
@@ -68,22 +72,33 @@ public final class TransferMachinery: @unchecked Sendable {
     }
 
     /// Run loss detection with the current RTT estimate.
+    /// Also feeds newly gap-detected losses to the recent loss rate.
     public func detectLostPackets() -> SentPacketTracker.LossDetection {
-        sentPackets.detectLostPackets(
+        let detection = sentPackets.detectLostPackets(
             smoothedRttMs: rtt.smoothedRttMs,
             rttVarianceMs: rtt.rttVarianceMs
         )
+        if detection.newlyCountedLossBytes > 0 {
+            congestion.onLossDetected(detection.newlyCountedLossBytes)
+        }
+        return detection
     }
 
-    /// Throttled congestion signal: at most one `onLoss` per second.
+    /// Throttled congestion signal: the window is cut at most once per
+    /// second. Only an actual cut starts the interval — a loss taken for
+    /// random (no cut) must not hide a congestion loss right after it.
+    /// - Returns: true if the window was cut.
     @discardableResult
     public func trySignalLoss() -> Bool {
         lock.lock(); defer { lock.unlock() }
         let now = nowMs()
         if now - lastLossSignalMs > 1000 {
-            lastLossSignalMs = now
-            congestion.onLoss()
-            return true
+            // No RTT sample yet: minRtt 0 = unknown, so the loss is congestion.
+            let minRtt = rtt.hasSample ? rtt.minRttMs : 0
+            if congestion.onLoss(smoothedRttMs: rtt.smoothedRttMs, minRttMs: minRtt) {
+                lastLossSignalMs = now
+                return true
+            }
         }
         return false
     }

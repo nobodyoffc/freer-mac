@@ -57,6 +57,12 @@ public final class RttEstimator: @unchecked Sendable {
         return _rttVariance
     }
 
+    /// True once at least one RTT sample has been taken.
+    public var hasSample: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return !firstSample
+    }
+
     public var minRttMs: Int64 {
         lock.lock(); defer { lock.unlock() }
         return _minRtt == .max ? RttEstimator.initialRttMs : _minRtt

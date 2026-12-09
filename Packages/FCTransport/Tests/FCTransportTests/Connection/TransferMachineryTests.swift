@@ -61,12 +61,12 @@ final class CongestionControlTests: XCTestCase {
     func testLossShrinksByBetaWithFloor() {
         let cc = CongestionControl()
         let w0 = cc.congestionWindow      // 120_000
-        cc.onLoss()
+        cc.onLoss(smoothedRttMs: 400, minRttMs: 300)
         XCTAssertEqual(cc.congestionWindow, Int64(Double(w0) * 0.7))
         XCTAssertEqual(cc.state, .recovery)
 
         // Repeated losses can't go below the floor.
-        for _ in 0..<20 { cc.onLoss() }
+        for _ in 0..<20 { cc.onLoss(smoothedRttMs: 400, minRttMs: 300) }
         XCTAssertEqual(cc.congestionWindow, CongestionControl.minWindow)
     }
 
@@ -91,7 +91,7 @@ final class CongestionControlTests: XCTestCase {
     func testCubicRecoveryGrowsAfterLoss() {
         let clock = TestClock()
         let cc = CongestionControl(nowMs: { clock.now })
-        cc.onLoss()                                 // enter recovery, epoch reset
+        cc.onLoss(smoothedRttMs: 400, minRttMs: 300)                                 // enter recovery, epoch reset
         let postLoss = cc.congestionWindow
         clock.advance(by: 2_000)                    // walk up the cubic curve
         cc.onSend(10_000)

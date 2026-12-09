@@ -42,6 +42,20 @@ public final class SentPacketTracker: @unchecked Sendable {
     public struct LossDetection: Sendable {
         public let packets: [SentPacketRecord]
         public let gapLoss: Bool
+        /// Bytes of packets whose loss this pass detected BY AN ACK GAP
+        /// for the first time — for the congestion controller's recent
+        /// loss rate. Each packet is counted once; timeout-only losses
+        /// are not counted (one RTT spike expires a whole flight).
+        public let newlyCountedLossBytes: Int
+    }
+
+    /// What one ACK frame acknowledged.
+    public struct AckResult: Sendable {
+        public let acked: [SentPacketRecord]
+        /// Bytes of packets counted lost (`newlyCountedLossBytes`) that
+        /// this ACK shows were delivered after all — to take off the
+        /// recent loss rate again.
+        public let spuriousLossBytes: Int
     }
 
     // Same constants as the Java implementation.
@@ -57,6 +71,10 @@ public final class SentPacketTracker: @unchecked Sendable {
     /// Packets marked suspected-lost: packet number → its tracked seq,
     /// for measuring the reordering extent if it is acknowledged after all.
     private var suspectedLost: [Int64: Int64] = [:]
+    /// Packets whose loss was counted toward the loss rate (tracked, or
+    /// already pulled for retransmission): packet number → size, so a
+    /// late ACK can take it off again.
+    private var countedLoss: [Int64: Int] = [:]
     private var nextTrackedSeq: Int64 = 0
     private var _largestAckedTrackedSeq: Int64 = -1
     private var _packetReorderThreshold: Int64 = SentPacketTracker.initialPacketThreshold
@@ -109,8 +127,14 @@ public final class SentPacketTracker: @unchecked Sendable {
     /// the ACK stream, its RTT estimate climbed past the loss timeout,
     /// and it retransmitted packets that had already arrived.
     public func onAckFrame(intervals: [AckInterval]) -> [SentPacketRecord] {
+        onAck(intervals: intervals).acked
+    }
+
+    /// `onAckFrame`, also reporting counted losses this ACK disproves.
+    public func onAck(intervals: [AckInterval]) -> AckResult {
         lock.lock(); defer { lock.unlock() }
-        guard !intervals.isEmpty else { return [] }
+        guard !intervals.isEmpty else { return AckResult(acked: [], spuriousLossBytes: 0) }
+        var spuriousLossBytes = 0
 
         var acked: [SentPacketRecord] = []
         for (packetNumber, record) in sentPackets where SentPacketTracker.covers(intervals, packetNumber) {
@@ -118,6 +142,9 @@ public final class SentPacketTracker: @unchecked Sendable {
         }
         for record in acked {
             sentPackets.removeValue(forKey: record.packetNumber)
+            if let bytes = countedLoss.removeValue(forKey: record.packetNumber) {
+                spuriousLossBytes += bytes
+            }
             if record.trackedSeq > _largestAckedTrackedSeq {
                 _largestAckedTrackedSeq = record.trackedSeq
             }
@@ -131,6 +158,9 @@ public final class SentPacketTracker: @unchecked Sendable {
         for (packetNumber, suspectedSeq) in spurious {
             suspectedLost.removeValue(forKey: packetNumber)
             _ackedAfterSuspectedLost += 1
+            if let bytes = countedLoss.removeValue(forKey: packetNumber) {
+                spuriousLossBytes += bytes
+            }
             let extent = _largestAckedTrackedSeq - suspectedSeq + 2
             let widened = min(SentPacketTracker.maxPacketThreshold,
                               max(_packetReorderThreshold + 4, extent))
@@ -138,7 +168,7 @@ public final class SentPacketTracker: @unchecked Sendable {
                 _packetReorderThreshold = widened
             }
         }
-        return acked
+        return AckResult(acked: acked, spuriousLossBytes: spuriousLossBytes)
     }
 
     /// Is `packetNumber` in one of the (descending, disjoint) intervals?
@@ -164,6 +194,7 @@ public final class SentPacketTracker: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         var lost: [SentPacketRecord] = []
         var gapLoss = false
+        var newlyCountedLossBytes = 0
 
         // Timeout threshold: clamp(2·sRTT + 4·rttvar, floor, ceiling).
         let timeThreshold = min(
@@ -193,9 +224,16 @@ public final class SentPacketTracker: @unchecked Sendable {
                 lost.append(record)
                 if lostByGap { gapLoss = true }
             }
+            // Count a gap loss now, not at retransmission: retransmission
+            // is budgeted per cycle, and under heavy loss (a policer) the
+            // backlog made the measured rate lag far below the real one.
+            if lostByGap, countedLoss[record.packetNumber] == nil {
+                countedLoss[record.packetNumber] = record.size
+                newlyCountedLossBytes += record.size
+            }
         }
 
-        return LossDetection(packets: lost, gapLoss: gapLoss)
+        return LossDetection(packets: lost, gapLoss: gapLoss, newlyCountedLossBytes: newlyCountedLossBytes)
     }
 
     /// Pull a packet for retransmission (or abandonment). Marks it
@@ -215,6 +253,7 @@ public final class SentPacketTracker: @unchecked Sendable {
             let keep = SentPacketTracker.maxSuspectedLost * 3 / 4
             for pn in suspectedLost.keys.sorted().prefix(suspectedLost.count - keep) {
                 suspectedLost.removeValue(forKey: pn)
+                countedLoss.removeValue(forKey: pn)
             }
         }
         return removed
@@ -233,6 +272,7 @@ public final class SentPacketTracker: @unchecked Sendable {
         for n in numbers {
             if let r = sentPackets.removeValue(forKey: n) { removed.append(r) }
             suspectedLost.removeValue(forKey: n)
+            countedLoss.removeValue(forKey: n)
         }
         return removed
     }
@@ -272,6 +312,7 @@ public final class SentPacketTracker: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         sentPackets.removeAll()
         suspectedLost.removeAll()
+        countedLoss.removeAll()
         _largestAckedTrackedSeq = -1
     }
 }
