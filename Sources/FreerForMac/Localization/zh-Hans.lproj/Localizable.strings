@@ -4183,3 +4183,12 @@
 "%@ is not an audio file." = "%@ 不是音频文件。";
 "%@ is not a video." = "%@ 不是视频。";
 "%@ is not plain text, Markdown, RTF, Word, OpenDocument or PDF." = "%@ 不是纯文本、Markdown、RTF、Word、OpenDocument 或 PDF。";
+
+/* Publish lists: card Read/View/Play and Rate */
+"Rate…" = "评价…";
+"This record carries metadata only — there is nothing to read." = "此记录只有元数据，没有可阅读的内容。";
+"This record carries metadata only — there are no bytes to fetch." = "此记录只有元数据，没有可获取的文件。";
+"Rating sent — tx %@. The average moves once a block confirms it." = "评分已发送——交易 %@。区块确认后平均分才会变动。";
+
+/* Download progress */
+"%@ left" = "剩余 %@";

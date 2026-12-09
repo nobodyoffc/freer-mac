@@ -75,6 +75,8 @@ struct PublishTextView: View {
     /// The draft open in the editor, or the carved record being revised.
     @State private var editing: TextRecord?
     @State private var reading: TextRecord?
+    /// The row whose Rate button was pressed.
+    @State private var rateTarget: TextRecord?
     @State private var pendingDelete: [TextRecord] = []
     @State private var busyId: String?
     @State private var actionError: String?
@@ -193,6 +195,23 @@ struct PublishTextView: View {
                 record: record,
                 name: { names[$0] },
                 onClose: { reading = nil }
+            )
+        }
+        .sheet(item: $rateTarget) { record in
+            RateRecordSheet(
+                session: session,
+                kind: .text,
+                subjectId: record.id,
+                title: record.title?.isEmpty == false ? record.title! : String(localized: "Untitled"),
+                owner: record.publisher,
+                currentRate: record.tRate,
+                currentCdd: record.tCdd,
+                onDone: { txid in
+                    rateTarget = nil
+                    actionError = nil
+                    actionNote = String(localized: "Rating sent — tx \(txid.elidingMiddle(head: 8, tail: 8)). The average moves once a block confirms it.")
+                },
+                onCancel: { rateTarget = nil }
             )
         }
         .alert(
@@ -548,7 +567,9 @@ struct PublishTextView: View {
             if record.onChain == false {
                 Button("Edit draft") { editing = record }
             } else {
-                Button("Read") { open(record) }
+                if !(record.did ?? "").isEmpty { Button("Read") { view(record) } }
+                Button("Details") { open(record) }
+                if canRate(record) { Button("Rate…") { rateTarget = record } }
                 if record.canUpdate(as: session.liveFid) && session.canSign {
                     Button("Publish a new edition…") { editing = record }
                 }
@@ -591,13 +612,20 @@ struct PublishTextView: View {
                 Button("Discard", role: .destructive) { discardDraft(record) }
                     .controlSize(.regular)
             } else {
+                // The text in its own window, as the thumbnail opens it;
+                // the row itself opens the details.
                 Button {
-                    open(record)
+                    view(record)
                 } label: {
                     Label("Read", systemImage: "book")
                 }
                 .controlSize(.regular)
-                .disabled(busy)
+                .disabled(busy || (record.did ?? "").isEmpty)
+                .help((record.did ?? "").isEmpty
+                      ? String(localized: "This record carries metadata only — there is nothing to read.")
+                      : String(localized: "Open in its own window, downloading it if need be"))
+
+                rateButton(for: record)
 
                 if record.canUpdate(as: session.liveFid) && session.canSign {
                     Button {
@@ -901,6 +929,25 @@ struct PublishTextView: View {
     private func view(_ record: TextRecord) {
         WorkViewerWindow.show(session: session, .text(record))
         markRead(record)
+    }
+
+    /// Its own publisher may not rate a work — the parser discards
+    /// such a carve after the fee is spent.
+    private func canRate(_ record: TextRecord) -> Bool {
+        record.onChain != false && !record.id.isEmpty && record.publisher != session.liveFid
+    }
+
+    private func rateButton(for record: TextRecord) -> some View {
+        Button {
+            rateTarget = record
+        } label: {
+            Label("Rate", systemImage: "star")
+        }
+        .controlSize(.regular)
+        .disabled(busyId == record.id || !canRate(record))
+        .help(record.publisher == session.liveFid
+              ? String(localized: "You published this text, and the protocol ignores a rating from its own publisher.")
+              : String(localized: "Rate this text 0–5, weighted by the coin-days you spend."))
     }
 
     private func markRead(_ record: TextRecord) {

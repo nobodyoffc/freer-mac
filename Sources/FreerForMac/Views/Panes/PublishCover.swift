@@ -275,8 +275,9 @@ struct CoverView: View {
 final class CoverRecords: ObservableObject {
     static let shared = CoverRecords()
 
-    /// Cover DIDs a reader loaded from a website and kept since launch,
-    /// so a row already on screen picks its cover up without a reload.
+    /// DIDs fetched onto this Mac since launch — a cover a reader loaded
+    /// from a website, or any work or cover the viewer downloaded — so a
+    /// row already on screen draws its thumbnail without a reload.
     @Published var kept: Set<String> = []
 
     private struct Entry {

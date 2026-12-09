@@ -26,6 +26,14 @@ struct MediaThumbnail: View {
     var side: CGFloat = 44
 
     @State private var image: NSImage?
+    /// Told when the viewer finishes a download, so a row on screen
+    /// draws the picture the moment its bytes arrive.
+    @ObservedObject private var fetched = CoverRecords.shared
+
+    private struct LoadKey: Equatable {
+        let did: String?
+        let here: Bool
+    }
 
     var body: some View {
         Group {
@@ -43,7 +51,7 @@ struct MediaThumbnail: View {
         }
         .frame(width: side, height: side)
         .clipShape(RoundedRectangle(cornerRadius: 6))
-        .task(id: did) { await load() }
+        .task(id: LoadKey(did: did, here: did.map(fetched.kept.contains) ?? false)) { await load() }
     }
 
     private func load() async {

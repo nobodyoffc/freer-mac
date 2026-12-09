@@ -872,10 +872,9 @@ struct AppsView: View {
         let meter = TransferMeter { received, total in
             guard var t = downloading[id] else { return }
             if let total {
-                t.total = total
-                t.received = 0
+                t.restart(total: total)
             } else if let received {
-                t.received = received
+                t.advance(to: received)
             }
             downloading[id] = t
         }

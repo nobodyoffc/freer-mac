@@ -81,6 +81,8 @@ struct PublishMediaView: View {
     /// The draft open in the editor, or the carved record being revised.
     @State private var editing: MediaRecord?
     @State private var reading: MediaRecord?
+    /// The row whose Rate button was pressed.
+    @State private var rateTarget: MediaRecord?
     /// Whether the record being read was opened by its ▶, to play at once.
     @State private var pendingDelete: [MediaRecord] = []
     @State private var busyId: String?
@@ -204,6 +206,23 @@ struct PublishMediaView: View {
                 record: record,
                 name: { names[$0] },
                 onClose: { reading = nil }
+            )
+        }
+        .sheet(item: $rateTarget) { record in
+            RateRecordSheet(
+                session: session,
+                kind: RatableKind(mediaKind: kind),
+                subjectId: record.id,
+                title: record.title?.isEmpty == false ? record.title! : String(localized: "Untitled"),
+                owner: record.publisher,
+                currentRate: record.tRate,
+                currentCdd: record.tCdd,
+                onDone: { txid in
+                    rateTarget = nil
+                    actionError = nil
+                    actionNote = String(localized: "Rating sent — tx \(txid.elidingMiddle(head: 8, tail: 8)). The average moves once a block confirms it.")
+                },
+                onCancel: { rateTarget = nil }
             )
         }
         .alert(
@@ -555,7 +574,11 @@ struct PublishMediaView: View {
             if record.onChain == false {
                 Button("Edit draft") { editing = record }
             } else {
-                Button("View") { open(record) }
+                if !(record.did ?? "").isEmpty {
+                    Button(kind == .image ? "View" : "Play") { view(record) }
+                }
+                Button("Details") { open(record) }
+                if canRate(record) { Button("Rate…") { rateTarget = record } }
                 if record.canUpdate(as: session.liveFid) && session.canSign {
                     Button("Publish a new edition…") { editing = record }
                 }
@@ -598,13 +621,24 @@ struct PublishMediaView: View {
                 Button("Discard", role: .destructive) { discardDraft(record) }
                     .controlSize(.regular)
             } else {
+                // The work in its own window, as the thumbnail opens it;
+                // the row itself opens the details.
                 Button {
-                    open(record)
+                    view(record)
                 } label: {
-                    Label("View", systemImage: "eye")
+                    if kind == .image {
+                        Label("View", systemImage: "eye")
+                    } else {
+                        Label("Play", systemImage: "play.fill")
+                    }
                 }
                 .controlSize(.regular)
-                .disabled(busy)
+                .disabled(busy || (record.did ?? "").isEmpty)
+                .help((record.did ?? "").isEmpty
+                      ? String(localized: "This record carries metadata only — there are no bytes to fetch.")
+                      : String(localized: "Open in its own window, downloading it if need be"))
+
+                rateButton(for: record)
 
                 if record.canUpdate(as: session.liveFid) && session.canSign {
                     Button {
@@ -912,6 +946,25 @@ struct PublishMediaView: View {
     private func view(_ record: MediaRecord) {
         WorkViewerWindow.show(session: session, .media(kind, record))
         markRead(record)
+    }
+
+    /// Its own publisher may not rate a work — the parser discards
+    /// such a carve after the fee is spent.
+    private func canRate(_ record: MediaRecord) -> Bool {
+        record.onChain != false && !record.id.isEmpty && record.publisher != session.liveFid
+    }
+
+    private func rateButton(for record: MediaRecord) -> some View {
+        Button {
+            rateTarget = record
+        } label: {
+            Label("Rate", systemImage: "star")
+        }
+        .controlSize(.regular)
+        .disabled(busyId == record.id || !canRate(record))
+        .help(record.publisher == session.liveFid
+              ? String(localized: "You published this \(kind.noun), and the protocol ignores a rating from its own publisher.")
+              : String(localized: "Rate this \(kind.noun) 0–5, weighted by the coin-days you spend."))
     }
 
     private func markRead(_ record: MediaRecord) {

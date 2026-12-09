@@ -260,17 +260,21 @@ struct WorkViewerView: View {
         let meter = TransferMeter { received, total in
             var t = transfer ?? TransferProgress()
             if let total {
-                t.total = total
-                t.received = 0
+                t.restart(total: total)
             } else if let received {
-                t.received = received
+                t.advance(to: received)
             }
             transfer = t
         }
         fetchCover()
         do {
             let wasLocal = body.isLocal(did: did)
-            if !wasLocal, let size = await body.diskSize(did: did) { meter.onTotal(size) }
+            // The line shows from the start, the size as soon as our DISK
+            // says it — not only once the first bytes arrive.
+            if !wasLocal {
+                transfer = TransferProgress()
+                if let size = await body.diskSize(did: did) { meter.onTotal(size) }
+            }
             let fetched = try await body.fetchURL(
                 did: did, publisher: publisher, locas: locas, work: hat, progress: meter.progress
             )
@@ -286,7 +290,12 @@ struct WorkViewerView: View {
             }
             transfer = nil
             loading = false
-            if !wasLocal { onFetched?() }
+            if !wasLocal {
+                // Rows on screen showing this work, or this cover, draw
+                // it now rather than on their next reload.
+                CoverRecords.shared.kept.insert(did)
+                onFetched?()
+            }
         } catch {
             fail(String(describing: error))
         }

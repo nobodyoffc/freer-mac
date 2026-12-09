@@ -500,19 +500,24 @@ extension FapiClient {
         let wrapped = RequestMessage(sid: request.sid ?? "", data: unified).encode()
         let messageId = Int64.random(in: 1...Int64.max)
 
-        // Cumulative-progress adapter over the pump's per-chunk counts.
-        if let progress {
-            let counter = ByteCounter()
-            fudp.setInboundProgressHandler { newBytes in
-                progress(counter.add(Int64(newBytes)))
-            }
-        }
-        defer { fudp.setInboundProgressHandler(nil) }
-
-        // The whole download is one exchange: the inbound progress
-        // handler set above is per-connection state, so a second call
-        // running underneath this one would report into it too.
+        // The whole download is one exchange, and the inbound progress
+        // handler is per-connection state, so it is installed and
+        // cleared only while this call holds the exchange gate. Set
+        // before the gate, it was overwritten by a download queued
+        // behind this one and cleared by any download finishing ahead
+        // of it — a video's bar sat still while its cover came down
+        // the same connection.
         let envelope = try await exchange(messageId: messageId) {
+            // Cumulative-progress adapter over the pump's per-chunk counts.
+            if let progress {
+                let counter = ByteCounter()
+                fudp.setInboundProgressHandler { newBytes in
+                    progress(counter.add(Int64(newBytes)))
+                }
+            } else {
+                fudp.setInboundProgressHandler(nil)
+            }
+            defer { fudp.setInboundProgressHandler(nil) }
             try await fudpSend { fudp in
                 try await fudp.send(AppMessageEnvelope(
                     type: .request,
