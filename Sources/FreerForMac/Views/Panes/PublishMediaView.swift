@@ -81,6 +81,8 @@ struct PublishMediaView: View {
     /// The draft open in the editor, or the carved record being revised.
     @State private var editing: MediaRecord?
     @State private var reading: MediaRecord?
+    /// Whether the record being read was opened by its ▶, to play at once.
+    @State private var playOnOpen = false
     @State private var pendingDelete: [MediaRecord] = []
     @State private var busyId: String?
     @State private var actionError: String?
@@ -202,6 +204,7 @@ struct PublishMediaView: View {
                 kind: kind,
                 record: record,
                 name: { names[$0] },
+                autoplay: playOnOpen,
                 onClose: { reading = nil }
             )
         }
@@ -467,6 +470,21 @@ struct PublishMediaView: View {
             // rarely here, and a sound has no picture of its own.
             CoverThumbnail(session: session, coverId: kind == .image ? nil : record.cover, side: 44) {
                 MediaThumbnail(session: session, kind: kind, did: record.did, side: 44)
+            }
+            .overlay {
+                // A published Video plays from its ▶; the rest of the row
+                // opens it without playing.
+                if kind == .video, record.onChain != false, !selecting, (record.did ?? "").isEmpty == false {
+                    Button { open(record, play: true) } label: {
+                        Image(systemName: "play.fill")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 24, height: 24)
+                            .background(Circle().fill(.black.opacity(0.6)))
+                    }
+                    .buttonStyle(.plain)
+                    .help("Play")
+                }
             }
 
             VStack(alignment: .leading, spacing: 4) {
@@ -877,7 +895,8 @@ struct PublishMediaView: View {
 
     /// Open the viewer, and mark a followed row read on the way. The
     /// file itself is not fetched until asked for there.
-    private func open(_ record: MediaRecord) {
+    private func open(_ record: MediaRecord, play: Bool = false) {
+        playOnOpen = play
         reading = record
         if (try? session.following.markRead(followedKind, id: record.id)) == true {
             if let i = followed.firstIndex(where: { $0.id == record.id }) { followed[i].unread = false }

@@ -136,6 +136,8 @@ struct AppsView: View {
     @State private var pendingStop: [AppRecord] = []
     @State private var pendingRecover: [AppRecord] = []
     @State private var busyId: String?
+    /// App id → its file download in progress, shown on its row.
+    @State private var downloading: [String: TransferProgress] = [:]
     @State private var actionError: String?
     @State private var actionNote: String?
 
@@ -771,9 +773,147 @@ struct AppsView: View {
                         .help("Retire it for good — nothing reopens a closed app record")
                 }
             }
+            if app.onChain != false && tab != .hidden {
+                downloadControl(for: app)
+            }
             if busy { ProgressView().controlSize(.small) }
         }
         .padding(.top, 2)
+        if let transfer = downloading[app.id] {
+            TransferProgressLine(progress: transfer)
+                .frame(maxWidth: 360)
+        }
+    }
+
+    // MARK: - download
+
+    /// The entries an App lists that can be fetched: a digest, or a web link.
+    private func downloadSources(_ app: AppRecord) -> [AppRecord.Download] {
+        (app.downloads ?? []).filter { d in
+            Self.validDid(d.did) || Self.webLink(d.link) != nil
+        }
+    }
+
+    /// One file: a button. Several: a menu naming each, as "macos · Freer-0.8.dmg".
+    @ViewBuilder
+    private func downloadControl(for app: AppRecord) -> some View {
+        let sources = downloadSources(app)
+        if !sources.isEmpty {
+            let disabled = downloading[app.id] != nil
+            if sources.count == 1 {
+                Button {
+                    download(app, sources[0])
+                } label: {
+                    Label("Download", systemImage: "arrow.down.circle")
+                }
+                .controlSize(.regular)
+                .disabled(disabled)
+                .help(Self.label(sources[0]))
+            } else {
+                Menu {
+                    ForEach(sources) { d in
+                        Button(Self.label(d)) { download(app, d) }
+                    }
+                } label: {
+                    Label("Download", systemImage: "arrow.down.circle")
+                }
+                .fixedSize()
+                .controlSize(.regular)
+                .disabled(disabled)
+                .help("Download which file?")
+            }
+        }
+    }
+
+    private static func label(_ d: AppRecord.Download) -> String {
+        let file = fileName(d.link) ?? Self.webLink(d.link)?.absoluteString ?? d.did ?? ""
+        guard let os = d.os, !os.isEmpty else { return file }
+        return "\(os) · \(file)"
+    }
+
+    /// The file name at the end of a link (…/v0.8/Freer-0.8.dmg → Freer-0.8.dmg), or nil.
+    private static func fileName(_ link: String?) -> String? {
+        guard let url = webLink(link) else { return nil }
+        let name = url.lastPathComponent
+        guard !name.isEmpty, name != "/", !name.hasPrefix("."), name.contains("."), !name.hasSuffix(".") else { return nil }
+        return name
+    }
+
+    private static func webLink(_ link: String?) -> URL? {
+        guard let text = link?.trimmingCharacters(in: .whitespacesAndNewlines),
+              let url = URL(string: text),
+              let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http"
+        else { return nil }
+        return url
+    }
+
+    private static func validDid(_ did: String?) -> Bool {
+        guard let did, did.count == 64 else { return false }
+        return did.allSatisfy(\.isHexDigit)
+    }
+
+    /// Fetch one listed file — this Mac, our DISK by its did, then its
+    /// link, hashed against the did — and offer to save it under its own
+    /// name. A link with no did has nothing to check it against, so it
+    /// opens in the browser instead.
+    private func download(_ app: AppRecord, _ d: AppRecord.Download) {
+        guard Self.validDid(d.did), let did = d.did?.lowercased() else {
+            if let url = Self.webLink(d.link) { NSWorkspace.shared.open(url) }
+            return
+        }
+        let link = Self.webLink(d.link)
+        let name = Self.fileName(d.link) ?? app.displayName
+        let now = Hat.currentTimeMillis()
+        let work = Hat(born: now, last: now, name: name, desc: "App \(app.id)",
+                       types: ["application/octet-stream"], state: .active, id: did)
+        let id = app.id
+        downloading[id] = TransferProgress()
+        actionError = nil
+        let meter = TransferMeter { received, total in
+            guard var t = downloading[id] else { return }
+            if let total {
+                t.total = total
+                t.received = 0
+            } else if let received {
+                t.received = received
+            }
+            downloading[id] = t
+        }
+        let body = session.publishBody
+        Task {
+            do {
+                let url = try await body.fetchListed(
+                    did: did, link: link, work: work,
+                    onTotal: meter.onTotal, progress: meter.progress
+                )
+                await MainActor.run {
+                    downloading[id] = nil
+                    saveDownloaded(url, as: name)
+                }
+            } catch {
+                await MainActor.run {
+                    downloading[id] = nil
+                    actionNote = nil
+                    actionError = String(localized: "Download failed: \(String(describing: error))")
+                }
+            }
+        }
+    }
+
+    /// The fetched copy is named by its DID; save it where and as the user says.
+    private func saveDownloaded(_ source: URL, as name: String) {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = name
+        guard panel.runModal() == .OK, let target = panel.url else { return }
+        do {
+            try? FileManager.default.removeItem(at: target)
+            try FileManager.default.copyItem(at: source, to: target)
+            actionError = nil
+            actionNote = String(localized: "Saved to \(target.lastPathComponent).")
+            NSWorkspace.shared.activateFileViewerSelecting([target])
+        } catch {
+            actionError = String(localized: "Couldn't save: \(String(describing: error))")
+        }
     }
 
     /// Role, state and shape chips, in the order that answers "what is

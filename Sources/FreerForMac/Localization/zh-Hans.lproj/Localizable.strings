@@ -4153,3 +4153,6 @@
 "Will update: %@ · small fee" = "将更新：%@ · 需少量交易费";
 "Saving to chain costs a small fee; the change shows here once a block confirms it. Each server bills your main FID by the KB; nothing is paid without your approval." = "保存到链上需要少量交易费，区块确认后会显示在这里。各服务器按 KB 向你的主 FID 收费，未经你确认不会付款。";
 ", " = "、";
+"Play" = "播放";
+"Download" = "下载";
+"Download which file?" = "下载哪个文件？";

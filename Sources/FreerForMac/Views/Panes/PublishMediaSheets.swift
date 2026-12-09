@@ -90,6 +90,8 @@ struct MediaThumbnail: View {
 /// audio file is a broken image rather than a player.
 struct AudioPlaybackView: View {
     let url: URL
+    /// The record's format, for bytes stored without an extension.
+    var format: String? = nil
 
     @State private var player: AVPlayer?
     @State private var playing = false
@@ -120,7 +122,7 @@ struct AudioPlaybackView: View {
     }
 
     private func prepare() {
-        let item = AVPlayerItem(url: url)
+        let item = AVPlayerItem(asset: mediaAsset(url, format: format, fallback: "audio/mp4"))
         let player = AVPlayer(playerItem: item)
         self.player = player
         Task {
@@ -600,12 +602,18 @@ struct MediaViewerSheet: View {
     let kind: MediaKind
     let record: MediaRecord
     let name: (String) -> String?
+    /// Set by a Video row's ▶: play as soon as the file is here.
+    var autoplay = false
     let onClose: () -> Void
 
     @State private var localURL: URL?
     @State private var image: NSImage?
     @State private var loading = true
     @State private var loadError: String?
+    /// The fetch's progress, while bytes are arriving.
+    @State private var transfer: TransferProgress?
+    /// Held rather than made in `body`, so a redraw does not start a new player.
+    @State private var player: AVPlayer?
 
     /// Set while the rating composer is up.
     @State private var rating = false
@@ -769,9 +777,14 @@ struct MediaViewerSheet: View {
     @ViewBuilder
     private var presentation: some View {
         if loading {
-            HStack(spacing: 8) {
-                ProgressView().controlSize(.small)
-                Text("Fetching the \(kind.noun)…").font(.callout).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("Fetching the \(kind.noun)…").font(.callout).foregroundStyle(.secondary)
+                }
+                if let transfer {
+                    TransferProgressLine(progress: transfer)
+                }
             }
         } else if let url = localURL {
             switch kind {
@@ -786,9 +799,9 @@ struct MediaViewerSheet: View {
                     undecodable
                 }
             case .sound:
-                AudioPlaybackView(url: url)
+                AudioPlaybackView(url: url, format: record.format)
             case .video:
-                VideoPlayer(player: AVPlayer(url: url))
+                VideoPlayerView(player: player ?? Self.videoPlayer(url, format: record.format))
                     .frame(height: 380)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
             }
@@ -831,25 +844,54 @@ struct MediaViewerSheet: View {
         }
         loading = true
         loadError = nil
+        transfer = nil
+        let body = session.publishBody
+        let meter = TransferMeter { received, total in
+            var t = transfer ?? TransferProgress()
+            if let total {
+                t.total = total
+                t.received = 0
+            } else if let received {
+                t.received = received
+            }
+            transfer = t
+        }
         Task {
             do {
-                let url = try await session.publishBody.fetchURL(
+                // The size first, so the bar can show a percentage: our
+                // DISK is where the bytes come from first.
+                if !body.isLocal(did: did), let size = await body.diskSize(did: did) {
+                    meter.onTotal(size)
+                }
+                let url = try await body.fetchURL(
                     did: did, publisher: record.publisher, locas: record.locas,
-                    work: try? Hat.fromMedia(record)
+                    work: try? Hat.fromMedia(record),
+                    progress: meter.progress
                 )
                 let decoded = kind == .image ? NSImage(contentsOf: url) : nil
                 await MainActor.run {
                     localURL = url
                     image = decoded
+                    if kind == .video {
+                        let p = Self.videoPlayer(url, format: record.format)
+                        player = p
+                        if autoplay { p.play() }
+                    }
+                    transfer = nil
                     loading = false
                 }
             } catch {
                 await MainActor.run {
                     loadError = String(describing: error)
+                    transfer = nil
                     loading = false
                 }
             }
         }
+    }
+
+    static func videoPlayer(_ url: URL, format: String?) -> AVPlayer {
+        AVPlayer(playerItem: AVPlayerItem(asset: mediaAsset(url, format: format, fallback: "video/mp4")))
     }
 
     /// What this media should be called outside the app: the carved
@@ -876,4 +918,41 @@ struct MediaViewerSheet: View {
         try? FileManager.default.removeItem(at: target)
         try? FileManager.default.copyItem(at: source, to: target)
     }
+}
+
+/// AppKit's player view, in place of SwiftUI's `VideoPlayer`. That one
+/// lives in `_AVKit_SwiftUI`, whose classes subclass AVKit's; a SwiftPM
+/// executable links the overlay but not AVKit itself, so the first
+/// `VideoPlayer` drawn aborted the app ("getSuperclassMetadata"). Using
+/// `AVPlayerView` directly links AVKit and needs no overlay.
+struct VideoPlayerView: NSViewRepresentable {
+    let player: AVPlayer
+
+    func makeNSView(context: Context) -> AVPlayerView {
+        let view = AVPlayerView()
+        view.controlsStyle = .inline
+        view.showsFullScreenToggleButton = true
+        view.player = player
+        return view
+    }
+
+    func updateNSView(_ view: AVPlayerView, context: Context) {
+        if view.player !== player { view.player = player }
+    }
+
+    static func dismantleNSView(_ view: AVPlayerView, coordinator: ()) {
+        view.player?.pause()
+    }
+}
+
+/// An asset for a work's stored bytes. They are kept under their bare DID,
+/// with no extension, and AVFoundation chooses a format by the extension:
+/// given none it loads nothing, and the player's controls stay grey. So the
+/// type is named — the record's `format` when it is a MIME type, else
+/// `fallback`.
+func mediaAsset(_ url: URL, format: String?, fallback: String) -> AVURLAsset {
+    guard url.pathExtension.isEmpty else { return AVURLAsset(url: url) }
+    let given = format?.trimmingCharacters(in: .whitespaces).lowercased()
+    let mime = (given?.contains("/") == true) ? given! : fallback
+    return AVURLAsset(url: url, options: [AVURLAssetOverrideMIMETypeKey: mime])
 }

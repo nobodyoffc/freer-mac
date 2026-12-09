@@ -495,3 +495,121 @@ public struct PublishBody {
         return text.count > 120 ? String(text.prefix(120)) + "…" : text
     }
 }
+
+// MARK: - a listed file: DISK first, then its link
+
+extension PublishBody {
+
+    /// The size of `did` on our own DISK, for a progress bar's total.
+    /// Nil when it is not there, the DISK does not say, or it cannot
+    /// be asked.
+    public func diskSize(did: String) async -> Int64? {
+        guard let item = try? await disk.check(did: did.lowercased()),
+              let size = item.size, size > 0
+        else { return nil }
+        return size
+    }
+
+    /// A file a record lists by digest and link — an App's build: this
+    /// Mac, then our own DISK by `did`, then `link`. What comes from the
+    /// link is kept only when it hashes to `did`, because the link is
+    /// the record's word and a server can serve anything.
+    ///
+    /// `onTotal` hears the size before the bytes arrive when a source
+    /// says it (our DISK, or the link's `Content-Length`); `progress`
+    /// hears the bytes received so far, starting again for each source.
+    public func fetchListed(
+        did: String,
+        link: URL?,
+        work: Hat? = nil,
+        onTotal: (@Sendable (Int64) -> Void)? = nil,
+        progress: (@Sendable (Int64) -> Void)? = nil
+    ) async throws -> URL {
+        let did = did.lowercased()
+        if !isLocal(did: did), let size = await diskSize(did: did) { onTotal?(size) }
+        let diskError: Error
+        do {
+            return try await fetchURL(did: did, work: work, progress: progress)
+        } catch {
+            diskError = error
+        }
+        guard let link, let scheme = link.scheme?.lowercased(), scheme == "https" || scheme == "http" else {
+            throw diskError
+        }
+        do {
+            return try await fetchFromWeb(did: did, link: link, work: work, onTotal: onTotal, progress: progress)
+        } catch {
+            throw Failure.unreachable(
+                did: did, diagnostics: "\(Self.short(diskError)); link=\(Self.short(error))"
+            )
+        }
+    }
+
+    /// Download `link` to a temporary file, verify it against `did`, and
+    /// adopt it as the app-managed copy.
+    private func fetchFromWeb(
+        did: String,
+        link: URL,
+        work: Hat?,
+        onTotal: (@Sendable (Int64) -> Void)?,
+        progress: (@Sendable (Int64) -> Void)?
+    ) async throws -> URL {
+        let (bytes, response) = try await URLSession.shared.bytes(from: link)
+        if let http = response as? HTTPURLResponse, http.statusCode != 200 {
+            throw Failure.unreachable(did: did, diagnostics: "HTTP \(http.statusCode)")
+        }
+        if response.expectedContentLength > 0 { onTotal?(response.expectedContentLength) }
+
+        try FileManager.default.createDirectory(at: files.dataDirectory, withIntermediateDirectories: true)
+        let part = files.dataDirectory.appendingPathComponent(did + ".part")
+        try? FileManager.default.removeItem(at: part)
+        FileManager.default.createFile(atPath: part.path, contents: nil)
+        defer { try? FileManager.default.removeItem(at: part) }
+        let handle = try FileHandle(forWritingTo: part)
+        var buffer = Data()
+        buffer.reserveCapacity(1 << 16)
+        var received: Int64 = 0
+        do {
+            for try await byte in bytes {
+                buffer.append(byte)
+                if buffer.count >= 1 << 16 {
+                    try handle.write(contentsOf: buffer)
+                    received += Int64(buffer.count)
+                    buffer.removeAll(keepingCapacity: true)
+                    progress?(received)
+                }
+            }
+            if !buffer.isEmpty {
+                try handle.write(contentsOf: buffer)
+                received += Int64(buffer.count)
+                progress?(received)
+            }
+            try handle.close()
+        } catch {
+            try? handle.close()
+            throw error
+        }
+
+        let got = try Hex.encode(Hash.doubleSha256(fileAt: part)).lowercased()
+        guard got == did else {
+            throw Failure.unreachable(did: did, diagnostics: "the link served \(String(got.prefix(12)))…")
+        }
+        let destination = files.defaultLocalURL(did: did)
+        try? FileManager.default.removeItem(at: destination)
+        try FileManager.default.moveItem(at: part, to: destination)
+        if let existing = try hats.hat(id: did) {
+            if let work {
+                let merged = try Hat.mergeWork(existing, work)
+                if merged != existing { _ = try hats.upsert(merged) }
+            }
+        } else {
+            let now = Hat.currentTimeMillis()
+            _ = try hats.upsert(work ?? Hat(
+                born: now, last: now, name: String(did.prefix(8)),
+                types: ["application/octet-stream"], state: .active, id: did
+            ))
+        }
+        _ = try files.adoptAppCopy(hatId: did, at: destination)
+        return destination
+    }
+}
