@@ -151,10 +151,9 @@ struct MyImagesPicker: View {
     }
 }
 
-/// A work's cover in its reader: the FEIP24 Image its `cover` names, as
-/// that Image is now. Bytes come from this Mac or a DISK on their own; a
-/// website listed in the Image's `locas` is fetched only when the reader
-/// asks, and whatever arrives is shown only if it hashes to the Image's DID.
+/// A token's or group's logo: the FEIP24 Image it names, as that Image
+/// is now. Bytes come from this Mac or a DISK on their own; a website
+/// listed in the Image's `locas` is fetched only when the user asks, and whatever arrives is shown only if it hashes to the Image's DID.
 struct CoverView: View {
     let session: ActiveSession
     let imageId: String
@@ -162,12 +161,8 @@ struct CoverView: View {
     /// Given the Image's publisher, whether it may be shown at all, with
     /// the reason when not. A token's logo must be its deployer's Image.
     var refusal: ((String?) -> String?)? = nil
-    /// Set by a work's reader: show only a cover already on this Mac, and
-    /// offer this (the viewer window) to fetch and show it otherwise.
-    var onOpen: (() -> Void)? = nil
 
     @State private var image: NSImage?
-    @State private var notHere = false
     @State private var did: String?
     /// The Image as a HAT, so bytes loaded from a website are kept described.
     @State private var work: Hat?
@@ -187,16 +182,8 @@ struct CoverView: View {
                     .aspectRatio(contentMode: .fit)
                     .frame(maxWidth: .infinity, maxHeight: 280, alignment: .leading)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .contentShape(Rectangle())
-                    .onTapGesture { onOpen?() }
             } else if loading {
                 ProgressView().controlSize(.small)
-            } else if notHere, let onOpen {
-                HStack(spacing: 10) {
-                    Text("Not on this Mac yet.").font(.callout).foregroundStyle(.secondary)
-                    Button { onOpen() } label: { Label("Open", systemImage: "eye") }
-                        .controlSize(.regular)
-                }
             } else {
                 if let first = web.first {
                     Button("Load Cover from \(first.host ?? "the Web")") { Task { await loadWeb() } }
@@ -231,10 +218,6 @@ struct CoverView: View {
         }
         self.did = did
         work = try? Hat.fromMedia(record)
-        if onOpen != nil, !session.publishBody.isLocal(did: did) {
-            notHere = true
-            return
-        }
         if let url = try? await session.publishBody.fetchURL(
             did: did, publisher: record.publisher, locas: record.locas, work: try? Hat.fromMedia(record)
         ),

@@ -448,24 +448,27 @@ struct PublishTextView: View {
                 .help("Only the publisher can delete or recover a record")
             }
 
-            // A cover leads the row when it has one; the publisher stays
-            // one click away on the "By" line.
+            // A cover leads the row when it has one, else the publisher's
+            // avatar. On a published text either one opens the text in a
+            // window of its own, with a document badge to say so; the
+            // publisher stays one click away on the "By" line, and the
+            // rest of the row opens the reader.
             CoverThumbnail(session: session, coverId: record.cover, side: 40) {
-                Button { inspectFid(record.publisher ?? "") } label: {
+                if viewable(record) {
                     FidAvatarView(fid: record.publisher ?? "", size: 40)
+                } else {
+                    Button { inspectFid(record.publisher ?? "") } label: {
+                        FidAvatarView(fid: record.publisher ?? "", size: 40)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Show this FID's details, standing and ratings")
                 }
-                .buttonStyle(.plain)
-                .help("Show this FID's details, standing and ratings")
             }
-            // A published text's cover opens the text in a window of its
-            // own, with a document badge to say so; the rest of the row
-            // opens the reader. The badge is a button of its own, so it
-            // opens the text even while the avatar stands in for a cover
-            // not yet on this Mac.
             .contentShape(Rectangle())
             .onTapGesture {
                 if viewable(record) { view(record) } else if record.onChain == false { editing = record } else { open(record) }
             }
+            .help(viewable(record) ? String(localized: "Open in its own window") : "")
             .overlay(alignment: .bottomTrailing) {
                 if viewable(record) {
                     Button { view(record) } label: {
@@ -891,7 +894,7 @@ struct PublishTextView: View {
     }
 
     private func viewable(_ record: TextRecord) -> Bool {
-        record.onChain != false && !selecting && record.cover != nil && (record.did ?? "").isEmpty == false
+        record.onChain != false && !selecting && (record.did ?? "").isEmpty == false
     }
 
     /// The text in a window of its own, downloading it if need be.

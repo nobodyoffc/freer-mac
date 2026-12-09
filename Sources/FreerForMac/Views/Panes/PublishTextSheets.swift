@@ -446,28 +446,18 @@ struct PublishTextComposer: View {
 
 // MARK: - read
 
-/// Read a published text, and the remarks anchored to it.
+/// A published text's details: its record, ratings and the remarks
+/// anchored to it.
 ///
-/// **The body is fetched, not carried.** What the chain holds is a
-/// hash; this sheet asks ``PublishBody`` for the bytes behind it, which
-/// tries this Mac, then our own DISK, then the publisher's. Every one
-/// of those verifies the hash before showing a word, so what is on
-/// screen is the work the publisher committed to or nothing at all.
+/// The body is not shown here. The open icon beside its Document (or
+/// its Cover) ID, like the row's cover, opens it in a
+/// ``WorkViewerWindow``, which fetches it — this Mac, then our DISK, the
+/// record's DISKs, the publisher's — and checks its hash first.
 struct TextReaderSheet: View {
     let session: ActiveSession
     let record: TextRecord
     let name: (String) -> String?
     let onClose: () -> Void
-
-    /// The verified body on this Mac, once fetched.
-    @State private var bodyURL: URL?
-    @State private var loadingBody = true
-    @State private var bodyError: String?
-    /// The body is not on this Mac: the reader fetches nothing unasked,
-    /// it offers the viewer window instead.
-    @State private var notHere = false
-    /// Bumped when the viewer fetched the cover, so it is drawn.
-    @State private var coverEpoch = 0
 
     /// Set while the rating composer is up.
     @State private var rating = false
@@ -480,15 +470,6 @@ struct TextReaderSheet: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    if let cover = record.cover {
-                        CoverView(session: session, imageId: cover, onOpen: {
-                            WorkViewerWindow.show(session: session, .cover(cover)) { coverEpoch += 1 }
-                        })
-                        .id(coverEpoch)
-                        Divider()
-                    }
-                    bodySection
-                    Divider()
                     // The ★ in the header is the CDD-weighted mean and
                     // nothing else; who rated it, how much they staked
                     // and why lives only in `text_history`.
@@ -505,6 +486,17 @@ struct TextReaderSheet: View {
             }
 
             HStack {
+                // The text in a window of its own, as the row's cover
+                // opens it; never the default button, so Return does not
+                // start a download.
+                if record.onChain != false, let did = record.did, !did.isEmpty {
+                    Button {
+                        WorkViewerWindow.show(session: session, .text(record))
+                    } label: {
+                        Label("Read text", systemImage: "doc.text")
+                    }
+                    .help(String(localized: "Open in its own window, downloading it if need be"))
+                }
                 Button {
                     rating = true
                 } label: {
@@ -535,7 +527,6 @@ struct TextReaderSheet: View {
                 onCancel: { rating = false }
             )
         }
-        .onAppear { loadBody() }
     }
 
     /// A text's own publisher may not rate it — the parser discards
@@ -600,20 +591,21 @@ struct TextReaderSheet: View {
 
             HStack(spacing: 12) {
                 idLine(String(localized: "Record"), record.id)
-                if let did = record.did {
+                if let did = record.did, !did.isEmpty {
                     idLine(String(localized: "Document"), did)
-                    Button { openViewer() } label: { Image(systemName: "eye") }
-                        .buttonStyle(.borderless)
-                        .controlSize(.regular)
-                        .help(String(localized: "Open in its own window, downloading it if need be"))
+                    WorkOpenButton(systemImage: "eye") {
+                        WorkViewerWindow.show(session: session, .text(record))
+                    }
+                }
+                if let cover = record.cover, !cover.isEmpty {
+                    idLine(String(localized: "Cover"), cover)
+                    WorkOpenButton(systemImage: "photo") {
+                        WorkViewerWindow.show(session: session, .cover(cover))
+                    }
                 }
             }
             PublishLocasLine(locas: record.locas)
         }
-    }
-
-    private func openViewer() {
-        WorkViewerWindow.show(session: session, .text(record)) { loadBody() }
     }
 
     private func idLine(_ label: String, _ value: String) -> some View {
@@ -625,77 +617,6 @@ struct TextReaderSheet: View {
                 font: .system(.caption2, design: .monospaced)
             )
             .foregroundStyle(.secondary)
-        }
-    }
-
-    // MARK: - body
-
-    @ViewBuilder
-    private var bodySection: some View {
-        if loadingBody {
-            HStack(spacing: 8) {
-                ProgressView().controlSize(.small)
-                Text("Fetching the work…").font(.callout).foregroundStyle(.secondary)
-            }
-        } else if let url = bodyURL {
-            // Text, Markdown, Word, RTF, OpenDocument or PDF — the view
-            // decides from the bytes. Records carved before texts were
-            // files are plain text and still read as such.
-            PublishDocumentView(url: url, format: record.format, title: record.name)
-        } else if notHere {
-            HStack(spacing: 10) {
-                Text("Not on this Mac yet.").font(.callout).foregroundStyle(.secondary)
-                Button { openViewer() } label: { Label("Open", systemImage: "eye") }
-                    .controlSize(.regular)
-            }
-        } else if record.did == nil {
-            Label("This record has no body", systemImage: "doc")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-        } else {
-            VStack(alignment: .leading, spacing: 6) {
-                CopyableLabel(String(localized: "The work could not be fetched"), systemImage: "exclamationmark.triangle")
-                    .font(.callout)
-                    .foregroundStyle(.orange)
-                if let e = bodyError {
-                    CopyableText(e, font: .caption).foregroundStyle(.secondary)
-                }
-                Button("Try again") { loadBody() }
-                    .controlSize(.regular)
-            }
-        }
-    }
-
-    private func loadBody() {
-        guard let did = record.did, !did.isEmpty else {
-            loadingBody = false
-            return
-        }
-        // Only what is here already: downloading is the viewer window's.
-        guard session.publishBody.isLocal(did: did) else {
-            notHere = true
-            loadingBody = false
-            return
-        }
-        notHere = false
-        loadingBody = true
-        bodyError = nil
-        Task {
-            do {
-                let url = try await session.publishBody.fetchURL(
-                    did: did, publisher: record.publisher, locas: record.locas,
-                    work: try? Hat.fromText(record)
-                )
-                await MainActor.run {
-                    bodyURL = url
-                    loadingBody = false
-                }
-            } catch {
-                await MainActor.run {
-                    bodyError = String(describing: error)
-                    loadingBody = false
-                }
-            }
         }
     }
 }

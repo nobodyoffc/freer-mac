@@ -85,16 +85,13 @@ struct MediaThumbnail: View {
 
 // MARK: - playback
 
-/// Play a published sound. AVKit's `VideoPlayer` would do it, but it
+/// Play a published sound, from the start as soon as it appears. AVKit's `VideoPlayer` would do it, but it
 /// draws a black rectangle where the picture would be, which for an
 /// audio file is a broken image rather than a player.
 struct AudioPlaybackView: View {
     let url: URL
     /// The record's format, for bytes stored without an extension.
     var format: String? = nil
-    /// Start playing as soon as it appears: the viewer window, opened
-    /// by a row's ▶, plays at once as a Video does.
-    var autoplay = false
 
     @State private var player: AVPlayer?
     @State private var playing = false
@@ -141,10 +138,10 @@ struct AudioPlaybackView: View {
                 player.seek(to: .zero)
             }
         }
-        if autoplay {
-            player.play()
-            playing = true
-        }
+        // Only the viewer window plays a sound, and opening it is the
+        // request to play: it starts at once, as a Video does.
+        player.play()
+        playing = true
     }
 
     private func teardown() {
@@ -632,33 +629,18 @@ struct PublishMediaComposer: View {
 
 // MARK: - view
 
-/// Look at — or listen to — a published work, and the remarks anchored
-/// to it.
+/// A published work's details: its record, ratings and the remarks
+/// anchored to it.
 ///
-/// The file is fetched the same way a text's body is, through
-/// ``PublishBody/fetchURL(did:publisher:locas:progress:)``: this Mac,
-/// then our DISK, then the record's listed DISKs, then the publisher's, hashed before anything is shown. So
-/// what plays is the file the publisher committed to, or nothing.
+/// The work itself is not shown here. The open icon beside its Document
+/// (or its Cover) ID, like the row's thumbnail, opens it in a
+/// ``WorkViewerWindow``, which downloads it if need be.
 struct MediaViewerSheet: View {
     let session: ActiveSession
     let kind: MediaKind
     let record: MediaRecord
     let name: (String) -> String?
     let onClose: () -> Void
-
-    @State private var localURL: URL?
-    /// The file is not on this Mac: the reader fetches nothing unasked,
-    /// it offers the viewer window instead.
-    @State private var notHere = false
-    /// Bumped when the viewer fetched the cover, so it is drawn.
-    @State private var coverEpoch = 0
-    @State private var image: NSImage?
-    @State private var loading = true
-    @State private var loadError: String?
-    /// The fetch's progress, while bytes are arriving.
-    @State private var transfer: TransferProgress?
-    /// Held rather than made in `body`, so a redraw does not start a new player.
-    @State private var player: AVPlayer?
 
     /// Set while the rating composer is up.
     @State private var rating = false
@@ -670,15 +652,6 @@ struct MediaViewerSheet: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    if kind != .image, let cover = record.cover {
-                        CoverView(session: session, imageId: cover, onOpen: {
-                            WorkViewerWindow.show(session: session, .cover(cover)) { coverEpoch += 1 }
-                        })
-                        .id(coverEpoch)
-                        Divider()
-                    }
-                    presentation
-                    Divider()
                     // The ★ in the header is the CDD-weighted mean and
                     // nothing else; who rated it, how much they staked
                     // and why lives only in the history index.
@@ -695,14 +668,20 @@ struct MediaViewerSheet: View {
             }
 
             HStack {
-                if localURL != nil {
-                    // Open rather than reveal: the fetched file is
-                    // named by its DID and has no extension, so the
-                    // Finder can neither type it nor say what it is.
-                    Button("Open") {
-                        if let url = localURL { FileOpening.open(url, named: suggestedName) }
+                // The work in a window of its own, as the row's
+                // thumbnail opens it; never the default button, so
+                // Return does not start a download.
+                if record.onChain != false, let did = record.did, !did.isEmpty {
+                    Button {
+                        WorkViewerWindow.show(session: session, .media(kind, record))
+                    } label: {
+                        if kind == .image {
+                            Label("View", systemImage: "eye")
+                        } else {
+                            Label("Play", systemImage: "play.fill")
+                        }
                     }
-                    Button("Save a copy…") { saveCopy() }
+                    .help(String(localized: "Open in its own window, downloading it if need be"))
                 }
                 Button {
                     rating = true
@@ -734,7 +713,6 @@ struct MediaViewerSheet: View {
                 onCancel: { rating = false }
             )
         }
-        .onAppear { load() }
     }
 
     /// A work's own publisher may not rate it — the parser discards
@@ -802,22 +780,21 @@ struct MediaViewerSheet: View {
 
             HStack(spacing: 12) {
                 idLine(String(localized: "Record"), record.id)
-                if let did = record.did {
+                if let did = record.did, !did.isEmpty {
                     idLine(String(localized: "Document"), did)
-                    Button { openViewer() } label: {
-                        Image(systemName: kind == .image ? "eye" : "play.circle")
+                    WorkOpenButton(systemImage: kind == .image ? "eye" : "play.circle") {
+                        WorkViewerWindow.show(session: session, .media(kind, record))
                     }
-                    .buttonStyle(.borderless)
-                    .controlSize(.regular)
-                    .help(String(localized: "Open in its own window, downloading it if need be"))
+                }
+                if kind != .image, let cover = record.cover, !cover.isEmpty {
+                    idLine(String(localized: "Cover"), cover)
+                    WorkOpenButton(systemImage: "photo") {
+                        WorkViewerWindow.show(session: session, .cover(cover))
+                    }
                 }
             }
             PublishLocasLine(locas: record.locas)
         }
-    }
-
-    private func openViewer() {
-        WorkViewerWindow.show(session: session, .media(kind, record)) { load() }
     }
 
     private func idLine(_ label: String, _ value: String) -> some View {
@@ -830,166 +807,6 @@ struct MediaViewerSheet: View {
             )
             .foregroundStyle(.secondary)
         }
-    }
-
-    // MARK: - the work itself
-
-    @ViewBuilder
-    private var presentation: some View {
-        if loading {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text("Fetching the \(kind.noun)…").font(.callout).foregroundStyle(.secondary)
-                }
-                if let transfer {
-                    TransferProgressLine(progress: transfer)
-                }
-            }
-        } else if let url = localURL {
-            switch kind {
-            case .image:
-                if let image {
-                    Image(nsImage: image)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(maxWidth: .infinity, maxHeight: 400)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                } else {
-                    undecodable
-                }
-            case .sound:
-                AudioPlaybackView(url: url, format: record.format)
-            case .video:
-                VideoPlayerView(player: player ?? Self.videoPlayer(url, format: record.format))
-                    .frame(height: 380)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-            }
-        } else if notHere {
-            HStack(spacing: 10) {
-                Text("Not on this Mac yet.").font(.callout).foregroundStyle(.secondary)
-                Button { openViewer() } label: {
-                    Label("Open", systemImage: kind == .image ? "eye" : "play.circle")
-                }
-                .controlSize(.regular)
-            }
-        } else if record.did == nil {
-            Label("This record has no \(kind.noun)", systemImage: "questionmark.folder")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-        } else {
-            VStack(alignment: .leading, spacing: 6) {
-                CopyableLabel(String(localized: "The \(kind.noun) could not be fetched"), systemImage: "exclamationmark.triangle")
-                    .font(.callout)
-                    .foregroundStyle(.orange)
-                if let e = loadError {
-                    CopyableText(e, font: .caption).foregroundStyle(.secondary)
-                }
-                Button("Try again") { load() }
-                    .controlSize(.regular)
-            }
-        }
-    }
-
-    /// Bytes that hash correctly but nothing can open are the right
-    /// file for the wrong kind of record — the media counterpart of
-    /// ``PublishBody/Failure/notUtf8(did:)``.
-    private var undecodable: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            CopyableLabel(String(localized: "Fetched, but not something macOS can show"), systemImage: "questionmark.square")
-                .font(.callout)
-                .foregroundStyle(.orange)
-            Text("The bytes hash to the carved document ID, so this is the right file — it is simply not \(kind == .image ? "an image" : "a \(kind.noun)") this Mac can decode. Open it to hand it to another app.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private func load() {
-        guard let did = record.did, !did.isEmpty else {
-            loading = false
-            return
-        }
-        let body = session.publishBody
-        // Only what is here already: downloading is the viewer window's.
-        guard body.isLocal(did: did) else {
-            notHere = true
-            loading = false
-            return
-        }
-        notHere = false
-        loading = true
-        loadError = nil
-        transfer = nil
-        let meter = TransferMeter { received, total in
-            var t = transfer ?? TransferProgress()
-            if let total {
-                t.total = total
-                t.received = 0
-            } else if let received {
-                t.received = received
-            }
-            transfer = t
-        }
-        Task {
-            do {
-                // The size first, so the bar can show a percentage: our
-                // DISK is where the bytes come from first.
-                if !body.isLocal(did: did), let size = await body.diskSize(did: did) {
-                    meter.onTotal(size)
-                }
-                let url = try await body.fetchURL(
-                    did: did, publisher: record.publisher, locas: record.locas,
-                    work: try? Hat.fromMedia(record),
-                    progress: meter.progress
-                )
-                let decoded = kind == .image ? NSImage(contentsOf: url) : nil
-                await MainActor.run {
-                    localURL = url
-                    image = decoded
-                    if kind == .video {
-                        player = Self.videoPlayer(url, format: record.format)
-                    }
-                    transfer = nil
-                    loading = false
-                }
-            } catch {
-                await MainActor.run {
-                    loadError = String(describing: error)
-                    transfer = nil
-                    loading = false
-                }
-            }
-        }
-    }
-
-    static func videoPlayer(_ url: URL, format: String?) -> AVPlayer {
-        AVPlayer(playerItem: AVPlayerItem(asset: mediaAsset(url, format: format, fallback: "video/mp4")))
-    }
-
-    /// What this media should be called outside the app: the carved
-    /// title, with an extension the record's kind implies. The stored
-    /// file is the bare DID, so both halves have to be supplied here —
-    /// the extension is what decides which app opens it.
-    private var suggestedName: String {
-        let fallback: String
-        switch kind {
-        case .image: fallback = "png"
-        case .sound: fallback = "m4a"
-        case .video: fallback = "mp4"
-        }
-        let stem = record.title?.isEmpty == false ? record.title! : kind.noun
-        let ext = (localURL?.pathExtension).flatMap { $0.isEmpty ? nil : $0 } ?? fallback
-        return "\(stem).\(ext)"
-    }
-
-    private func saveCopy() {
-        guard let source = localURL else { return }
-        let panel = NSSavePanel()
-        panel.nameFieldStringValue = suggestedName
-        guard panel.runModal() == .OK, let target = panel.url else { return }
-        try? FileManager.default.removeItem(at: target)
-        try? FileManager.default.copyItem(at: source, to: target)
     }
 }
 

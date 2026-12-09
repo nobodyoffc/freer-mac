@@ -153,10 +153,10 @@ struct WorkViewerView: View {
                     undecodable
                 }
             case .video:
-                VideoPlayerView(player: player ?? MediaViewerSheet.videoPlayer(url, format: format))
+                VideoPlayerView(player: player ?? Self.videoPlayer(url, format: format))
                     .background(Color.black)
             case .sound:
-                AudioPlaybackView(url: url, format: format, autoplay: true)
+                AudioPlaybackView(url: url, format: format)
                     .padding(24)
                     .frame(maxWidth: 520)
             case .document:
@@ -280,7 +280,7 @@ struct WorkViewerView: View {
             url = fetched
             picture = decoded
             if shownKind == .video {
-                let p = MediaViewerSheet.videoPlayer(fetched, format: format)
+                let p = Self.videoPlayer(fetched, format: format)
                 player = p
                 p.play()
             }
@@ -318,6 +318,10 @@ struct WorkViewerView: View {
         }
     }
 
+    private static func videoPlayer(_ url: URL, format: String?) -> AVPlayer {
+        AVPlayer(playerItem: AVPlayerItem(asset: mediaAsset(url, format: format, fallback: "video/mp4")))
+    }
+
     private func fail(_ why: String) {
         failure = why
         transfer = nil
@@ -331,6 +335,20 @@ struct WorkViewerView: View {
         guard panel.runModal() == .OK, let target = panel.url else { return }
         try? FileManager.default.removeItem(at: target)
         try? FileManager.default.copyItem(at: source, to: target)
+    }
+}
+
+/// The icon behind a reader's Document or Cover ID: the one way a
+/// reader shows its work, in a viewer window that downloads it if need be.
+struct WorkOpenButton: View {
+    let systemImage: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { Image(systemName: systemImage) }
+            .buttonStyle(.borderless)
+            .controlSize(.regular)
+            .help(String(localized: "Open in its own window, downloading it if need be"))
     }
 }
 

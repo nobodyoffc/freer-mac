@@ -2888,12 +2888,8 @@
 "edition %@" = "版本 %@";
 "edition —" = "版本 —";
 "This record was indexed before the server set an edition counter, so it has none. It is not a first edition; it is an unknown one." = "此记录在服务器设置版本计数之前就已被索引，因此没有版本号。它不是第一版，而是版本未知。";
-"Fetching the %@…" = "正在获取%@…";
-"This record has no %@" = "此记录没有%@";
-"The %@ could not be fetched" = "无法获取%@";
 "Try again" = "重试";
 "Fetched, but not something macOS can show" = "已获取，但 macOS 无法显示";
-"The bytes hash to the carved document ID, so this is the right file — it is simply not %@ this Mac can decode. Open it to hand it to another app." = "这些字节的哈希与上链的文档 ID 一致，因此文件是正确的——只是这台 Mac 无法解码为%@。打开它即可交给其他应用处理。";
 
 /* ---- Views/Panes/PublishMediaView.swift ---- */
 "Couldn't load" = "无法加载";
@@ -2972,9 +2968,7 @@
 "This text has no on-chain id yet." = "此文本尚无链上 ID。";
 "You published this text, and the protocol ignores a rating from its own publisher." = "此文本是你发布的，协议会忽略发布者自己的评价。";
 "Rate this text 0–5, weighted by the coin-days you spend." = "为此文本评 0–5 分，权重为你花费的币天。";
-"Fetching the work…" = "正在获取作品…";
 "This record has no body" = "此记录没有正文";
-"The work could not be fetched" = "无法获取作品";
 
 /* ---- Views/Panes/PublishTextView.swift ---- */
 "Delete %lld texts?" = "删除 %lld 篇文本？";
@@ -4159,10 +4153,10 @@
 "Saving to chain costs a small fee; the change shows here once a block confirms it. Each server bills your main FID by the KB; nothing is paid without your approval." = "保存到链上需要少量交易费，区块确认后会显示在这里。各服务器按 KB 向你的主 FID 收费，未经你确认不会付款。";
 ", " = "、";
 "Play" = "播放";
+"Read text" = "阅读";
 "Download" = "下载";
 "Download which file?" = "下载哪个文件？";
 "Fetching…" = "正在获取…";
-"Not on this Mac yet." = "尚未下载到本机。";
 "Could not be fetched" = "无法获取";
 "Open in its own window" = "在单独的窗口中打开";
 "Open in its own window, downloading it if need be" = "在单独的窗口中打开（需要时先下载）";
