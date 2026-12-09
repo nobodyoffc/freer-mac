@@ -220,6 +220,23 @@ public final class SentPacketTracker: @unchecked Sendable {
         return removed
     }
 
+    /// Stop tracking every packet carrying `streamId`: the stream was
+    /// given up (its request timed out, or the peer sent STOP_SENDING),
+    /// so its packets must not be retransmitted, and delivered late.
+    /// Returns the removed records, for congestion accounting.
+    public func abandonStream(_ streamId: UInt64) -> [SentPacketRecord] {
+        lock.lock(); defer { lock.unlock() }
+        let numbers = sentPackets.values
+            .filter { $0.frames.contains { $0.streamId == streamId } }
+            .map(\.packetNumber)
+        var removed: [SentPacketRecord] = []
+        for n in numbers {
+            if let r = sentPackets.removeValue(forKey: n) { removed.append(r) }
+            suspectedLost.removeValue(forKey: n)
+        }
+        return removed
+    }
+
     public func recordRetransmit() {
         lock.lock(); defer { lock.unlock() }
         _retransmitCount += 1

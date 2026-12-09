@@ -134,28 +134,64 @@ public struct DiskService {
 
     // MARK: - fetch
 
-    /// Download by DID into `outputURL` (`disk.get`, params `{id}`).
+    /// Download by DID into `outputURL`, in ranged pieces appended to a
+    /// `.part` file, so a download that breaks off resumes where it
+    /// stopped (``DiskRangeDownloader``). The bytes are checked against
+    /// the DID before `outputURL` is written. A server without ranged
+    /// `disk.get` sends the whole file, which is used as it is.
     @discardableResult
     public func get(
         did: String,
         to outputURL: URL,
         progress: (@Sendable (Int64) -> Void)? = nil
     ) async throws -> DiskItem {
-        let body = try JSONSerialization.data(withJSONObject: ["id": did])
-        let reply = try await fapi.callDownloadingToFile(
-            api: "disk.get",
-            params: body,
-            fcdsl: nil,
-            sid: sid,
-            via: nil,
-            maxCost: nil,
-            outputURL: outputURL,
-            idleTimeoutMs: FapiClient.transferIdleTimeoutMs,
-            progress: progress
-        )
-        // The metadata header is advisory; the bytes are already on
-        // disk and the caller verifies them against the DID.
-        return (try? decodeItem(api: "disk.get", reply: reply)) ?? DiskItem(id: did)
+        let part = DiskRangeDownloader.partURL(did: did)
+        return try await DiskRangeDownloader().download(
+            did: did, to: outputURL, partURL: part, progress: progress
+        ) { offset, length, pieceProgress in
+            try await fetchPiece(did: did, offset: offset, length: length,
+                                 beside: part, progress: pieceProgress)
+        }
+    }
+
+    /// One ranged `disk.get`, written to a temp file beside `part`.
+    func fetchPiece(
+        did: String,
+        offset: Int64,
+        length: Int64,
+        beside part: URL,
+        progress: (@Sendable (Int64) -> Void)?
+    ) async throws -> DiskRangeDownloader.Piece {
+        let body = try JSONSerialization.data(withJSONObject: ["id": did, "offset": offset, "length": length])
+        let pieceURL = part.deletingLastPathComponent()
+            .appendingPathComponent("piece-\(UUID().uuidString).tmp")
+        let reply: FapiClient.Reply
+        do {
+            reply = try await fapi.callDownloadingToFile(
+                api: "disk.get",
+                params: body,
+                fcdsl: nil,
+                sid: sid,
+                via: nil,
+                maxCost: nil,
+                outputURL: pieceURL,
+                idleTimeoutMs: FapiClient.transferIdleTimeoutMs,
+                progress: progress
+            )
+        } catch is CancellationError {
+            try? FileManager.default.removeItem(at: pieceURL)
+            throw CancellationError()
+        } catch {
+            try? FileManager.default.removeItem(at: pieceURL)
+            let code = DiskRangeDownloader.isNetworkDown(error) ? DiskRangeDownloader.networkDown : 500
+            return DiskRangeDownloader.Piece(code: code, message: "\(error)")
+        }
+        if let code = reply.response.code, code != 0 {
+            try? FileManager.default.removeItem(at: pieceURL)
+            return DiskRangeDownloader.Piece(code: code, message: reply.response.message)
+        }
+        let meta = reply.response.data.flatMap { try? JSONDecoder().decode(DiskItem.self, from: $0) }
+        return DiskRangeDownloader.Piece(code: 0, meta: meta, data: pieceURL)
     }
 
     // MARK: - existence

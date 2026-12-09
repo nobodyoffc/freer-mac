@@ -10,12 +10,13 @@ public enum ParsedFrame: Equatable, Sendable {
     case maxData(UInt64)
     case maxStreamData(streamId: UInt64, maxData: UInt64)
     case maxStreams(UInt64)
+    case stopSending(StopSendingFrame)
 
     /// Whether the frame obliges the receiver to acknowledge its packet
     /// (FUDP3 §2.1): everything except ACK, PADDING and DATAGRAM.
     public var isAckEliciting: Bool {
         switch self {
-        case .padding, .ack, .datagram: return false
+        case .padding, .ack, .datagram, .stopSending: return false
         default:                        return true
         }
     }
@@ -98,6 +99,12 @@ public enum FrameParser {
                 let (value, vb) = try FudpVarint.decode(cursor)
                 cursor = cursor.dropFirst(vb)
                 frames.append(.maxStreamData(streamId: streamId, maxData: value))
+            case UInt64(FrameType.stopSending.rawValue):
+                let (streamId, sb) = try FudpVarint.decode(cursor)
+                cursor = cursor.dropFirst(sb)
+                let (code, cb) = try FudpVarint.decode(cursor)
+                cursor = cursor.dropFirst(cb)
+                frames.append(.stopSending(StopSendingFrame(streamId: streamId, errorCode: code)))
             case UInt64(FrameType.maxStreams.rawValue):
                 let (value, vb) = try FudpVarint.decode(cursor)
                 cursor = cursor.dropFirst(vb)

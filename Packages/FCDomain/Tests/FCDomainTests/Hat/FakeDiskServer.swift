@@ -25,6 +25,9 @@ final class FakeDiskServer: FapiCalling, @unchecked Sendable {
     var substituteOnGet: Data?
     /// Fail every get with a server error.
     var failGet = false
+    /// Serve `offset`/`length` ranges (FAPI12 §4.3); false acts like a
+    /// server from before ranged gets, sending the whole blob.
+    var honorsRanges = true
     /// Fail every store with a server error.
     var failStore = false
     /// The expiry `disk.check` reports for every item (epoch ms); nil is
@@ -136,8 +139,8 @@ final class FakeDiskServer: FapiCalling, @unchecked Sendable {
         if failGet {
             return reply(FapiResponse(code: 404, message: "not found"))
         }
-        let requested = (try? JSONSerialization.jsonObject(with: params ?? Data()) as? [String: Any])?
-            .flatMap { $0["id"] as? String } ?? ""
+        let paramsObject = (try? JSONSerialization.jsonObject(with: params ?? Data())) as? [String: Any]
+        let requested = paramsObject?["id"] as? String ?? ""
 
         var payload: Data
         if let substituteOnGet {
@@ -154,13 +157,22 @@ final class FakeDiskServer: FapiCalling, @unchecked Sendable {
         if corruptOnGet, !payload.isEmpty {
             payload[payload.startIndex] ^= 0xff
         }
+        let wholeSize = Int64(payload.count)
+        if honorsRanges, let offset = (paramsObject?["offset"] as? NSNumber)?.int64Value {
+            let length = (paramsObject?["length"] as? NSNumber)?.int64Value ?? (wholeSize - offset)
+            guard offset >= 0, offset < wholeSize, length > 0 else {
+                return reply(FapiResponse(code: 400, message: "bad range"))
+            }
+            let end = min(wholeSize, offset + length)
+            payload = payload.subdata(in: (payload.startIndex + Int(offset))..<(payload.startIndex + Int(end)))
+        }
 
         try FileManager.default.createDirectory(
             at: outputURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try payload.write(to: outputURL)
         progress?(Int64(payload.count))
 
-        let item = DiskItem(id: requested, since: 1, expire: nil, size: Int64(payload.count))
+        let item = DiskItem(id: requested, since: 1, expire: nil, size: wholeSize)
         return reply(FapiResponse(code: 0, data: try JSONEncoder().encode(item)))
     }
 

@@ -15,6 +15,10 @@ public enum FrameType: UInt8, Sendable, CaseIterable {
     /// Unreliable application datagram (FUDP7): never retransmitted,
     /// not ACK-eliciting, not counted in bytes in flight.
     case datagram        = 0x10
+    /// The receiver dropped a stream before it was complete (FUDP2):
+    /// stop sending and retransmitting it. Not ACK-eliciting, never
+    /// retransmitted, always sent alone in its packet.
+    case stopSending     = 0x11
 
     public static func parse(typeByte: UInt8) -> FrameType? {
         if (0x08...0x0F).contains(typeByte) { return .stream }
@@ -170,6 +174,40 @@ public struct DatagramFrame: Equatable, Hashable, Sendable {
         out.append(FudpVarint.encode(UInt64(FrameType.datagram.rawValue)))
         out.append(FudpVarint.encode(UInt64(data.count)))
         out.append(data)
+        return out
+    }
+}
+
+/// STOP_SENDING frame (FUDP2, type 0x11): `streamId` (varint), `errorCode`
+/// (varint). The receiver sends it again when more of the dropped stream
+/// arrives, so it is never retransmitted.
+public struct StopSendingFrame: Equatable, Hashable, Sendable {
+    /// The receiver stopped making progress on the stream.
+    public static let errorStalled: UInt64 = 1
+    /// The receiver could not hold the stream's data.
+    public static let errorTooLarge: UInt64 = 2
+    /// Nobody waits for the stream any more: its request was given up.
+    public static let errorCancelled: UInt64 = 3
+
+    public let streamId: UInt64
+    public let errorCode: UInt64
+
+    public init(streamId: UInt64, errorCode: UInt64) {
+        self.streamId = streamId
+        self.errorCode = errorCode
+    }
+
+    public var encodedSize: Int {
+        FudpVarint.encodedLength(UInt64(FrameType.stopSending.rawValue))
+            + FudpVarint.encodedLength(streamId)
+            + FudpVarint.encodedLength(errorCode)
+    }
+
+    public func encode() -> Data {
+        var out = Data(capacity: encodedSize)
+        out.append(FudpVarint.encode(UInt64(FrameType.stopSending.rawValue)))
+        out.append(FudpVarint.encode(streamId))
+        out.append(FudpVarint.encode(errorCode))
         return out
     }
 }

@@ -59,6 +59,22 @@ private final class LoopbackServer: @unchecked Sendable {
     /// the loss test deterministic and fast (pure gap-detected loss).
     var dropWindow: Int = 60
     var makeResponse: ((AppMessageEnvelope) -> AppMessageEnvelope?)?
+    /// Drop every packet from the client (its network is down).
+    var blackhole = false
+    /// Never send this chunk of a response: a permanent gap.
+    var skipResponseChunk: Int?
+    /// Answer this long after the request arrived.
+    var responseDelayMs = 0
+    /// Answer the first frame of each request stream with STOP_SENDING
+    /// carrying this code.
+    var stopRequestStreams: UInt64?
+    private var stoppedRequestStreams: Set<UInt64> = []
+    private var _requestsReceived = 0
+    private var _stopSendingReceived: [StopSendingFrame] = []
+    private var _responseStreamIds: [UInt64] = []
+    var requestsReceived: Int { lock.lock(); defer { lock.unlock() }; return _requestsReceived }
+    var stopSendingReceived: [StopSendingFrame] { lock.lock(); defer { lock.unlock() }; return _stopSendingReceived }
+    var responseStreamIds: [UInt64] { lock.lock(); defer { lock.unlock() }; return _responseStreamIds }
 
     private let lock = NSLock()
     private var packetNumber: Int64 = 0
@@ -84,6 +100,7 @@ private final class LoopbackServer: @unchecked Sendable {
         guard datagram.count > PacketHeader.size else { return }
         guard let header = try? PacketHeader.decode(datagram) else { return }
         guard header.packetType == .data || header.packetType == .ack else { return }
+        if blackhole { return }
 
         receivedDataPackets += 1
         if dropEveryNth > 0 {
@@ -111,6 +128,8 @@ private final class LoopbackServer: @unchecked Sendable {
             case .stream(let sf):
                 ackEliciting = true
                 handleStream(sf)
+            case .stopSending(let f):
+                _stopSendingReceived.append(f)
             default:
                 break
             }
@@ -125,6 +144,9 @@ private final class LoopbackServer: @unchecked Sendable {
     }
 
     private func handleStream(_ sf: StreamFrame) {
+        if let code = stopRequestStreams, stoppedRequestStreams.insert(sf.streamId).inserted {
+            sendPacket(frameBytes: [StopSendingFrame(streamId: sf.streamId, errorCode: code).encode()])
+        }
         guard !completedStreams.contains(sf.streamId) else { return }
         let buffer = streams[sf.streamId] ?? InboundStreamBuffer()
         streams[sf.streamId] = buffer
@@ -137,24 +159,36 @@ private final class LoopbackServer: @unchecked Sendable {
         completedStreams.insert(sf.streamId)
 
         guard let envelope = try? AppMessageCodec.decode(complete),
-              envelope.type == .request,
-              let response = makeResponse?(envelope)
+              envelope.type == .request
         else { return }
-        sendMessage(response)
+        _requestsReceived += 1
+        guard let response = makeResponse?(envelope) else { return }
+        if responseDelayMs > 0 {
+            DispatchQueue.global().asyncAfter(deadline: .now() + .milliseconds(responseDelayMs)) { [weak self] in
+                guard let self else { return }
+                self.lock.lock(); defer { self.lock.unlock() }
+                self.sendMessage(response)
+            }
+        } else {
+            sendMessage(response)
+        }
     }
 
     private func sendMessage(_ envelope: AppMessageEnvelope) {
         let bytes = AppMessageCodec.encode(envelope)
         let streamId = nextStreamId
         nextStreamId += 4
+        _responseStreamIds.append(streamId)
         var offset: UInt64 = 0
         var idx = bytes.startIndex
+        var chunkIndex = 0
         while idx < bytes.endIndex {
             let end = bytes.index(idx, offsetBy: maxChunk, limitedBy: bytes.endIndex) ?? bytes.endIndex
             let chunk = Data(bytes[idx..<end])
             let fin = end == bytes.endIndex
             let frame = StreamFrame(streamId: streamId, offset: offset, data: chunk, fin: fin)
-            sendPacket(frameBytes: [frame.encode()])
+            if chunkIndex != skipResponseChunk { sendPacket(frameBytes: [frame.encode()]) }
+            chunkIndex += 1
             offset += UInt64(chunk.count)
             idx = end
         }
@@ -609,5 +643,152 @@ final class FapiNonSuccessStatusTests: XCTestCase {
             }
             XCTAssertEqual(code, 403)
         }
+    }
+}
+
+/// Given-up requests, stalled replies and STOP_SENDING (FUDP2, FUDP6), as
+/// on Android: field trace 2026-12-08, where requests queued while the
+/// network was down were all answered once it came back.
+final class FudpGiveUpTests: XCTestCase {
+
+    private let clientPriv = Data(repeating: 0x11, count: 32)
+    private let serverPriv = Data(repeating: 0x22, count: 32)
+
+    private func makeLoopback() throws -> (FudpClient, LoopbackServer) {
+        let transport = FakeTransport()
+        let clientPub = try Secp256k1.publicKey(fromPrivateKey: clientPriv)
+        let server = try LoopbackServer(privkey: serverPriv, clientPubkey: clientPub, transport: transport)
+        transport.setHandler { [weak server] data in server?.handle(data) }
+        let client = try FudpClient(
+            transport: transport, host: "127.0.0.1", port: 1,
+            peerPubkey: server.pubkey, localPrivkey: clientPriv
+        )
+        return (client, server)
+    }
+
+    private func echo(bytes: Int) -> (AppMessageEnvelope) -> AppMessageEnvelope? {
+        { request in
+            AppMessageEnvelope(type: .response, messageId: request.messageId,
+                               payload: Data(repeating: 0x5a, count: bytes))
+        }
+    }
+
+    override func tearDown() {
+        FudpClient.replyStallMs = 90_000
+        FudpClient.stallSweepIntervalMs = 5_000
+        super.tearDown()
+    }
+
+    func testStopSendingFrameRoundTrip() throws {
+        let frame = StopSendingFrame(streamId: 4_000_003, errorCode: StopSendingFrame.errorCancelled)
+        let parsed = try FrameParser.parseAll(frame.encode())
+        XCTAssertEqual(parsed, [.stopSending(frame)])
+        XCTAssertFalse(parsed[0].isAckEliciting, "STOP_SENDING is never acknowledged")
+    }
+
+    /// A request given up while the network was down must not reach the
+    /// server once it comes back.
+    func testAGivenUpRequestIsNotDeliveredWhenTheNetworkReturns() async throws {
+        let (client, server) = try makeLoopback()
+        defer { client.close() }
+        let fapi = FapiClient(fudp: client)
+        server.makeResponse = echo(bytes: 10)
+        server.blackhole = true
+        do {
+            _ = try await fapi.call(api: "base.health", timeoutMs: 1_500)
+            XCTFail("the call must fail while the network is down")
+        } catch {}
+        server.blackhole = false
+        try await Task.sleep(nanoseconds: 5_000_000_000) // retransmits would have arrived by now
+        XCTAssertEqual(server.requestsReceived, 0, "a given-up request was delivered after all")
+    }
+
+    /// Giving up a request whose reply is arriving drops that reply and
+    /// asks the server to stop it (CANCELLED).
+    func testGivingUpARequestStopsItsReply() async throws {
+        let (client, server) = try makeLoopback()
+        defer { client.close() }
+        let fapi = FapiClient(fudp: client)
+        server.makeResponse = echo(bytes: 200_000)
+        server.skipResponseChunk = 20 // the reply can never complete
+        do {
+            _ = try await fapi.call(api: "disk.get", timeoutMs: 1_500)
+            XCTFail("the reply has a permanent gap")
+        } catch {}
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(client.inboundStreamCount, 0, "the partial reply is still held")
+        let stops = server.stopSendingReceived
+        XCTAssertEqual(stops.map(\.streamId), server.responseStreamIds)
+        XCTAssertEqual(stops.first?.errorCode, StopSendingFrame.errorCancelled)
+    }
+
+    /// A reply that starts arriving after its request was given up is
+    /// refused at its header, not received in full for nobody.
+    func testAReplyNobodyWaitsForIsStoppedAtItsHeader() async throws {
+        let (client, server) = try makeLoopback()
+        defer { client.close() }
+        let fapi = FapiClient(fudp: client)
+        server.makeResponse = echo(bytes: 200_000)
+        server.responseDelayMs = 2_000
+        do {
+            _ = try await fapi.call(api: "disk.get", timeoutMs: 1_000)
+            XCTFail("the server answers too late")
+        } catch {}
+        try await Task.sleep(nanoseconds: 2_500_000_000)
+        XCTAssertEqual(client.inboundStreamCount, 0)
+        XCTAssertEqual(server.stopSendingReceived.first?.errorCode, StopSendingFrame.errorCancelled)
+        XCTAssertEqual(server.stopSendingReceived.first?.streamId, server.responseStreamIds.first)
+    }
+
+    /// A reply stuck behind a lost packet is dropped (STALLED) and its
+    /// request fails at once, instead of waiting while data trickles in.
+    func testAStalledReplyIsDroppedAndFailsItsRequest() async throws {
+        FudpClient.replyStallMs = 1_000
+        FudpClient.stallSweepIntervalMs = 200
+        let (client, server) = try makeLoopback()
+        defer { client.close() }
+        let fapi = FapiClient(fudp: client)
+        server.makeResponse = echo(bytes: 200_000)
+        server.skipResponseChunk = 20
+        let started = Date()
+        do {
+            _ = try await fapi.call(api: "disk.get", timeoutMs: 30_000)
+            XCTFail("the reply has a permanent gap")
+        } catch {
+            XCTAssertTrue("\(error)".contains("stopped making progress"), "\(error)")
+        }
+        XCTAssertLessThan(Date().timeIntervalSince(started), 5, "failed by the stall check, not the timeout")
+        XCTAssertEqual(client.inboundStreamCount, 0)
+        XCTAssertEqual(server.stopSendingReceived.first?.errorCode, StopSendingFrame.errorStalled)
+    }
+
+    /// STOP_SENDING from the server ends our send of that stream.
+    func testStopSendingFromThePeerEndsTheSend() async throws {
+        let (client, server) = try makeLoopback()
+        defer { client.close() }
+        server.stopRequestStreams = StopSendingFrame.errorTooLarge
+        do {
+            try await client.send(AppMessageEnvelope(type: .request, messageId: 77,
+                                                     payload: Data(repeating: 1, count: 2_000_000)))
+            XCTFail("the server stopped the stream")
+        } catch {
+            XCTAssertTrue("\(error)".contains("STOP_SENDING"), "\(error)")
+        }
+        XCTAssertEqual(client.stopSendingReceived, 1)
+    }
+
+    /// Lossless traffic sends no STOP_SENDING at all.
+    func testNormalExchangesSendNoStopSending() async throws {
+        let (client, server) = try makeLoopback()
+        defer { client.close() }
+        let fapi = FapiClient(fudp: client)
+        server.makeResponse = echo(bytes: 50_000)
+        for _ in 0..<5 {
+            _ = try? await fapi.call(api: "disk.get", timeoutMs: 10_000)
+        }
+        XCTAssertEqual(server.requestsReceived, 5)
+        XCTAssertEqual(client.stopSendingSent, 0)
+        XCTAssertTrue(server.stopSendingReceived.isEmpty)
+        XCTAssertEqual(client.inboundStreamCount, 0)
     }
 }

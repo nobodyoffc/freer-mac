@@ -161,6 +161,12 @@ public final class PeerConnection: @unchecked Sendable {
         _streamParityInitialized = true
     }
 
+    /// Bit 0 of every stream id this side opens.
+    public var localStreamParity: UInt64 {
+        lock.lock(); defer { lock.unlock() }
+        return _nextLocalStreamId & 0x01
+    }
+
     /// Reserve the next outbound stream id. Every new message needs a
     /// fresh id — the server permanently retires a stream id once its
     /// message is delivered, and silently drops any later frame that

@@ -330,7 +330,7 @@ public final class FapiClient: FapiCalling {
 
         // Send and receive are one exchange, and the mailbox underneath
         // serves one at a time — see ``FudpClient/exchanging(_:)``.
-        let envelope = try await fudp.exchanging {
+        let envelope = try await exchange(messageId: messageId) {
             try await fudp.send(AppMessageEnvelope(
                 type: .request,
                 messageId: messageId,
@@ -443,7 +443,7 @@ extension FapiClient {
         // the honest cost of a single-consumer mailbox: a reply arriving
         // mid-upload would be dropped by the streaming send's own
         // receive loop anyway.
-        let envelope = try await fudp.exchanging {
+        let envelope = try await exchange(messageId: messageId) {
             try await fudpSend { fudp in
                 try await fudp.sendMessageStreaming(
                     type: .request,
@@ -512,7 +512,7 @@ extension FapiClient {
         // The whole download is one exchange: the inbound progress
         // handler set above is per-connection state, so a second call
         // running underneath this one would report into it too.
-        let envelope = try await fudp.exchanging {
+        let envelope = try await exchange(messageId: messageId) {
             try await fudpSend { fudp in
                 try await fudp.send(AppMessageEnvelope(
                     type: .request,
@@ -565,6 +565,24 @@ extension FapiClient {
     }
 
     // MARK: - private plumbing
+
+    /// One request/reply exchange. If it ends without the reply — timed
+    /// out, cancelled, or the send failed — the request is given up in
+    /// the transport too (``FudpClient/giveUp(messageId:)``): it must not
+    /// be delivered later, and what arrived of its reply is dropped.
+    private func exchange(
+        messageId: Int64,
+        _ body: () async throws -> AppMessageEnvelope
+    ) async throws -> AppMessageEnvelope {
+        try await fudp.exchanging {
+            do {
+                return try await body()
+            } catch {
+                await fudp.giveUp(messageId: messageId)
+                throw error
+            }
+        }
+    }
 
     /// The concrete `FudpClient`, needed for the streaming/progress
     /// surface that `FapiCalling` deliberately doesn't expose.

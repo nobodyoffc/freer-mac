@@ -39,6 +39,12 @@ public final class FudpClient: @unchecked Sendable {
         /// waiting fixes it — the transport has to be rebuilt.
         case transportClosed
         case sendStalled(String)
+        /// The peer dropped this stream before it arrived in full and
+        /// asked us to stop sending it (STOP_SENDING, FUDP2).
+        case stoppedByPeer(streamId: UInt64, errorCode: UInt64)
+        /// The reply stopped making progress (stuck behind a lost packet)
+        /// and was dropped.
+        case replyStalled
         case unexpectedSenderPubkey(got: Data, expected: Data)
         case underlying(Error)
 
@@ -48,6 +54,8 @@ public final class FudpClient: @unchecked Sendable {
             case .timeout:                               return "FudpClient: timeout"
             case .transportClosed:                       return "FudpClient: connection lost (network changed or server unreachable)"
             case .sendStalled(let why):                  return "FudpClient: send stalled — \(why)"
+            case let .stoppedByPeer(streamId, code):     return "FudpClient: the peer dropped stream \(streamId) before it arrived in full (STOP_SENDING, error \(code))"
+            case .replyStalled:                          return "FudpClient: the reply stopped making progress and was dropped"
             case let .unexpectedSenderPubkey(got, exp):  return "FudpClient: peer pubkey mismatch (\(got.prefix(4).hex)…  vs \(exp.prefix(4).hex)…)"
             case .underlying(let e):                     return "FudpClient: \(e)"
             }
@@ -129,6 +137,37 @@ public final class FudpClient: @unchecked Sendable {
     /// cap eight times smaller than the peers' drops tombstones they
     /// still consider live.
     private static let retiredStreamCap = 4096
+
+    /// Requests sent and still waiting for a reply: message id → the
+    /// request's stream id. A RESPONSE or ERROR for a message id not in
+    /// here is one nobody waits for (FUDP6, Given-up requests). Bounded
+    /// FIFO, in case a caller never waits.
+    private var pendingRequests: [Int64: UInt64] = [:]
+    private var pendingRequestOrder: [Int64] = []
+    private static let maxPendingRequests = 1024
+    /// Requests that ended without their reply on this side: the waiter
+    /// learns why on its next look (``receive(matching:timeoutMs:)``).
+    private var failedRequests: [Int64: Failure] = [:]
+    /// Our streams the peer stopped (STOP_SENDING): a send still running
+    /// on one ends.
+    private var peerStoppedStreams: [UInt64: UInt64] = [:]
+    /// Remote streams we dropped before they were complete → the
+    /// STOP_SENDING code. More data for one is answered with STOP_SENDING
+    /// again. Bounded FIFO; cleared when the peer restarts.
+    private var stoppedRecvStreams: [UInt64: UInt64] = [:]
+    private var stoppedRecvOrder: [UInt64] = []
+    private static let maxStoppedRecvStreams = 1024
+    private var stopSendingDue: Set<UInt64> = []
+    private var lastStopSendingMs: Int64 = 0
+    private var lastStallSweepMs: Int64 = 0
+    static let stopSendingMinIntervalMs: Int64 = 1_000
+    static let maxStopSendingPerPacket = 32
+    /// A reply with no in-order progress for this long is dropped
+    /// (STOP_SENDING code STALLED), as the Android client does.
+    static var replyStallMs: Int64 = 90_000
+    static var stallSweepIntervalMs: Int64 = 5_000
+    private var _stopSendingSent: Int64 = 0
+    private var _stopSendingReceived: Int64 = 0
 
     /// Replay window for this connection. FUDP4V1 requires the check;
     /// without it a captured packet verifies exactly as well the second
@@ -560,14 +599,16 @@ public final class FudpClient: @unchecked Sendable {
     /// fit one MTU-safe chunk go out as a single fin STREAM frame (the
     /// pre-8.4.1 fast path); larger messages are fragmented across
     /// multiple packets sharing a streamId, congestion-gated and paced.
-    public func send(_ envelope: AppMessageEnvelope) async throws {
+    @discardableResult
+    public func send(_ envelope: AppMessageEnvelope) async throws -> UInt64 {
         let messageBytes = AppMessageCodec.encode(envelope)
         let streamId = connection.nextStreamId()
+        if envelope.type == .request { registerPendingRequest(envelope.messageId, streamId: streamId) }
 
         if messageBytes.count <= maxStreamChunk {
             let frame = StreamFrame(streamId: streamId, offset: 0, data: messageBytes, fin: true)
             try await sendDataPacket(streamFrames: [frame])
-            return
+            return streamId
         }
 
         var cursor = messageBytes.startIndex
@@ -584,6 +625,7 @@ public final class FudpClient: @unchecked Sendable {
             },
             progress: nil
         )
+        return streamId
     }
 
     /// Stream a large AppMessage whose payload is `payloadPrefix`
@@ -600,6 +642,8 @@ public final class FudpClient: @unchecked Sendable {
         fileLength: Int64,
         progress: (@Sendable (Int64) -> Void)? = nil
     ) async throws {
+        let streamId = connection.nextStreamId()
+        if type == .request { registerPendingRequest(messageId, streamId: streamId) }
         // Envelope header with the payload length declared up front —
         // same wire bytes as AppMessageCodec.encode would emit, minus
         // the payload itself.
@@ -615,7 +659,7 @@ public final class FudpClient: @unchecked Sendable {
         let totalLength = Int64(header.count + payloadPrefix.count) + fileLength
 
         try await sendChunkedStream(
-            streamId: connection.nextStreamId(),
+            streamId: streamId,
             totalLength: totalLength,
             next: { maxLen in
                 // Serve buffered prefix data first, then the file.
@@ -689,6 +733,9 @@ public final class FudpClient: @unchecked Sendable {
                 throw Failure.underlying(error)
             }
             guard let chunk, !chunk.isEmpty else { break }
+            if let code = withStateLock({ peerStoppedStreams[streamId] }) {
+                throw Failure.stoppedByPeer(streamId: streamId, errorCode: code)
+            }
 
             // **The declared length is the contract.** `sent >=
             // totalLength` made the overshooting chunk the terminating
@@ -796,7 +843,23 @@ public final class FudpClient: @unchecked Sendable {
         matching messageId: Int64,
         timeoutMs: Int = 3_000
     ) async throws -> AppMessageEnvelope {
-        try await receive(matching: { $0.messageId == messageId }, timeoutMs: timeoutMs)
+        let deadlineMs = PeerConnection.currentTimeMillis() + Int64(timeoutMs)
+        while true {
+            // A request that ended here without its reply (the peer
+            // stopped it, or its reply stalled) fails now, not at the
+            // deadline: data still arriving would keep an idle timer alive.
+            if let failure = withStateLock({ failedRequests.removeValue(forKey: messageId) }) {
+                throw failure
+            }
+            let remaining = deadlineMs - PeerConnection.currentTimeMillis()
+            guard remaining > 0 else { throw Failure.timeout }
+            do {
+                return try await receive(matching: { $0.messageId == messageId },
+                                         timeoutMs: Int(min(remaining, 1_000)))
+            } catch Failure.timeout {
+                continue
+            }
+        }
     }
 
     public func receive(
@@ -1061,12 +1124,16 @@ public final class FudpClient: @unchecked Sendable {
                 // Acknowledged like any other frame; the transport's
                 // liveness, not this frame, decides when we rebuild.
                 log("peer sent CONNECTION_CLOSE code=\(code) reason=\(reason)")
+            case .stopSending(let frame):
+                onStopSending(frame)
             case .padding, .datagram, .maxData, .maxStreamData, .maxStreams:
                 // Flow-control frames are acknowledged but not acted on:
                 // this client never sends enough to reach the limits.
                 break
             }
         }
+
+        await flushStopSending()
 
         if ackEliciting {
             transfer.ackGenerator.onPacketReceived(header.packetNumber)
@@ -1080,10 +1147,15 @@ public final class FudpClient: @unchecked Sendable {
     }
 
     private func handleStreamFrame(_ sf: StreamFrame) {
-        if retiredStreams.contains(sf.streamId) {
+        let (retired, stopped) = withStateLock {
+            (retiredStreams.contains(sf.streamId), stoppedRecvStreams[sf.streamId] != nil)
+        }
+        if retired {
             // Late/retransmitted frame for a completed stream. The
             // packet is still ACKed (caller), which stops the
             // retransmissions; re-assembling would deliver twice.
+            // A stream we dropped is still being sent: ask again.
+            if stopped { withStateLock { _ = stopSendingDue.insert(sf.streamId) } }
             log("dropping frame for retired stream \(sf.streamId)")
             return
         }
@@ -1131,7 +1203,10 @@ public final class FudpClient: @unchecked Sendable {
             removeStreamBuffer(sf.streamId)
             return
         }
-        guard let complete else { return }
+        guard let complete else {
+            checkSomeoneWaits(sf.streamId, buffer)
+            return
+        }
 
         removeStreamBuffer(sf.streamId)
         retireStream(sf.streamId)
@@ -1143,11 +1218,203 @@ public final class FudpClient: @unchecked Sendable {
                 deliverNotify(envelope, to: handler)
                 return
             }
+            if envelope.type == .response || envelope.type == .error {
+                withStateLock { _ = pendingRequests.removeValue(forKey: envelope.messageId) }
+                if envelope.type == .error {
+                    // The responder answered with an ERROR: it has stopped
+                    // any response itself. Free what is buffered of one,
+                    // without asking it to stop.
+                    dropPartialReplies(messageId: envelope.messageId, errorCode: 0,
+                                       reason: "the responder answered with an ERROR")
+                }
+            }
             inboundMailbox.put(ReceivedMessage(envelope: envelope, senderPubkey: connection.peerPubkey))
         } catch {
             log("AppMessageCodec.decode failed: \(error)")
         }
     }
+
+    // MARK: - given-up requests, stalled replies, STOP_SENDING (FUDP2, FUDP6)
+
+    private func registerPendingRequest(_ messageId: Int64, streamId: UInt64) {
+        withStateLock {
+            if pendingRequests.updateValue(streamId, forKey: messageId) == nil {
+                pendingRequestOrder.append(messageId)
+            }
+            failedRequests.removeValue(forKey: messageId)
+            while pendingRequestOrder.count > FudpClient.maxPendingRequests {
+                pendingRequests.removeValue(forKey: pendingRequestOrder.removeFirst())
+            }
+            if pendingRequestOrder.count > FudpClient.maxPendingRequests * 2 {
+                pendingRequestOrder.removeAll { pendingRequests[$0] == nil }
+            }
+        }
+    }
+
+    /// The application gave up on request `messageId` without its reply
+    /// (timed out, cancelled, or sending it failed). Stop retransmitting
+    /// it — a request queued while the network was down must not reach
+    /// the server later, when nobody waits for its answer — and drop
+    /// what has arrived of its reply, asking the peer to stop sending
+    /// it (STOP_SENDING CANCELLED).
+    public func giveUp(messageId: Int64) async {
+        let streamId = withStateLock { () -> UInt64? in
+            failedRequests.removeValue(forKey: messageId)
+            return pendingRequests.removeValue(forKey: messageId)
+        }
+        if let streamId {
+            let dropped = abandonSend(streamId)
+            if dropped > 0 {
+                log("request \(messageId) given up: dropped \(dropped) unacknowledged packet(s) of stream \(streamId)")
+            }
+        }
+        dropPartialReplies(messageId: messageId, errorCode: StopSendingFrame.errorCancelled,
+                           reason: "request \(messageId) was given up")
+        await flushStopSending()
+    }
+
+    /// Stop retransmitting stream `streamId`. Returns the packets dropped.
+    @discardableResult
+    private func abandonSend(_ streamId: UInt64) -> Int {
+        let removed = transfer.sentPackets.abandonStream(streamId)
+        for r in removed { transfer.congestion.onRetransmitRemove(r.size) }
+        return removed.count
+    }
+
+    /// Message type and id of a stream's message, once its first bytes are in.
+    private static func header(of buffer: InboundStreamBuffer) -> (type: UInt8, messageId: Int64)? {
+        guard let head = buffer.prefix(9) else { return nil }
+        let id = head.dropFirst().reduce(UInt64(0)) { ($0 << 8) | UInt64($1) }
+        return (head[head.startIndex], Int64(bitPattern: id))
+    }
+
+    private static func isReply(_ type: UInt8) -> Bool {
+        type == MessageType.response.rawValue || type == MessageType.error.rawValue
+    }
+
+    /// Once a reply still in progress shows its header, check that its
+    /// request still waits; otherwise drop it now instead of receiving
+    /// the rest for nobody.
+    private func checkSomeoneWaits(_ streamId: UInt64, _ buffer: InboundStreamBuffer) {
+        guard !buffer.waiterChecked, let h = FudpClient.header(of: buffer) else { return }
+        buffer.waiterChecked = true
+        guard FudpClient.isReply(h.type) else { return }
+        if withStateLock({ pendingRequests[h.messageId] != nil }) { return }
+        dropInboundStream(streamId, buffer: buffer, errorCode: StopSendingFrame.errorCancelled,
+                          reason: "reply \(h.messageId) nobody waits for (its request was given up)")
+    }
+
+    /// Drop every partly received reply to `messageId`. `errorCode` 0
+    /// drops without STOP_SENDING.
+    private func dropPartialReplies(messageId: Int64, errorCode: UInt64, reason: String) {
+        let candidates = withStateLock { Array(streamBuffers) }
+        for (streamId, buffer) in candidates {
+            guard let h = FudpClient.header(of: buffer), FudpClient.isReply(h.type),
+                  h.messageId == messageId else { continue }
+            dropInboundStream(streamId, buffer: buffer, errorCode: errorCode, reason: reason)
+        }
+    }
+
+    /// Drop an incomplete inbound stream: free its buffer (and spill
+    /// file), retire it so late frames are ignored, and — with a nonzero
+    /// `errorCode` — ask the peer to stop sending it.
+    private func dropInboundStream(_ streamId: UInt64, buffer: InboundStreamBuffer,
+                                   errorCode: UInt64, reason: String) {
+        let removed = withStateLock { () -> Bool in
+            guard streamBuffers[streamId] === buffer else { return false }
+            streamBuffers.removeValue(forKey: streamId)
+            if errorCode != 0 {
+                if stoppedRecvStreams.updateValue(errorCode, forKey: streamId) == nil {
+                    stoppedRecvOrder.append(streamId)
+                }
+                while stoppedRecvOrder.count > FudpClient.maxStoppedRecvStreams {
+                    stoppedRecvStreams.removeValue(forKey: stoppedRecvOrder.removeFirst())
+                }
+                stopSendingDue.insert(streamId)
+            }
+            return true
+        }
+        guard removed else { return }
+        retireStream(streamId)
+        buffer.cleanup()
+        log("dropped stream \(streamId) (error \(errorCode)): \(reason)")
+    }
+
+    /// Drop replies that made no in-order progress for ``replyStallMs``;
+    /// a request still waiting for one fails at once.
+    private func sweepStalledReplies() {
+        let now = PeerConnection.currentTimeMillis()
+        let due = withStateLock { () -> Bool in
+            guard now - lastStallSweepMs >= FudpClient.stallSweepIntervalMs else { return false }
+            lastStallSweepMs = now
+            return true
+        }
+        guard due else { return }
+        let candidates = withStateLock { Array(streamBuffers) }
+        for (streamId, buffer) in candidates where now - buffer.lastInOrderMs >= FudpClient.replyStallMs {
+            let h = FudpClient.header(of: buffer)
+            dropInboundStream(streamId, buffer: buffer, errorCode: StopSendingFrame.errorStalled,
+                              reason: "no in-order progress for \(FudpClient.replyStallMs / 1000) s")
+            if let h, FudpClient.isReply(h.type) {
+                withStateLock {
+                    if pendingRequests.removeValue(forKey: h.messageId) != nil {
+                        failedRequests[h.messageId] = .replyStalled
+                    }
+                }
+            }
+        }
+    }
+
+    /// The peer dropped one of our streams and asks us to stop it.
+    private func onStopSending(_ frame: StopSendingFrame) {
+        guard frame.streamId & 0x01 == connection.localStreamParity else { return }
+        let messageId = withStateLock { () -> Int64? in
+            _stopSendingReceived += 1
+            peerStoppedStreams[frame.streamId] = frame.errorCode
+            if peerStoppedStreams.count > FudpClient.maxStoppedRecvStreams {
+                peerStoppedStreams.removeAll()
+                peerStoppedStreams[frame.streamId] = frame.errorCode
+            }
+            guard let id = pendingRequests.first(where: { $0.value == frame.streamId })?.key else { return nil }
+            pendingRequests.removeValue(forKey: id)
+            failedRequests[id] = .stoppedByPeer(streamId: frame.streamId, errorCode: frame.errorCode)
+            return id
+        }
+        let dropped = abandonSend(frame.streamId)
+        log("peer stopped reading stream \(frame.streamId) (error \(frame.errorCode)); dropped \(dropped) packet(s)" +
+            (messageId.map { ", request \($0) fails" } ?? ""))
+    }
+
+    /// Send the STOP_SENDING frames that are due: at most one packet a
+    /// second, alone in its packet (an older peer then loses only it),
+    /// never acknowledged, never retransmitted.
+    private func flushStopSending() async {
+        let frames = withStateLock { () -> [StopSendingFrame] in
+            guard !stopSendingDue.isEmpty else { return [] }
+            let now = PeerConnection.currentTimeMillis()
+            guard now - lastStopSendingMs >= FudpClient.stopSendingMinIntervalMs else { return [] }
+            lastStopSendingMs = now
+            let ids = Array(stopSendingDue.sorted().prefix(FudpClient.maxStopSendingPerPacket))
+            ids.forEach { stopSendingDue.remove($0) }
+            return ids.compactMap { id in
+                stoppedRecvStreams[id].map { StopSendingFrame(streamId: id, errorCode: $0) }
+            }
+        }
+        guard !frames.isEmpty else { return }
+        do {
+            try await sendPacket(frameBytes: frames.map { $0.encode() }, trackedFrames: [], hasDatagram: true)
+            withStateLock { _stopSendingSent += 1 }
+            log("sent STOP_SENDING for stream(s) \(frames.map(\.streamId))")
+        } catch {
+            log("STOP_SENDING failed: \(error)")
+        }
+    }
+
+    /// STOP_SENDING packets sent / received on this connection (tests, diagnostics).
+    public var stopSendingSent: Int64 { withStateLock { _stopSendingSent } }
+    public var stopSendingReceived: Int64 { withStateLock { _stopSendingReceived } }
+    /// Incomplete inbound streams held right now (tests, diagnostics).
+    public var inboundStreamCount: Int { withStateLock { streamBuffers.count } }
 
     /// Drop everything whose meaning depended on the peer's previous
     /// connection: half-assembled streams and the tombstones that would
@@ -1164,6 +1431,11 @@ public final class FudpClient: @unchecked Sendable {
         streamBuffers.removeAll()
         retiredStreams.removeAll()
         retiredOrder.removeAll()
+        // Stream ids start over with the restarted peer.
+        stoppedRecvStreams.removeAll()
+        stoppedRecvOrder.removeAll()
+        stopSendingDue.removeAll()
+        peerStoppedStreams.removeAll()
         stateLock.unlock()
         for buffer in orphaned { buffer.cleanup() }
         replay.removeConnection(connection.connectionId)
@@ -1191,6 +1463,7 @@ public final class FudpClient: @unchecked Sendable {
     }
 
     private func retireStream(_ streamId: UInt64) {
+        stateLock.lock(); defer { stateLock.unlock() }
         retiredStreams.insert(streamId)
         retiredOrder.append(streamId)
         if retiredOrder.count > FudpClient.retiredStreamCap {
@@ -1212,6 +1485,8 @@ public final class FudpClient: @unchecked Sendable {
     }
 
     private func retransmitCycle() async {
+        sweepStalledReplies()
+        await flushStopSending()
         let detection = transfer.detectLostPackets()
         guard !detection.packets.isEmpty else { return }
 

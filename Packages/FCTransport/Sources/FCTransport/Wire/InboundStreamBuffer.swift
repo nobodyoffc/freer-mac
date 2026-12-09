@@ -67,6 +67,24 @@ final class InboundStreamBuffer {
     private var spillHandle: FileHandle?
     private var spillURL: URL?
 
+    /// Guards every method: the receive pump appends while the side
+    /// waiting for a reply, or the stall sweep, may drop the stream.
+    private let lock = NSLock()
+    private let nowMs: () -> Int64
+
+    /// When the bytes received from offset 0 without a gap last grew
+    /// (or the stream began). A stream stuck behind a lost packet keeps
+    /// receiving data past the gap, but this stays put.
+    private var _lastInOrderMs: Int64
+    var lastInOrderMs: Int64 {
+        lock.lock(); defer { lock.unlock() }
+        return _lastInOrderMs
+    }
+
+    /// Whether the receiver has checked that someone waits for this
+    /// stream's message (FudpClient, once its header is in).
+    var waiterChecked = false
+
     /// Merged, sorted coverage intervals [start, end).
     private var covered: [(start: UInt64, end: UInt64)] = []
     private var finReceived = false
@@ -75,11 +93,14 @@ final class InboundStreamBuffer {
     init(
         spillThreshold: Int = InboundStreamBuffer.defaultSpillThreshold,
         maxStreamBytes: UInt64 = InboundStreamBuffer.defaultMaxStreamBytes,
-        maxIntervals: Int = InboundStreamBuffer.defaultMaxIntervals
+        maxIntervals: Int = InboundStreamBuffer.defaultMaxIntervals,
+        nowMs: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
     ) {
         self.spillThreshold = spillThreshold
         self.maxStreamBytes = maxStreamBytes
         self.maxIntervals = maxIntervals
+        self.nowMs = nowMs
+        self._lastInOrderMs = nowMs()
     }
 
     deinit {
@@ -90,6 +111,9 @@ final class InboundStreamBuffer {
     /// overlap with already-received ranges) for progress reporting.
     @discardableResult
     func append(offset: UInt64, data: Data, fin: Bool) throws -> Int {
+        lock.lock(); defer { lock.unlock() }
+        let inOrderBefore = contiguousEnd
+        defer { if contiguousEnd > inOrderBefore { _lastInOrderMs = nowMs() } }
         // `offset` is a 64-bit field straight off the wire. Adding a
         // length to it wraps, and Swift traps on the wrap rather than
         // producing a wrong answer, so a peer could end the process by
@@ -174,6 +198,7 @@ final class InboundStreamBuffer {
     /// arrived and `fin` was seen; nil while chunks are still missing.
     /// For spilled streams the returned `Data` is file-mapped.
     func assembleIfComplete() throws -> Data? {
+        lock.lock(); defer { lock.unlock() }
         guard finReceived, let total = totalLength else { return nil }
         guard isFullyCovered(upTo: total) else { return nil }
 
@@ -218,6 +243,7 @@ final class InboundStreamBuffer {
 
     /// Release the spill file if the stream is torn down incomplete.
     func cleanup() {
+        lock.lock(); defer { lock.unlock() }
         try? spillHandle?.close()
         spillHandle = nil
         if let url = spillURL {
@@ -229,6 +255,37 @@ final class InboundStreamBuffer {
     }
 
     // MARK: - private
+
+    /// Bytes received from offset 0 without a gap.
+    private var contiguousEnd: UInt64 {
+        guard let first = covered.first, first.start == 0 else { return 0 }
+        return first.end
+    }
+
+    /// The first `count` bytes of the stream, once they have all
+    /// arrived; nil before. Read from RAM or the spill file.
+    func prefix(_ count: Int) -> Data? {
+        lock.lock(); defer { lock.unlock() }
+        guard count > 0, contiguousEnd >= UInt64(count) else { return nil }
+        if let url = spillURL {
+            guard let reader = try? FileHandle(forReadingFrom: url) else { return nil }
+            defer { try? reader.close() }
+            guard let head = try? reader.read(upToCount: count), head.count == count else { return nil }
+            return head
+        }
+        var out = Data(capacity: count)
+        for chunk in ramChunks.sorted(by: { $0.offset < $1.offset }) {
+            let pos = UInt64(out.count)
+            if pos >= UInt64(count) { break }
+            if chunk.offset > pos { return nil }
+            let end = chunk.offset + UInt64(chunk.data.count)
+            if end <= pos { continue }
+            let from = Int(pos - chunk.offset)
+            let take = min(chunk.data.count - from, count - out.count)
+            out.append(chunk.data.subdata(in: (chunk.data.startIndex + from)..<(chunk.data.startIndex + from + take)))
+        }
+        return out.count == count ? out : nil
+    }
 
     private func spillToDisk() throws {
         let url = FileManager.default.temporaryDirectory
