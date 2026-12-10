@@ -545,6 +545,12 @@ struct PublishMediaView: View {
 
                 HStack(spacing: 10) {
                     fidLine(String(localized: "By"), record.publisher)
+                    // CDD and rating, as on a Protocol row.
+                    if let cdd = record.tCdd, cdd > 0 {
+                        Text("\(cdd) cdd")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
                     if let rate = record.tRate {
                         Text(String(format: "★ %.1f", rate))
                             .font(.caption2)
