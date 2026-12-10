@@ -558,7 +558,7 @@ struct TxConfirmSheet: View {
 
     private var buttons: some View {
         HStack(spacing: 8) {
-            Button("Don't sign") { onAnswer(.decline) }
+            Button("Don't send") { onAnswer(.decline) }
                 .keyboardShortcut(.cancelAction)
             Spacer()
             Text("Nothing is signed or broadcast until you approve.")
@@ -567,7 +567,7 @@ struct TxConfirmSheet: View {
             Button {
                 onAnswer(.approve)
             } label: {
-                Text("Approve & sign").frame(width: 150)
+                Text("Send").frame(width: 150)
             }
             .buttonStyle(.borderedProminent)
         }

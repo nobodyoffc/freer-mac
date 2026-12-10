@@ -3895,6 +3895,7 @@
 "Build this same transaction from cash you pick, and review it again" = "用你挑选的钞票构建同一笔交易，并再次审核";
 "This spends cash from %@ of your own transaction(s) that haven't confirmed yet. It is valid and will normally confirm right behind them — but if one of those is ever dropped, this goes with it. The network carries at most %@ such links." = "这会花费来自你自己 %@ 笔尚未确认的交易的钞票。它是有效的，通常会紧随其后确认——但如果其中任何一笔被丢弃，这笔也会随之失效。网络最多接受 %@ 层这样的链接。";
 "Don't sign" = "不签名";
+"Don't send" = "不发送";
 "Nothing is signed or broadcast until you approve." = "在你批准之前，不会签名或广播任何内容。";
 "Approve & sign" = "批准并签名";
 

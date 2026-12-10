@@ -129,8 +129,9 @@ struct RateRecordSheet: View {
                         alreadyRatedPanel(already)
                     }
                     scorePanel
-                    weightPanel
                     causePanel
+                    // The weight picks the cash; people choose it after the score.
+                    weightPanel
                     costPanel
                     if let carveError {
                         problem(carveError)
