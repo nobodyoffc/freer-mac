@@ -153,6 +153,7 @@ struct SettingsView: View {
             mailSection
             securitySection
             maintenanceSection
+            UpdateSettingsSection(session: session)
 
             if let err = saveError {
                 Section {

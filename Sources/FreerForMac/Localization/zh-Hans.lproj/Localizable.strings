@@ -4198,3 +4198,15 @@
 
 /* Download progress */
 "%@ left" = "剩余 %@";
+
+/* Settings → Updates */
+"Updates" = "更新";
+"Freer for Mac %@" = "Freer for Mac %@";
+"Check for Updates" = "检查更新";
+"You have the latest version (%@)." = "已是最新版本（%@）。";
+"Version %@ is out." = "新版本 %@ 已发布。";
+"Download and Open" = "下载并打开";
+"Download It Myself" = "自行下载";
+"%@ is in Downloads and open in Finder. Quit Freer, then drag Freer from that window into Applications and replace the old one." = "%@ 已存入“下载”并在访达中打开。请退出 Freer，然后把窗口中的 Freer 拖到“应用程序”中替换旧版本。";
+"Could not read Freer's record on the chain. Check the network and try again." = "无法读取链上的 Freer 记录，请检查网络后重试。";
+"Could not read Freer's record on the chain: %@" = "无法读取链上的 Freer 记录：%@";
