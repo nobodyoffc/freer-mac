@@ -77,6 +77,8 @@ struct PublishTextView: View {
     @State private var reading: TextRecord?
     /// The row whose Rate button was pressed.
     @State private var rateTarget: TextRecord?
+    /// The row whose Remarks button was pressed.
+    @State private var remarksTarget: TextRecord?
     @State private var pendingDelete: [TextRecord] = []
     @State private var busyId: String?
     @State private var actionError: String?
@@ -196,6 +198,10 @@ struct PublishTextView: View {
                 name: { names[$0] },
                 onClose: { reading = nil }
             )
+        }
+        .sheet(item: $remarksTarget) { record in
+            RemarksSheet(session: session, targetId: record.id, title: record.title,
+                         name: { names[$0] }, onClose: { remarksTarget = nil })
         }
         .sheet(item: $rateTarget) { record in
             RateRecordSheet(
@@ -570,6 +576,7 @@ struct PublishTextView: View {
                 if !(record.did ?? "").isEmpty { Button("Read") { view(record) } }
                 Button("Details") { open(record) }
                 if canRate(record) { Button("Rate…") { rateTarget = record } }
+                Button("Remarks…") { remarksTarget = record }
                 if record.canUpdate(as: session.liveFid) && session.canSign {
                     Button("Publish a new edition…") { editing = record }
                 }
@@ -626,6 +633,15 @@ struct PublishTextView: View {
                       : String(localized: "Open in its own window, downloading it if need be"))
 
                 rateButton(for: record)
+
+                Button {
+                    remarksTarget = record
+                } label: {
+                    Label("Remarks", systemImage: "text.bubble")
+                }
+                .controlSize(.regular)
+                .disabled(record.id.isEmpty)
+                .help("The remarks on this record, and replies to them")
 
                 if record.canUpdate(as: session.liveFid) && session.canSign {
                     Button {

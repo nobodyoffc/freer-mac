@@ -480,7 +480,7 @@ struct TextReaderSheet: View {
                         name: name
                     )
                     Divider()
-                    RemarkThreadView(session: session, targetId: record.id, name: name)
+                    RemarksButton(session: session, targetId: record.id, title: record.title, name: name)
                 }
                 .padding(.trailing, 4)
             }

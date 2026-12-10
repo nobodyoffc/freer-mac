@@ -3130,12 +3130,12 @@
 "has a longer text" = "有更长的正文";
 "Remark carved — tx %@." = "评论已上链——交易 %@。";
 "Remark deleted — tx %@." = "评论已删除——交易 %@。";
-"Remarks and replies" = "评论与回复";
-"All remarks and replies (%lld)" = "全部评论与回复（%lld）";
-"Only the remarks on this" = "只看对此的评论";
 "Replying to: %@" = "回复：%@";
 "Remark on the record instead" = "改为评论此记录";
 "(Remark deleted)" = "（评论已删除）";
+"Remarks (%lld)" = "评论（%lld）";
+"Remarks…" = "评论…";
+"The remarks on this record, and replies to them" = "此记录的评论及回复";
 
 /* ---- Views/Panes/SecretEditorSheet.swift ---- */
 "Edit secret" = "编辑秘密";

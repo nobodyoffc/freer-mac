@@ -4,26 +4,22 @@ import FCCore
 import FCDomain
 import FCUI
 
-/// The remarks anchored to one published record, and the composer that
-/// adds another — FEIP22, as a strip that sits under whatever it is
-/// remarking on.
+/// The remarks on one published record, and the composer that adds
+/// another — FEIP22, shown in its own sheet (``RemarksSheet``), reached
+/// from a work's card and from its details.
 ///
 /// **One view for the whole Publish family.** A remark's target is
 /// `onId`, which this app fills with the target's *record id*, and a
 /// record id is a record id whether the thing it names is a text, an
 /// image, a sound, a video or another remark. So this takes an id and
-/// nothing else about what it belongs to: the reader sheets differ in
-/// how they show a work, not in how they carry a conversation, and a
-/// second copy of this is where the two would start disagreeing about
-/// what `onId` means.
+/// nothing else about what it belongs to.
 ///
-/// **Two views of one thread.** At first the strip lists the remarks
-/// on the record itself. "All remarks and replies" turns it into the
-/// whole thread — every remark whose indexer-made `rootId` is this
-/// record, read in one search and nested by `onId` — indented up to
-/// ``maxIndent`` levels, deeper replies staying at that level under
-/// the title of the remark they answer. Reply on any row writes a
-/// remark on that remark.
+/// **The whole thread.** Every remark whose indexer-made `rootId` is
+/// this record, read in one search and nested by `onId`: the remarks on
+/// the record at the top, the replies under them, indented up to
+/// ``maxIndent`` levels, deeper replies staying at that level under the
+/// title of the remark they answer. Reply on any row writes a remark on
+/// that remark.
 struct RemarkThreadView: View {
     @Environment(\.inspectFid) private var inspectFid
     let session: ActiveSession
@@ -33,22 +29,17 @@ struct RemarkThreadView: View {
     /// pane; a thread has no directory of its own.
     let name: (String) -> String?
 
-    /// How many levels the whole thread indents.
+    /// How many levels the thread indents.
     private static let maxIndent = 3
-    /// How many remarks of the whole thread one read brings.
+    /// How many remarks one read brings.
     private static let threadPage = 100
 
-    @State private var remarks: [Remark] = []
-    @State private var loadingRemarks = false
     @State private var remarkError: String?
-
-    @State private var showWholeThread = false
     @State private var thread: [Remark] = []
     @State private var threadLast: [String]?
     @State private var threadHasMore = false
     @State private var loadingThread = false
-    /// Live remarks in the whole thread, replies included; nil until read.
-    @State private var threadCount: Int64?
+    @State private var loadedOnce = false
 
     @State private var remarkTitle = ""
     @State private var remarkNote = ""
@@ -59,13 +50,13 @@ struct RemarkThreadView: View {
     @State private var posting = false
     @State private var actionNote: String?
 
-    // MARK: - remarks
-
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(showWholeThread ? "Remarks and replies" : "Remarks").font(.headline)
-                if loadingRemarks || loadingThread { ProgressView().controlSize(.small) }
+                let live = threadRows.filter { !$0.remark.isDeleted }.count
+                Text(live == 0 ? String(localized: "Remarks") : String(localized: "Remarks (\(live))"))
+                    .font(.headline)
+                if loadingThread { ProgressView().controlSize(.small) }
                 Spacer()
                 Button(showRemarkComposer ? "Cancel" : "Add a remark") {
                     replyTo = nil
@@ -87,15 +78,24 @@ struct RemarkThreadView: View {
                 CopyableText(n, font: .caption).foregroundStyle(.green)
             }
 
-            if showWholeThread {
-                wholeThread
-            } else {
-                directRemarks
+            let rows = threadRows
+            if rows.isEmpty && loadedOnce && !loadingThread {
+                Text("Nobody has remarked on this. A remark is its own on-chain record anchored to this one — it costs a carve, which is what keeps a thread from being free to flood.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(rows) { row in
+                remarkRow(row.remark, level: row.level, parentTitle: row.parentTitle)
+                Divider()
+            }
+            if threadHasMore {
+                Button("Load more") { Task { await loadThread(fresh: false) } }
+                    .disabled(loadingThread)
             }
         }
         .onAppear {
-            guard remarks.isEmpty, !loadingRemarks else { return }
-            Task { await loadRemarks() }
+            guard !loadedOnce, !loadingThread else { return }
+            Task { await loadThread(fresh: true) }
         }
         .sheet(item: $ratingTarget) { remark in
             RateRecordSheet(
@@ -110,59 +110,16 @@ struct RemarkThreadView: View {
                     ratingTarget = nil
                     // The mean the row shows moves only when the chain
                     // re-indexes, so re-read rather than guess at it.
-                    Task { await reload() }
+                    Task { await loadThread(fresh: true) }
                 },
                 onCancel: { ratingTarget = nil }
             )
         }
     }
 
-    // MARK: - the two lists
+    // MARK: - the tree
 
-    @ViewBuilder
-    private var directRemarks: some View {
-        if remarks.isEmpty && !loadingRemarks {
-            Text("Nobody has remarked on this. A remark is its own on-chain record anchored to this one — it costs a carve, which is what keeps a thread from being free to flood.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        } else {
-            ForEach(remarks) { remark in
-                remarkRow(remark, level: 0, parentTitle: nil)
-                Divider()
-            }
-        }
-        if let n = threadCount, n > 0 {
-            Button("All remarks and replies (\(n))") {
-                showWholeThread = true
-                Task { await loadThread(fresh: true) }
-            }
-            .buttonStyle(.link)
-            .font(.callout)
-        }
-    }
-
-    @ViewBuilder
-    private var wholeThread: some View {
-        Button("Only the remarks on this") { showWholeThread = false }
-            .buttonStyle(.link)
-            .font(.callout)
-        let rows = threadRows
-        if rows.isEmpty && !loadingThread {
-            Text("Nobody has remarked on this. A remark is its own on-chain record anchored to this one — it costs a carve, which is what keeps a thread from being free to flood.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        ForEach(rows) { row in
-            remarkRow(row.remark, level: row.level, parentTitle: row.parentTitle)
-            Divider()
-        }
-        if threadHasMore {
-            Button("Load more") { Task { await loadThread(fresh: false) } }
-                .disabled(loadingThread)
-        }
-    }
-
-    /// One remark of the whole thread, where it sits in the tree.
+    /// One remark of the thread, where it sits in the tree.
     private struct ThreadRow: Identifiable {
         let remark: Remark
         let level: Int
@@ -411,33 +368,13 @@ struct RemarkThreadView: View {
 
     // MARK: - reading
 
-    private func reload() async {
-        await loadRemarks()
-        if showWholeThread { await loadThread(fresh: true) }
-    }
-
-    private func loadRemarks() async {
-        loadingRemarks = true
-        defer { loadingRemarks = false }
-        do {
-            let page = try await session.publish.fetchRemarks(on: targetId)
-            _ = try? session.remarks.mergeChainRows(page.rows)
-            remarks = page.rows + unconfirmed(in: (try? session.remarks.all(on: targetId)) ?? [], besides: page.rows)
-            remarkError = nil
-        } catch {
-            // The cached thread is better than none, and says so by
-            // being there next to the error.
-            remarks = (try? session.remarks.all(on: targetId)) ?? []
-            remarkError = String(describing: error)
-        }
-        threadCount = try? await session.publish
-            .fetchRemarkThread(root: targetId, deleted: false, size: 1).total
-    }
-
     private func loadThread(fresh: Bool) async {
         guard !loadingThread else { return }
         loadingThread = true
-        defer { loadingThread = false }
+        defer {
+            loadingThread = false
+            loadedOnce = true
+        }
         do {
             let page = try await session.publish.fetchRemarkThread(
                 root: targetId, after: fresh ? nil : threadLast, size: Self.threadPage)
@@ -450,6 +387,8 @@ struct RemarkThreadView: View {
             threadHasMore = page.rows.count >= Self.threadPage
             remarkError = nil
         } catch {
+            // The cached thread is better than none, and says so by
+            // being there next to the error.
             if thread.isEmpty { thread = (try? session.remarks.thread(root: targetId)) ?? [] }
             remarkError = String(describing: error)
         }
@@ -472,17 +411,14 @@ struct RemarkThreadView: View {
             if !remarkBody.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 did = try await session.publishBody.store(remarkBody, name: "\(remarkTitle).txt")
             }
-            let parent = replyTo
             let remark = try await session.carveRemarkPublishOnChain(
                 title: remarkTitle,
-                onId: parent?.id ?? targetId,
+                onId: replyTo?.id ?? targetId,
                 rootId: targetId,
                 did: did,
                 summary: remarkNote.isEmpty ? nil : remarkNote
             )
-            if parent == nil { remarks.append(remark) }
             thread.append(remark)
-            threadCount = (threadCount ?? 0) + 1
             remarkTitle = ""
             remarkNote = ""
             remarkBody = ""
@@ -490,11 +426,6 @@ struct RemarkThreadView: View {
             replyTo = nil
             remarkError = nil
             actionNote = String(localized: "Remark carved — tx \(remark.id.elidingMiddle(head: 8, tail: 8)).")
-            // A reply shows where it belongs: in the whole thread.
-            if parent != nil && !showWholeThread {
-                showWholeThread = true
-                await loadThread(fresh: true)
-            }
         } catch {
             remarkError = String(describing: error)
         }
@@ -504,12 +435,75 @@ struct RemarkThreadView: View {
         do {
             let txid = try await session.carveRemarkDeleteOnChain(remarkIds: [remark.id])
             actionNote = String(localized: "Remark deleted — tx \(txid.elidingMiddle(head: 8, tail: 8)).")
-            remarks.removeAll { $0.id == remark.id }
-            // In the thread it stays, as a placeholder while it has replies.
+            // It stays in the thread, as a placeholder while it has replies.
             if let i = thread.firstIndex(where: { $0.id == remark.id }) { thread[i].deleted = true }
-            if let n = threadCount, n > 0 { threadCount = n - 1 }
         } catch {
             remarkError = String(describing: error)
         }
+    }
+}
+
+/// A work's remarks in a sheet of their own, as its card and its
+/// details open them.
+struct RemarksSheet: View {
+    let session: ActiveSession
+    let targetId: String
+    /// The work's title, to say what the remarks are on.
+    let title: String?
+    let name: (String) -> String?
+    let onClose: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(title?.isEmpty == false ? title! : targetId.elidingMiddle(head: 8, tail: 8))
+                    .font(.title3.bold())
+                    .lineLimit(2)
+                Spacer()
+                Button("Done", action: onClose)
+                    .keyboardShortcut(.cancelAction)
+            }
+            ScrollView {
+                RemarkThreadView(session: session, targetId: targetId, name: name)
+                    .padding(.trailing, 4)
+            }
+        }
+        .padding(20)
+        .frame(minWidth: 560, idealWidth: 640, minHeight: 480, idealHeight: 620)
+    }
+}
+
+/// "Remarks (N)" for a record's details: how many live remarks its
+/// thread holds, and the sheet that shows them.
+struct RemarksButton: View {
+    let session: ActiveSession
+    let targetId: String
+    let title: String?
+    let name: (String) -> String?
+
+    @State private var count: Int64?
+    @State private var showing = false
+
+    var body: some View {
+        Button {
+            showing = true
+        } label: {
+            if let count, count > 0 {
+                Label(String(localized: "Remarks (\(count))"), systemImage: "text.bubble")
+            } else {
+                Label("Remarks", systemImage: "text.bubble")
+            }
+        }
+        .task(id: targetId) { await refresh() }
+        .sheet(isPresented: $showing, onDismiss: { Task { await refresh() } }) {
+            RemarksSheet(session: session, targetId: targetId, title: title, name: name) {
+                showing = false
+            }
+        }
+    }
+
+    private func refresh() async {
+        count = try? await session.publish
+            .fetchRemarkThread(root: targetId, deleted: false, size: 1).total
     }
 }
