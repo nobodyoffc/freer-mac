@@ -5,19 +5,25 @@ import FCCore
 /// `feipData.Remark`, and the record type of the `remark` index.
 ///
 /// A remark is a ``TextRecord`` with one field added and one taken
-/// away: it gains ``onDid``, which says what is being remarked on, and
+/// away: it gains ``onId``, which says what is being remarked on, and
 /// loses `type`, because a remark is only ever one kind of thing. Its
 /// lifecycle, its `ver` counter, its CDD-weighted rating and its soft
 /// delete are FEIP21's, op for op.
 ///
-/// **``onDid`` holds the target's record id — the publish txid — not
-/// the target's `did`.** The spec's wording allows either and the
-/// indexer stores one opaque keyword, so a client has to choose and
-/// stay chosen. The txid is what every screen already has in hand, it
-/// exists even for a work published with no `did` at all, and it makes
-/// the anchor uniform across everything remarkable: a text, an image, a
-/// sound, a video, or another remark — which is what makes a thread.
-/// See the Phase 8.8 notes in `PLAN.md`.
+/// **``onId`` holds the target's record id — the publish txid.** It is
+/// what every screen already has in hand, it exists even for a work
+/// published with no `did` at all, and it makes the anchor uniform
+/// across everything remarkable: a text, an image, a sound, a video, or
+/// another remark — which is what makes a thread. FEIP22 named the
+/// field `onDid` until 2026-12-10; it is fixed at publish, and an
+/// update can no longer move it.
+///
+/// **``rootId`` is the indexer's, never carved**: the id at the top of
+/// the remark's thread. A remark on another remark gets that remark's
+/// `rootId`; any other remark gets its `onId`. So the whole thread
+/// under a work is one search on `rootId`, nested by `onId`.
+/// ``depth`` is the indexer's too: 1 on a work, the parent's + 1 on a
+/// remark, so a large thread can be read a few levels at a time.
 ///
 /// **The remark's own body is not in here either.** ``did`` points at
 /// it, on DISK, exactly as ``TextRecord/did`` does; ``summary`` is the
@@ -31,7 +37,11 @@ public struct Remark: Codable, Equatable, Sendable, Identifiable {
     /// Where this remark's own body lives.
     public var did: String?
     /// What is being remarked on — see the type note.
-    public var onDid: String?
+    public var onId: String?
+    /// The top of this remark's thread — see the type note.
+    public var rootId: String?
+    /// The remark's level in its thread — see the type note.
+    public var depth: Int?
     public var authors: [String]?
     public var lang: String?
     public var format: String?
@@ -59,7 +69,7 @@ public struct Remark: Codable, Equatable, Sendable, Identifiable {
     public var updatedAt: Date
 
     private enum CodingKeys: String, CodingKey {
-        case title, ver, did, onDid, authors, lang, format, summary, locas
+        case title, ver, did, onId, rootId, depth, authors, lang, format, summary, locas
         case publisher, birthTime, birthHeight, lastTxId, lastTime, lastHeight
         case tCdd, tRate, deleted, id
         case onChain, addedAt, updatedAt
@@ -70,7 +80,9 @@ public struct Remark: Codable, Equatable, Sendable, Identifiable {
         title: String? = nil,
         ver: String? = nil,
         did: String? = nil,
-        onDid: String? = nil,
+        onId: String? = nil,
+        rootId: String? = nil,
+        depth: Int? = nil,
         authors: [String]? = nil,
         lang: String? = nil,
         format: String? = nil,
@@ -93,7 +105,9 @@ public struct Remark: Codable, Equatable, Sendable, Identifiable {
         self.title = title
         self.ver = ver
         self.did = did
-        self.onDid = onDid
+        self.onId = onId
+        self.rootId = rootId
+        self.depth = depth
         self.authors = authors
         self.lang = lang
         self.format = format
@@ -125,7 +139,9 @@ public struct Remark: Codable, Equatable, Sendable, Identifiable {
             ver = nil
         }
         did = try c.decodeIfPresent(String.self, forKey: .did)
-        onDid = try c.decodeIfPresent(String.self, forKey: .onDid)
+        onId = try c.decodeIfPresent(String.self, forKey: .onId)
+        rootId = try c.decodeIfPresent(String.self, forKey: .rootId)
+        depth = try c.decodeIfPresent(Int.self, forKey: .depth)
         authors = try c.decodeIfPresent([String].self, forKey: .authors)
         lang = try c.decodeIfPresent(String.self, forKey: .lang)
         format = try c.decodeIfPresent(String.self, forKey: .format)
@@ -180,7 +196,7 @@ public struct Remark: Codable, Equatable, Sendable, Identifiable {
             return s.lowercased().contains(needle)
         }
         if hit(title) || hit(summary) || hit(publisher) || hit(id)
-            || hit(onDid) || hit(lang) || hit(did) { return true }
+            || hit(onId) || hit(lang) || hit(did) { return true }
         return (authors ?? []).contains { hit($0) }
     }
 
@@ -189,16 +205,16 @@ public struct Remark: Codable, Equatable, Sendable, Identifiable {
     public static func localId(
         title: String?,
         did: String?,
-        onDid: String?,
+        onId: String?,
         lang: String?,
         authors: [String]?,
         format: String?,
         summary: String?
     ) -> String {
         let op = (try? RemarkFeip.publishOp(
-            title: title, did: did, onDid: onDid, lang: lang,
+            title: title, did: did, onId: onId, lang: lang,
             authors: authors, format: format, summary: summary
-        )) ?? "\(title ?? "")\u{1F}\(onDid ?? "")"
+        )) ?? "\(title ?? "")\u{1F}\(onId ?? "")"
         // The envelope, so the `sn` is in the digest — see
         // ``TextRecord/localId(title:type:did:lang:authors:format:summary:)``.
         return Hex.encode(Hash.doubleSha256(Data(RemarkFeip.envelope(opJson: op).utf8)))
@@ -207,7 +223,7 @@ public struct Remark: Codable, Equatable, Sendable, Identifiable {
     public static func createLocal(
         title: String,
         did: String? = nil,
-        onDid: String? = nil,
+        onId: String? = nil,
         lang: String? = nil,
         authors: [String]? = nil,
         format: String? = nil,
@@ -216,12 +232,12 @@ public struct Remark: Codable, Equatable, Sendable, Identifiable {
     ) -> Remark {
         Remark(
             id: localId(
-                title: title, did: did, onDid: onDid, lang: lang,
+                title: title, did: did, onId: onId, lang: lang,
                 authors: authors, format: format, summary: summary
             ),
             title: title,
             did: did,
-            onDid: onDid,
+            onId: onId,
             authors: authors,
             lang: lang,
             format: format,

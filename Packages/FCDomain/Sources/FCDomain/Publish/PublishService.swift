@@ -75,8 +75,8 @@ public struct PublishService {
     /// differently at each end.** `title` and `summary` are analysed
     /// text — searchable, and *not* sortable, because Elasticsearch
     /// refuses to sort on an analysed field. `did`, `lang` and the rest
-    /// are keywords: sortable, and only exact-matchable. `onDid` exists
-    /// on `remark` alone.
+    /// are keywords: sortable, and only exact-matchable. `onId` (and the
+    /// indexer's `rootId`) exist on `remark` alone.
     public enum Field: String, CaseIterable, Sendable, Identifiable {
         case title
         /// Statements only — the one Publish record whose body is on
@@ -88,7 +88,7 @@ public struct PublishService {
         case type
         case lang
         case did
-        case onDid
+        case onId
         case ver
         case birthTime
         case tRate
@@ -114,7 +114,7 @@ public struct PublishService {
             case .type:        return String(localized: "Type")
             case .lang:        return String(localized: "Language")
             case .did:         return String(localized: "Document")
-            case .onDid:       return String(localized: "Target")
+            case .onId:       return String(localized: "Target")
             case .ver:         return String(localized: "Edition")
             case .tRate:       return String(localized: "Rating")
             case .tCdd:        return String(localized: "Rating weight")
@@ -372,7 +372,7 @@ public struct PublishService {
     /// The remarks anchored to one published record — the thread under
     /// a work.
     ///
-    /// Matches `onDid` against the target's **record id**, which is what
+    /// Matches `onId` against the target's **record id**, which is what
     /// this app carves there; see ``Remark``. Ascending by default,
     /// because a thread reads oldest-first while a shelf reads
     /// newest-first.
@@ -386,7 +386,7 @@ public struct PublishService {
     ) async throws -> Page<Remark> {
         let order = ascending ? "asc" : "desc"
         var query: [String: Any] = [
-            "terms": ["fields": [Field.onDid.name], "values": [targetId]]
+            "terms": ["fields": [Field.onId.name], "values": [targetId]]
         ]
         if let deleted {
             query["equals"] = ["fields": ["deleted"], "values": [deleted ? "true" : "false"]]
@@ -397,6 +397,41 @@ public struct PublishService {
             "sort": [
                 ["field": Field.lastHeight.name, "order": order],
                 ["field": Field.id.name, "order": order]
+            ],
+            "size": String(size)
+        ]
+        if let after, !after.isEmpty { dict["after"] = after }
+        return try await run(dict, timeoutMs: timeoutMs, as: Remark.self)
+    }
+
+    /// One page of the whole thread under `rootId` — the remarks on it,
+    /// the remarks on those, and so on — in the order they were carved,
+    /// so a parent always comes before its replies. Reads the
+    /// indexer-made `rootId` (see ``Remark``); nest the rows by `onId`.
+    ///
+    /// `deleted: nil`, the default, keeps deleted remarks: a deleted
+    /// remark still holds its replies in place. `total` on the page
+    /// counts what the query matched, so `deleted: false, size: 1` is
+    /// how to ask how many live remarks the thread has.
+    public func fetchRemarkThread(
+        root rootId: String,
+        deleted: Bool? = nil,
+        after: [String]? = nil,
+        size: Int = 100,
+        timeoutMs: Int = 15_000
+    ) async throws -> Page<Remark> {
+        var query: [String: Any] = [
+            "terms": ["fields": ["rootId"], "values": [rootId]]
+        ]
+        if let deleted {
+            query["equals"] = ["fields": ["deleted"], "values": [deleted ? "true" : "false"]]
+        }
+        var dict: [String: Any] = [
+            "entity": Self.remarkIndex,
+            "query": query,
+            "sort": [
+                ["field": Field.birthHeight.name, "order": "asc"],
+                ["field": Field.id.name, "order": "asc"]
             ],
             "size": String(size)
         ]

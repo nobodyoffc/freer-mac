@@ -57,7 +57,7 @@ final class PublishLocasTests: XCTestCase {
         }
 
         XCTAssertTrue(try TextFeip.updateCarve(textId: "T", title: "t", locas: [diskA]).contains("locas"))
-        XCTAssertTrue(try RemarkFeip.publishCarve(title: "t", onDid: "o", locas: [diskA]).contains("locas"))
+        XCTAssertTrue(try RemarkFeip.publishCarve(title: "t", onId: "o", locas: [diskA]).contains("locas"))
         XCTAssertTrue(try MediaFeip.publishCarve(kind: .video, title: "t", locas: [diskA]).contains("locas"))
     }
 

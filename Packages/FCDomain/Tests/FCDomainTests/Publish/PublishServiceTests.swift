@@ -156,10 +156,10 @@ final class PublishServiceTests: XCTestCase {
 
     // MARK: - remarks
 
-    /// The thread under a work is `onDid` matched against the target's
+    /// The thread under a work is `onId` matched against the target's
     /// **record id**, and it reads oldest-first — the opposite of every
     /// other list in the family.
-    func testTheThreadQueryMatchesOnDidAgainstTheTargetIdAndReadsForward() async throws {
+    func testTheThreadQueryMatchesOnIdAgainstTheTargetIdAndReadsForward() async throws {
         let mock = MockFapiClient()
         mock.responder = { _ in try makeResponse(data: [] as [Any]) }
         _ = try await PublishService(fapi: mock).fetchRemarks(on: "text-txid-001")
@@ -168,11 +168,31 @@ final class PublishServiceTests: XCTestCase {
         XCTAssertEqual(sent["entity"] as? String, "remark")
         let query = try XCTUnwrap(sent["query"] as? [String: Any])
         let terms = try XCTUnwrap(query["terms"] as? [String: Any])
-        XCTAssertEqual(terms["fields"] as? [String], ["onDid"])
+        XCTAssertEqual(terms["fields"] as? [String], ["onId"])
         XCTAssertEqual(terms["values"] as? [String], ["text-txid-001"])
 
         let sort = try XCTUnwrap(sent["sort"] as? [[String: String]])
         XCTAssertEqual(sort.first?["order"], "asc")
+    }
+
+    /// The whole thread is one search on the indexer's `rootId`, in carve
+    /// order so a parent comes before its replies, deleted rows kept.
+    func testTheWholeThreadReadsByRootIdInCarveOrder() async throws {
+        let mock = MockFapiClient()
+        mock.responder = { _ in try makeResponse(data: [] as [Any]) }
+        _ = try await PublishService(fapi: mock).fetchRemarkThread(root: "W1", after: ["1300", "R9"])
+
+        let sent = try body(mock.recorded[0])
+        XCTAssertEqual(sent["entity"] as? String, "remark")
+        let query = try XCTUnwrap(sent["query"] as? [String: Any])
+        let terms = try XCTUnwrap(query["terms"] as? [String: Any])
+        XCTAssertEqual(terms["fields"] as? [String], ["rootId"])
+        XCTAssertEqual(terms["values"] as? [String], ["W1"])
+        XCTAssertNil(query["equals"], "a deleted remark still holds its replies")
+        let sort = try XCTUnwrap(sent["sort"] as? [[String: String]])
+        XCTAssertEqual(sort.first?["field"], "birthHeight")
+        XCTAssertEqual(sort.first?["order"], "asc")
+        XCTAssertEqual(sent["after"] as? [String], ["1300", "R9"])
     }
 
     // MARK: - rows

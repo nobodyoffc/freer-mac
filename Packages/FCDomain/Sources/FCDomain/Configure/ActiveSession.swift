@@ -3665,14 +3665,21 @@ public final class ActiveSession {
 
     /// Anchor a remark to something already published.
     ///
-    /// `onDid` is the **target's record id** — its publish txid — which
+    /// `onId` is the **target's record id** — its publish txid — which
     /// is this app's convention for the field; see ``Remark``. The
     /// remark's own body, if it has one, is at `did`, stored the same
     /// way a text's body is.
+    ///
+    /// The record kept here is stamped with the `rootId` and `depth` the
+    /// indexer will give it — under the cached remark `onId` names, one
+    /// level below it, or else at the top of `onId`'s own thread — so a
+    /// broadcast reply shows in its thread before a block has seen it.
+    /// `rootId` overrides the thread when the parent is not cached.
     @discardableResult
     public func carveRemarkPublishOnChain(
         title: String,
-        onDid: String,
+        onId: String,
+        rootId: String? = nil,
         did: String? = nil,
         lang: String? = nil,
         authors: [String]? = nil,
@@ -3687,7 +3694,7 @@ public final class ActiveSession {
         let list = (authors?.isEmpty ?? true) ? nil : authors
         let carvedLocas = await carveFormLocas(locas ?? publishBody.carvedLocas(did: did))
         let feipJson = try RemarkFeip.publishCarve(
-            title: title, onDid: onDid, did: did, lang: lang,
+            title: title, onId: onId, did: did, lang: lang,
             authors: list, format: format, summary: summary,
             locas: carvedLocas
         )
@@ -3698,9 +3705,14 @@ public final class ActiveSession {
         )
         let txid = result.remoteTxid
 
+        let parent: Remark? = try? remarks.get(id: onId)
+        let threadRoot = rootId ?? parent.map { $0.rootId ?? $0.id } ?? onId
+        let level = parent.map { ($0.depth ?? 1) + 1 } ?? 1
         if let draftId, var promoted = try? remarks.promoteDraft(id: draftId, toTxid: txid) {
             // A draft never had locations; the upload just gave it some.
             promoted.locas = carvedLocas
+            promoted.rootId = threadRoot
+            promoted.depth = level
             try? remarks.upsert(promoted)
             return promoted
         }
@@ -3710,7 +3722,9 @@ public final class ActiveSession {
             title: title,
             ver: "1",
             did: did,
-            onDid: onDid,
+            onId: onId,
+            rootId: threadRoot,
+            depth: level,
             authors: list,
             lang: lang,
             format: format,
@@ -3736,7 +3750,6 @@ public final class ActiveSession {
     public func carveRemarkUpdateOnChain(
         remarkId: String,
         title: String,
-        onDid: String,
         did: String? = nil,
         lang: String? = nil,
         authors: [String]? = nil,
@@ -3754,7 +3767,7 @@ public final class ActiveSession {
         let carvedLocas = await carveFormLocas(locas ?? publishBody.carvedLocas(
             did: did, keeping: existing?.locas, previousDid: existing?.did))
         let feipJson = try RemarkFeip.updateCarve(
-            remarkId: remarkId, title: title, onDid: onDid, did: did,
+            remarkId: remarkId, title: title, did: did,
             lang: lang, authors: list, format: format, summary: summary,
             locas: carvedLocas
         )
@@ -3767,7 +3780,6 @@ public final class ActiveSession {
 
         if var record = try? remarks.get(id: remarkId) {
             record.title = title
-            record.onDid = onDid
             record.did = did
             record.lang = lang
             record.authors = list

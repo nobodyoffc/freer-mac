@@ -285,7 +285,7 @@ final class MediaCarveTests: XCTestCase {
     // MARK: - remarks
 
     /// A remark anchors to a sound or a video exactly as it does to a
-    /// text or an image: `onDid` is the target's record id, whatever
+    /// text or an image: `onId` is the target's record id, whatever
     /// kind of record that is. This is what lets one
     /// `RemarkThreadView` serve the whole family.
     func testARemarkAnchorsToEveryMediaKindTheSameWay() async throws {
@@ -298,12 +298,12 @@ final class MediaCarveTests: XCTestCase {
 
             let target = "\(kind.rawValue)-txid-001"
             let remark = try await session.carveRemarkPublishOnChain(
-                title: "Well made", onDid: target, summary: "Nicely done.")
+                title: "Well made", onId: target, summary: "Nicely done.")
 
             let raw = Data(fromHex: try XCTUnwrap(broadcast.value))
             XCTAssertNotNil(raw.range(of: Data(#""sn":"22""#.utf8)))
-            XCTAssertNotNil(raw.range(of: Data(#""onDid":"\#(target)""#.utf8)))
-            XCTAssertEqual(remark.onDid, target)
+            XCTAssertNotNil(raw.range(of: Data(#""onId":"\#(target)""#.utf8)))
+            XCTAssertEqual(remark.onId, target)
             XCTAssertEqual(try session.remarks.all(on: target).count, 1)
         }
     }

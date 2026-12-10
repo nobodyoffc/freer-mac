@@ -8,14 +8,15 @@ import Foundation
 /// ```json
 /// {"type":"FEIP","sn":"22","ver":"1","name":"Remark",
 ///  "data":{"op":"publish","title":"Errata for section 3",
-///          "onDid":"<target publish txid>","did":"…",
+///          "onId":"<target publish txid>","did":"…",
 ///          "summary":"Suggested correction."}}
 /// ```
 ///
 /// Everything ``TextFeip`` says applies here, with the two differences
 /// the protocols have: the subject field is **`remarkId`** / and there
-/// is **`onDid`**, which this app fills with the *target's record id*
-/// (see ``Remark``). A remark carries no `type`.
+/// is **`onId`**, which this app fills with the *target's record id*
+/// (see ``Remark``). `onId` is set at publish and an update cannot carry
+/// it. A remark carries no `type`.
 public enum RemarkFeip {
 
     public static let sn = "22"
@@ -52,7 +53,7 @@ public enum RemarkFeip {
             case .noRemarkIds:
                 return "RemarkFeip: no remarks given"
             case .noTarget:
-                return "RemarkFeip: a remark needs something to be about — onDid was empty"
+                return "RemarkFeip: a remark needs something to be about — onId was empty"
             case .rateOutOfRange(let r):
                 return "RemarkFeip: a rating is 0 to 5, not \(r)"
             case .tooLarge(let bytes):
@@ -66,7 +67,7 @@ public enum RemarkFeip {
     public static func publishOp(
         title: String?,
         did: String? = nil,
-        onDid: String? = nil,
+        onId: String? = nil,
         lang: String? = nil,
         authors: [String]? = nil,
         format: String? = nil,
@@ -76,7 +77,7 @@ public enum RemarkFeip {
         var dict: [String: Any] = ["op": Op.publish.rawValue]
         put(&dict, "title", title)
         put(&dict, "did", did)
-        put(&dict, "onDid", onDid)
+        put(&dict, "onId", onId)
         put(&dict, "lang", lang)
         if let authors, !authors.isEmpty { dict["authors"] = authors }
         put(&dict, "format", format)
@@ -87,12 +88,12 @@ public enum RemarkFeip {
 
     /// Sends every mutable field, for the reason ``TextFeip/updateOp``
     /// documents: the reference parser copies nulls onto the entity, so
-    /// an omitted field is a cleared field.
+    /// an omitted field is a cleared field. `onId` is not one: it is
+    /// fixed at publish, so a remark's replies stay in its thread.
     public static func updateOp(
         remarkId: String,
         title: String?,
         did: String? = nil,
-        onDid: String? = nil,
         lang: String? = nil,
         authors: [String]? = nil,
         format: String? = nil,
@@ -102,7 +103,6 @@ public enum RemarkFeip {
         var dict: [String: Any] = ["op": Op.update.rawValue, "remarkId": remarkId]
         put(&dict, "title", title)
         put(&dict, "did", did)
-        put(&dict, "onDid", onDid)
         put(&dict, "lang", lang)
         if let authors, !authors.isEmpty { dict["authors"] = authors }
         put(&dict, "format", format)
@@ -159,12 +159,12 @@ public enum RemarkFeip {
 
     // MARK: - complete carves
 
-    /// A publish carve. **`onDid` is required here even though the
+    /// A publish carve. **`onId` is required here even though the
     /// protocol lists it as optional**: a remark about nothing is a
     /// text with extra steps, and the pane has no way to show one.
     public static func publishCarve(
         title: String,
-        onDid: String,
+        onId: String,
         did: String? = nil,
         lang: String? = nil,
         authors: [String]? = nil,
@@ -175,11 +175,11 @@ public enum RemarkFeip {
         guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw Failure.emptyTitle
         }
-        guard !onDid.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        guard !onId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw Failure.noTarget
         }
         return try sized(envelope(opJson: publishOp(
-            title: title, did: did, onDid: onDid, lang: lang,
+            title: title, did: did, onId: onId, lang: lang,
             authors: authors, format: format, summary: summary, locas: locas
         )))
     }
@@ -187,7 +187,6 @@ public enum RemarkFeip {
     public static func updateCarve(
         remarkId: String,
         title: String,
-        onDid: String,
         did: String? = nil,
         lang: String? = nil,
         authors: [String]? = nil,
@@ -199,11 +198,8 @@ public enum RemarkFeip {
         guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw Failure.emptyTitle
         }
-        guard !onDid.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw Failure.noTarget
-        }
         return try sized(envelope(opJson: updateOp(
-            remarkId: remarkId, title: title, did: did, onDid: onDid,
+            remarkId: remarkId, title: title, did: did,
             lang: lang, authors: authors, format: format, summary: summary, locas: locas
         )))
     }
@@ -212,7 +208,7 @@ public enum RemarkFeip {
     public static func remainingSummaryBytes(
         remarkId: String? = nil,
         title: String,
-        onDid: String,
+        onId: String? = nil,
         did: String? = nil,
         lang: String? = nil,
         authors: [String]? = nil,
@@ -224,11 +220,11 @@ public enum RemarkFeip {
         let opJson: String?
         if let remarkId, !remarkId.isEmpty {
             opJson = try? updateOp(
-                remarkId: remarkId, title: title, did: did, onDid: onDid,
+                remarkId: remarkId, title: title, did: did,
                 lang: lang, authors: authors, format: format, summary: probe, locas: locas)
         } else {
             opJson = try? publishOp(
-                title: title, did: did, onDid: onDid,
+                title: title, did: did, onId: onId,
                 lang: lang, authors: authors, format: format, summary: probe, locas: locas)
         }
         let json = opJson.map(envelope(opJson:)) ?? ""

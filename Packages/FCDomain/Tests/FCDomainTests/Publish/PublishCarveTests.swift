@@ -255,7 +255,7 @@ final class PublishCarveTests: XCTestCase {
 
     // MARK: - remark
 
-    /// `onDid` is the target's **record id**, and the subject field is
+    /// `onId` is the target's **record id**, and the subject field is
     /// `remarkId` — the two places a copy of the Text file would be
     /// wrong in a way nothing else catches.
     func testARemarkAnchorsToTheTargetsRecordId() async throws {
@@ -265,14 +265,14 @@ final class PublishCarveTests: XCTestCase {
         try stage(mock, senderFid: session.mainFid, txid: "remark-txid", onBroadcast: { broadcast.value = $0 })
 
         let remark = try await session.carveRemarkPublishOnChain(
-            title: "Errata for section 3", onDid: "text-txid-001",
+            title: "Errata for section 3", onId: "text-txid-001",
             did: "cafebabe", summary: "Suggested correction."
         )
 
         let raw = Data(fromHex: try XCTUnwrap(broadcast.value))
         XCTAssertNotNil(raw.range(of: Data(#""sn":"22""#.utf8)))
         XCTAssertNotNil(raw.range(of: Data(#""name":"Remark""#.utf8)))
-        XCTAssertNotNil(raw.range(of: Data(#""onDid":"text-txid-001""#.utf8)))
+        XCTAssertNotNil(raw.range(of: Data(#""onId":"text-txid-001""#.utf8)))
         XCTAssertNil(raw.range(of: Data("remarkId".utf8)), "publish never names its own id")
         // The envelope's own `"type":"FEIP"` is the only `type` a
         // remark carve may contain — a second one would mean the Text
@@ -283,28 +283,48 @@ final class PublishCarveTests: XCTestCase {
         )
 
         XCTAssertEqual(remark.id, "remark-txid")
-        XCTAssertEqual(remark.onDid, "text-txid-001")
+        XCTAssertEqual(remark.onId, "text-txid-001")
+        XCTAssertEqual(remark.rootId, "text-txid-001", "a remark on a work heads the work's thread")
         XCTAssertEqual(try session.remarks.all(on: "text-txid-001").count, 1)
     }
 
-    func testRemarkUpdateNamesTheRemarkAndKeepsItsTarget() async throws {
+    func testRemarkUpdateNamesTheRemarkAndCarriesNoTarget() async throws {
         let mock = MockFapiClient()
         let session = try makeSession(fapi: mock)
         let broadcast = Captured()
         try stage(mock, senderFid: session.mainFid, txid: "r-upd", onBroadcast: { broadcast.value = $0 })
 
         try session.remarks.upsert(Remark(
-            id: "R1", title: "Errata", ver: "1", onDid: "T1",
+            id: "R1", title: "Errata", ver: "1", onId: "T1",
             publisher: session.liveFid, onChain: true
         ))
         _ = try await session.carveRemarkUpdateOnChain(
-            remarkId: "R1", title: "Errata (v2)", onDid: "T1"
+            remarkId: "R1", title: "Errata (v2)"
         )
 
         let raw = Data(fromHex: try XCTUnwrap(broadcast.value))
         XCTAssertNotNil(raw.range(of: Data(#""remarkId":"R1""#.utf8)))
-        XCTAssertNotNil(raw.range(of: Data(#""onDid":"T1""#.utf8)))
+        XCTAssertNil(raw.range(of: Data(#""onId""#.utf8)), "onId is fixed at publish")
         XCTAssertEqual(try session.remarks.get(id: "R1")?.ver, "2")
+        XCTAssertEqual(try session.remarks.get(id: "R1")?.onId, "T1")
+    }
+
+    /// A reply joins its parent's thread before any block has seen it,
+    /// stamped with the rootId the indexer will give it.
+    func testAReplyIsStampedWithItsParentsThread() async throws {
+        let mock = MockFapiClient()
+        let session = try makeSession(fapi: mock)
+        try stage(mock, senderFid: session.mainFid, txid: "reply-txid", onBroadcast: { _ in })
+
+        try session.remarks.upsert(Remark(
+            id: "R1", title: "Errata", onId: "T1", rootId: "T1", depth: 1, publisher: "someone", onChain: true
+        ))
+        let reply = try await session.carveRemarkPublishOnChain(title: "Agreed", onId: "R1")
+
+        XCTAssertEqual(reply.onId, "R1")
+        XCTAssertEqual(reply.rootId, "T1")
+        XCTAssertEqual(reply.depth, 2)
+        XCTAssertEqual(try session.remarks.thread(root: "T1").map(\.id), ["R1", "reply-txid"])
     }
 
     func testRemarkDeleteUsesRemarkIds() async throws {
@@ -313,7 +333,7 @@ final class PublishCarveTests: XCTestCase {
         let broadcast = Captured()
         try stage(mock, senderFid: session.mainFid, txid: "r-del", onBroadcast: { broadcast.value = $0 })
 
-        try session.remarks.upsert(Remark(id: "R1", onDid: "T1", publisher: session.liveFid, onChain: true))
+        try session.remarks.upsert(Remark(id: "R1", onId: "T1", publisher: session.liveFid, onChain: true))
         _ = try await session.carveRemarkDeleteOnChain(remarkIds: ["R1"])
 
         let raw = Data(fromHex: try XCTUnwrap(broadcast.value))
@@ -551,7 +571,7 @@ final class PublishCarveTests: XCTestCase {
         manager = try ConfigureManager(baseDirectory: baseDir.appendingPathComponent("second"))
         (session, broadcast) = try fresh()
         let remark = try await session.carveRemarkPublishOnChain(
-            title: "Note", onDid: String(repeating: "ef", count: 32), did: did
+            title: "Note", onId: String(repeating: "ef", count: 32), did: did
         )
         XCTAssertNotNil(Data(fromHex: try XCTUnwrap(broadcast.value)).range(of: fragment))
         XCTAssertEqual(remark.locas, [diskA])

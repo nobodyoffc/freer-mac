@@ -74,13 +74,13 @@ final class TextTests: XCTestCase {
 
     func testAPublishWithoutATitleIsRefused() {
         XCTAssertThrowsError(try TextFeip.publishCarve(title: "   "))
-        XCTAssertThrowsError(try RemarkFeip.publishCarve(title: "", onDid: "abc"))
+        XCTAssertThrowsError(try RemarkFeip.publishCarve(title: "", onId: "abc"))
     }
 
     /// A remark about nothing is a text with extra steps, and the
     /// thread view has no way to place one.
     func testARemarkWithoutATargetIsRefused() {
-        XCTAssertThrowsError(try RemarkFeip.publishCarve(title: "t", onDid: "  "))
+        XCTAssertThrowsError(try RemarkFeip.publishCarve(title: "t", onId: "  "))
     }
 
     /// The size guard is on the carve, not the op, so it runs before a
@@ -120,9 +120,11 @@ final class TextTests: XCTestCase {
         XCTAssertTrue(text.contains(#""textId":"T1""#))
         XCTAssertFalse(text.contains("remarkId"))
 
-        let remark = try RemarkFeip.updateCarve(remarkId: "R1", title: "t", onDid: "T1")
+        let remark = try RemarkFeip.updateCarve(remarkId: "R1", title: "t")
         XCTAssertTrue(remark.contains(#""remarkId":"R1""#))
         XCTAssertFalse(remark.contains(#""textId""#))
+        // onId is fixed at publish: an update that carried it would be ignored.
+        XCTAssertFalse(remark.contains(#""onId""#))
     }
 
     /// The reference parser assigns nulls onto the entity, so an
@@ -271,10 +273,10 @@ final class TextTests: XCTestCase {
     /// The remark model differs from the text model by exactly two
     /// fields, and a port that copies one file into the other is how
     /// they stop differing.
-    func testARemarkHasOnDidAndNoType() throws {
-        let json = #"{"id":"R1","title":"Errata","onDid":"T1","did":"abc","ver":"2"}"#
+    func testARemarkHasOnIdAndNoType() throws {
+        let json = #"{"id":"R1","title":"Errata","onId":"T1","did":"abc","ver":"2"}"#
         let row = try JSONDecoder().decode(Remark.self, from: Data(json.utf8))
-        XCTAssertEqual(row.onDid, "T1")
+        XCTAssertEqual(row.onId, "T1")
         XCTAssertEqual(row.did, "abc")
         XCTAssertEqual(row.edition, 2)
 

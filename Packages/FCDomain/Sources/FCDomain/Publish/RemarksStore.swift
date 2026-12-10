@@ -66,7 +66,15 @@ public struct RemarksStore {
     /// does.
     public func all(on targetId: String) throws -> [Remark] {
         try all()
-            .filter { $0.onDid == targetId }
+            .filter { $0.onId == targetId }
+            .sorted { ($0.birthTime ?? $0.lastTime ?? 0) < ($1.birthTime ?? $1.lastTime ?? 0) }
+    }
+
+    /// The cached whole thread under `rootId` — replies included — in
+    /// the order the remarks were made.
+    public func thread(root rootId: String) throws -> [Remark] {
+        try all()
+            .filter { $0.rootId == rootId }
             .sorted { ($0.birthTime ?? $0.lastTime ?? 0) < ($1.birthTime ?? $1.lastTime ?? 0) }
     }
 

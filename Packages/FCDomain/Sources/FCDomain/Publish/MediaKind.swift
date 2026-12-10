@@ -14,7 +14,7 @@ import Foundation
 /// Construct four, and the reason is that Construct's records really
 /// did differ — Code's `protocols`, Service's prices, App's
 /// `downloads` — while these differ in no field at all. Text stays its
-/// own type because it has `type` and Remark because it has `onDid`;
+/// own type because it has `type` and Remark because it has `onId`;
 /// three copies of a file with *no* distinguishing field would only
 /// drift apart.
 ///
