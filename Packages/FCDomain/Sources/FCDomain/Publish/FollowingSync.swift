@@ -4,8 +4,9 @@ import FCStorage
 /// Fetches what followed contacts have published since the last pass —
 /// run once at login, and from a Following tab's Refresh.
 ///
-/// **Who is followed.** Contacts with `seeStatement` on, for
-/// statements; with `seeWritings` on, for texts, images, sounds and
+/// **Who is followed.** Contacts followed for the kind — FEIP12
+/// `follow` on and the kind not in `followMute` — for statements,
+/// texts, images, sounds and
 /// videos. See ``FollowedKind/follows(_:)``.
 ///
 /// **Two fetches per index, at most.**

@@ -1959,8 +1959,9 @@
 "Memo" = "备注";
 "Detail" = "详情";
 "Permissions" = "权限";
-"See statement" = "查看声明";
-"See writings" = "查看文章";
+"Follow" = "关注";
+"All kinds" = "全部类别";
+"%lld of %lld kinds" = "%2$lld 类中的 %1$lld 类";
 "Add contact" = "添加联系人";
 "Edit contact" = "编辑联系人";
 "Its carve has not confirmed yet. Edit it once a block confirms it; one still unconfirmed after 2 hours is dropped at the next refresh." = "其上链尚未确认。请在区块确认后再编辑；2 小时后仍未确认的会在下次刷新时被丢弃。";
@@ -4210,3 +4211,4 @@
 "%@ is in Downloads and open in Finder. Quit Freer, then drag Freer from that window into Applications and replace the old one." = "%@ 已存入“下载”并在访达中打开。请退出 Freer，然后把窗口中的 Freer 拖到“应用程序”中替换旧版本。";
 "Could not read Freer's record on the chain. Check the network and try again." = "无法读取链上的 Freer 记录，请检查网络后重试。";
 "Could not read Freer's record on the chain: %@" = "无法读取链上的 Freer 记录：%@";
+"Read the statement" = "阅读声明";

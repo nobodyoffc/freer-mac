@@ -74,15 +74,12 @@ public enum FollowedKind: String, Codable, Sendable, CaseIterable {
         }
     }
 
-    /// Statements follow `seeStatement`; everything else `seeWritings`.
+    /// FEIP12 `follow` / `followMute` — ``Contact/isFollowed(_:)``.
     /// A contact that is deleted, or being deleted, follows nothing —
     /// the same rule ``ContactLabels`` uses for showing its name.
     public func follows(_ contact: Contact) -> Bool {
         if contact.active == false || contact.deletePendingTxid != nil { return false }
-        switch self {
-        case .statement: return contact.seeStatement == true
-        default: return contact.seeWritings == true
-        }
+        return contact.isFollowed(rawValue)
     }
 }
 

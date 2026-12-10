@@ -132,8 +132,9 @@ public struct ConstructFollowingStore {
 /// tab, and from that tab's Refresh — never at login or in the
 /// background.
 ///
-/// **Who is followed:** contacts with `seeWritings` on, the switch the
-/// writings feed uses — see ``FollowedKind/follows(_:)``.
+/// **Who is followed:** contacts followed for this kind — FEIP12
+/// `follow` on and the kind not in `followMute`; see
+/// ``Contact/isFollowed(_:)``.
 ///
 /// **New, updated, stopped.** The record's last op, read from the kind's
 /// `<index>_history`, says which: publish is new; update and recover
@@ -162,7 +163,9 @@ public struct ConstructFollowingSync {
     /// One pass of `kind`. Returns how many rows became unread. Throws
     /// when the chain could not be read; what was kept stays as it was.
     public func run<R: FollowableConstruct>(_ kind: ConstructKind, as type: R.Type) async throws -> Int {
-        let followed = Set(((try? contacts.all()) ?? []).filter { FollowedKind.text.follows($0) }.map(\.id))
+        let followed = Set(((try? contacts.all()) ?? []).filter {
+            $0.isFollowed(kind.rawValue) && $0.deletePendingTxid == nil
+        }.map(\.id))
         let rows = store.rows(kind, as: type)
 
         // Drop rows whose owner is no longer followed.

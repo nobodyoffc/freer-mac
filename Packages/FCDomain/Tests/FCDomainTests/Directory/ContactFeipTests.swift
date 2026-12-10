@@ -17,8 +17,10 @@ final class ContactFeipTests: XCTestCase {
         var contact = Contact(id: fid)
         contact.titles = ["Friend", "Engineer"]
         contact.memo = "quote \" and slash \\ survive"
-        contact.seeStatement = true
-        // seeWritings deliberately nil → key absent, like Gson.
+        contact.follow = true
+        contact.followMute = ["image"]
+        // Older flags are never written again.
+        contact.seeWritings = true
 
         let json = try ContactFeip.detailJson(for: contact)
         let obj = try XCTUnwrap(
@@ -27,9 +29,10 @@ final class ContactFeipTests: XCTestCase {
         XCTAssertEqual(obj["fid"] as? String, fid)
         XCTAssertEqual(obj["titles"] as? [String], ["Friend", "Engineer"])
         XCTAssertEqual(obj["memo"] as? String, "quote \" and slash \\ survive")
-        XCTAssertEqual(obj["seeStatement"] as? Bool, true)
+        XCTAssertEqual(obj["follow"] as? Bool, true)
+        XCTAssertEqual(obj["followMute"] as? [String], ["image"])
         XCTAssertNil(obj["seeWritings"])
-        XCTAssertEqual(obj.count, 4)
+        XCTAssertEqual(obj.count, 5)
     }
 
     func testOpPayloadShapes() throws {

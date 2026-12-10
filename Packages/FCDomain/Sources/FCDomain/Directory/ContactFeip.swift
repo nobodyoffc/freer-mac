@@ -46,8 +46,10 @@ public enum ContactFeip {
         var dict: [String: Any] = ["fid": contact.id]
         if let v = contact.titles { dict["titles"] = v }
         if let v = contact.memo { dict["memo"] = v }
-        if let v = contact.seeStatement { dict["seeStatement"] = v }
-        if let v = contact.seeWritings { dict["seeWritings"] = v }
+        var c = contact
+        c.normalizeFollow()
+        if let v = c.follow { dict["follow"] = v }
+        if let v = c.followMute, !v.isEmpty { dict["followMute"] = v }
         return try jsonString(dict)
     }
 

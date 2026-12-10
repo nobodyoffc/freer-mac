@@ -6,7 +6,7 @@ import FCCore
 /// One row of the on-chain `contact` index as returned by `base.search`.
 /// Mirrors the wire fields of the Java `feipData.Contact` *before*
 /// `parseDetail` runs: the human-readable detail (fid / titles / memo /
-/// seeStatement / seeWritings) is inside `cipher`, encrypted to the
+/// follow / followMute) is inside `cipher`, encrypted to the
 /// owner's own pubkey when the contact was carved.
 public struct OnChainContactRecord: Decodable, Sendable {
     /// sha256x2 of the carve — NOT the contact's FID. The FID only
@@ -28,6 +28,9 @@ struct OnChainContactDetail: Decodable {
     var fid: String?
     var titles: [String]?
     var memo: String?
+    var follow: Bool?
+    var followMute: [String]?
+    /// FEIP12 before `follow`; see ``Contact/normalizeFollow()``.
     var seeStatement: Bool?
     var seeWritings: Bool?
 }

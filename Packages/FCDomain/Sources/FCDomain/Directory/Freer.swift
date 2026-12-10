@@ -60,7 +60,7 @@ public extension Contact {
 
     /// Return a new ``Contact`` with on-chain fields overwritten from
     /// `freer`. Preserves locally-edited detail (``titles``, ``memo``,
-    /// ``seeStatement``, ``seeWritings``, ``pinnedAt``, ``addedAt``).
+    /// ``follow``, ``followMute``, ``pinnedAt``, ``addedAt``).
     /// `updatedAt` is bumped so the store sees a change.
     ///
     /// ``Contact/onChain`` is deliberately left alone: it means "my

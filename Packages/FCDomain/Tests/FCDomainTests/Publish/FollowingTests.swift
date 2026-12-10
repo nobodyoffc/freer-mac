@@ -84,13 +84,45 @@ final class FollowingTests: XCTestCase {
 
     func testKindsFollowTheRightFlag() {
         var c = Contact(id: "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK")
+        XCTAssertFalse(FollowedKind.text.follows(c))
+        c.follow = true
+        XCTAssertTrue(FollowedKind.statement.follows(c))
+        XCTAssertTrue(FollowedKind.video.follows(c))
+        XCTAssertTrue(c.isFollowed("code"))
+        c.followMute = ["video", "somethingNew"]
+        XCTAssertFalse(FollowedKind.video.follows(c))
+        XCTAssertTrue(FollowedKind.text.follows(c))
+        XCTAssertFalse(c.isFollowed("somethingNew"))
+        c.active = false
+        XCTAssertFalse(FollowedKind.statement.follows(c))
+    }
+
+    func testOlderSeeFlagsReadAsFollow() {
+        var c = Contact(id: "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK")
         c.seeStatement = true
         XCTAssertTrue(FollowedKind.statement.follows(c))
         XCTAssertFalse(FollowedKind.text.follows(c))
-        c.seeWritings = true
-        XCTAssertTrue(FollowedKind.video.follows(c))
-        c.active = false
-        XCTAssertFalse(FollowedKind.statement.follows(c))
+        XCTAssertFalse(c.isFollowed("app"))
+        c.normalizeFollow()
+        XCTAssertEqual(c.follow, true)
+        XCTAssertEqual(c.followMute, Contact.followKinds.filter { $0 != "statement" })
+        XCTAssertNil(c.seeStatement)
+        XCTAssertTrue(FollowedKind.statement.follows(c))
+        XCTAssertFalse(FollowedKind.text.follows(c))
+
+        var w = Contact(id: "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK")
+        w.seeStatement = false
+        w.seeWritings = true
+        w.normalizeFollow()
+        XCTAssertEqual(w.followMute, ["statement"])
+        XCTAssertTrue(w.isFollowed("protocol"))
+
+        var none = Contact(id: "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK")
+        none.seeStatement = false
+        none.seeWritings = false
+        none.normalizeFollow()
+        XCTAssertEqual(none.follow, false)
+        XCTAssertNil(none.followMute)
     }
 
     // MARK: - store

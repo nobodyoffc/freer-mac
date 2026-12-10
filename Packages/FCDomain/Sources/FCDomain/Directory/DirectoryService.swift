@@ -874,8 +874,11 @@ public struct DirectoryService {
             contact.deletePendingTxid = nil
             contact.titles = detail.titles
             contact.memo = detail.memo
+            contact.follow = detail.follow
+            contact.followMute = detail.followMute
             contact.seeStatement = detail.seeStatement
             contact.seeWritings = detail.seeWritings
+            contact.normalizeFollow()
             contact.birthTime = record.birthTime
             if let h = record.lastHeight { contact.lastHeight = h }
             contact.active = record.active

@@ -10,7 +10,7 @@ import FCCore
 /// facts (`cid`, `pubkey`, `balance`, …) are populated lazily — when
 /// the wallet syncs them or a FAPI `freer.byIds` lookup runs — and
 /// are all optional. Locally editable detail lives in `titles`,
-/// `memo`, `seeStatement`, `seeWritings`.
+/// `memo`, `follow`, `followMute`.
 ///
 /// `pinnedAt` / `addedAt` / `updatedAt` are Mac-local UX additions —
 /// Android doesn't pin contacts. They're never serialized on-chain.
@@ -83,6 +83,15 @@ public struct Contact: Codable, Equatable, Hashable, Sendable, Identifiable {
 
     public var titles: [String]?
     public var memo: String?
+    /// Follow this contact's records: every kind in
+    /// ``Contact/followKinds`` but ``followMute`` (FEIP12). Nil reads as
+    /// not followed — see ``isFollowed(_:)``.
+    public var follow: Bool?
+    /// Kinds left out while ``follow`` is on. Nil or empty: none. Names
+    /// this client does not know are kept, and ignored.
+    public var followMute: [String]?
+    /// FEIP12 before ``follow``: read from older records, never written.
+    /// See ``normalizeFollow()``.
     public var seeStatement: Bool?
     public var seeWritings: Bool?
 
@@ -131,8 +140,8 @@ public struct Contact: Codable, Equatable, Hashable, Sendable, Identifiable {
         pubkey: Data? = nil,
         titles: [String]? = nil,
         memo: String? = nil,
-        seeStatement: Bool? = nil,
-        seeWritings: Bool? = nil,
+        follow: Bool? = nil,
+        followMute: [String]? = nil,
         onChain: Bool? = nil,
         pinnedAt: Date? = nil,
         addedAt: Date = Date(),
@@ -143,12 +152,56 @@ public struct Contact: Codable, Equatable, Hashable, Sendable, Identifiable {
         self.pubkey = pubkey
         self.titles = titles
         self.memo = memo
-        self.seeStatement = seeStatement
-        self.seeWritings = seeWritings
+        self.follow = follow
+        self.followMute = followMute
         self.onChain = onChain
         self.pinnedAt = pinnedAt
         self.addedAt = addedAt
         self.updatedAt = updatedAt
+    }
+}
+
+// MARK: - following (FEIP12 follow / followMute)
+
+public extension Contact {
+
+    /// The kinds a contact can be followed for, named by their chain
+    /// index — Android's `Contact.FOLLOW_KINDS`, in the same order.
+    static let followKinds: [String] = [
+        "statement", "text", "image", "video", "sound",
+        "app", "service", "protocol", "code",
+    ]
+
+    /// Whether this contact's records of `kind` are followed: not
+    /// deleted, ``follow`` on and `kind` not muted. A record with only
+    /// the older `seeStatement` / `seeWritings` is read as
+    /// ``normalizeFollow()`` would.
+    func isFollowed(_ kind: String) -> Bool {
+        guard Self.followKinds.contains(kind), active != false else { return false }
+        if follow == nil, seeStatement != nil || seeWritings != nil {
+            return kind == "statement" ? seeStatement == true : seeWritings == true
+        }
+        return follow == true && !(followMute ?? []).contains(kind)
+    }
+
+    /// Moves an older record's `seeStatement` / `seeWritings` into
+    /// ``follow`` / ``followMute`` and clears them, so they are not
+    /// written again: follow is on when either was; statements are
+    /// muted when only writings were on, everything else when only
+    /// statements were.
+    mutating func normalizeFollow() {
+        if follow == nil, seeStatement != nil || seeWritings != nil {
+            let statement = seeStatement == true
+            let writings = seeWritings == true
+            let on = statement || writings
+            follow = on
+            let mute = on
+                ? Self.followKinds.filter { !($0 == "statement" ? statement : writings) }
+                : []
+            followMute = mute.isEmpty ? nil : mute
+        }
+        seeStatement = nil
+        seeWritings = nil
     }
 }
 

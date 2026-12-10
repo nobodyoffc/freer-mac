@@ -33,8 +33,10 @@ struct ContactEditorSheet: View {
     @State private var fid: String = ""
     @State private var titlesInput: String = ""
     @State private var memo: String = ""
-    @State private var seeStatement: Bool = false
-    @State private var seeWritings: Bool = false
+    /// FEIP12 `follow` / `followMute`: on, every kind, for a new contact.
+    @State private var follow: Bool = true
+    @State private var followMute: [String] = []
+    @State private var showFollowKinds: Bool = false
 
     @State private var saveError: String?
     @State private var saving: Bool = false
@@ -184,9 +186,17 @@ struct ContactEditorSheet: View {
                     Text("Detail")
                 }
 
-                Section("Permissions") {
-                    Toggle("See statement", isOn: $seeStatement)
-                    Toggle("See writings",  isOn: $seeWritings)
+                Section("Following") {
+                    Toggle("Follow", isOn: $follow)
+                    if follow {
+                        DisclosureGroup(isExpanded: $showFollowKinds) {
+                            ForEach(Contact.followKinds, id: \.self) { kind in
+                                Toggle(Self.followKindLabel(kind), isOn: followKindBinding(kind))
+                            }
+                        } label: {
+                            Text(followKindsSummary)
+                        }
+                    }
                 }
 
                 if let err = saveError {
@@ -391,8 +401,10 @@ struct ContactEditorSheet: View {
             fid = c.id
             titlesInput = (c.titles ?? []).joined(separator: ", ")
             memo = c.memo ?? ""
-            seeStatement = c.seeStatement ?? false
-            seeWritings = c.seeWritings ?? false
+            var setting = c
+            setting.normalizeFollow()
+            follow = setting.follow ?? true
+            followMute = follow ? (setting.followMute ?? []) : []
             // Surface what we already know about the on-chain side
             // so the editor doesn't pretend the contact is "fresh"
             // when it isn't. Pubkey lives in `Contact` as 33 raw
@@ -455,8 +467,8 @@ struct ContactEditorSheet: View {
                 id: fid,
                 titles: titlesField,
                 memo: memoField,
-                seeStatement: seeStatement,
-                seeWritings: seeWritings
+                follow: follow,
+                followMute: followMuteField
             )
             if let f = lookedUpFreer {
                 c = c.merging(f)
@@ -470,9 +482,59 @@ struct ContactEditorSheet: View {
             }
             c.titles = titlesField
             c.memo = memoField
-            c.seeStatement = seeStatement
-            c.seeWritings = seeWritings
+            c.follow = follow
+            c.followMute = followMuteField
+            c.seeStatement = nil
+            c.seeWritings = nil
             return c
+        }
+    }
+
+    // MARK: - following
+
+    private var followMuteField: [String]? {
+        follow && !followMute.isEmpty ? followMute : nil
+    }
+
+    /// "All kinds", or how many of them are on.
+    private var followKindsSummary: String {
+        let total = Contact.followKinds.count
+        let on = Contact.followKinds.filter { !followMute.contains($0) }.count
+        return on == total
+            ? String(localized: "All kinds")
+            : String(localized: "\(on) of \(total) kinds")
+    }
+
+    /// One kind's switch. Turning every kind off is not following at all.
+    private func followKindBinding(_ kind: String) -> Binding<Bool> {
+        Binding(
+            get: { !followMute.contains(kind) },
+            set: { on in
+                if on {
+                    followMute.removeAll { $0 == kind }
+                } else if !followMute.contains(kind) {
+                    followMute.append(kind)
+                }
+                if Contact.followKinds.allSatisfy({ followMute.contains($0) }) {
+                    follow = false
+                    followMute = []
+                }
+            }
+        )
+    }
+
+    static func followKindLabel(_ kind: String) -> String {
+        switch kind {
+        case "statement": return String(localized: "Statement")
+        case "text": return String(localized: "Text")
+        case "image": return String(localized: "Image")
+        case "video": return String(localized: "Video")
+        case "sound": return String(localized: "Sound")
+        case "app": return String(localized: "App")
+        case "service": return String(localized: "Service")
+        case "protocol": return String(localized: "Protocol")
+        case "code": return String(localized: "Code")
+        default: return kind
         }
     }
 
