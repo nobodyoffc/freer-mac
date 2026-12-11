@@ -85,6 +85,7 @@ struct MeetingView: View {
                 if let controlError {
                     CopyableText(controlError).font(.caption).foregroundStyle(.red)
                 }
+                topUp(s)
                 if let copied {
                     Text("Copied \(copied)").font(.caption).foregroundStyle(.secondary)
                         .lineLimit(1).truncationMode(.middle)
@@ -165,6 +166,19 @@ struct MeetingView: View {
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
         .shadow(radius: 8)
         .padding(16)
+    }
+
+    /// The FID that created the meeting pays the relay (§7.5): a top-up when it says the balance is out.
+    @ViewBuilder private func topUp(_ s: MacMeetingSession?) -> some View {
+        if let session = meetings.active {
+            if !meetings.isActive, let target = meetings.unpaidRelay {
+                RelayTopUpButton(session: session, target: target)
+            } else if meetings.isActive, let grace = s?.balanceLowGrace, let target = meetings.paidRelay {
+                Text("Your balance on the call relay is out. It ends the meeting for everyone in about \(grace) seconds unless you top up.")
+                    .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                RelayTopUpButton(session: session, target: target)
+            }
+        }
     }
 
     private func status(_ count: Int) -> String {

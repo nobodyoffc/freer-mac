@@ -29,6 +29,7 @@ struct CallView: View {
                     CopyableText(String(localized: "Audio claimed to be from \(calls.contactLabel(of: fid).map { "\(CallCenter.short(fid)) (\($0))" } ?? CallCenter.short(fid)) could not be verified and is silenced."))
                         .font(.caption).foregroundStyle(.red)
                 }
+                topUp
                 buttons
             }
             .padding(16)
@@ -63,6 +64,19 @@ struct CallView: View {
                             .help("Your label for this FID in Contacts")
                     }
                 }
+            }
+        }
+    }
+
+    /// The caller pays the relay (§7.5): a top-up when it says the balance is out.
+    @ViewBuilder private var topUp: some View {
+        if let session = calls.active {
+            if calls.phase == .ended, let target = calls.unpaidRelay {
+                RelayTopUpButton(session: session, target: target)
+            } else if calls.phase != .ended, let grace = calls.balanceLowGrace, let target = calls.relayTarget {
+                Text("Your balance on the call relay is out. It ends the call in about \(grace) seconds unless you top up.")
+                    .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                RelayTopUpButton(session: session, target: target)
             }
         }
     }

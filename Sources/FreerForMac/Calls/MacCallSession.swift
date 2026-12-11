@@ -16,7 +16,10 @@ import FCVoice
 /// not registered), start the audio.
 final class MacCallSession: CallRelayLink.Events, CallMedia.Listener, CallDirectPath.Listener, @unchecked Sendable {
 
-    enum State: Equatable { case connecting, ringing, connected, ended, failed(String) }
+    /// `unpaid`: the relay refused, or removed, the call for want of the
+    /// caller's balance (§7.5); `balanceLow`: the relay warned the caller,
+    /// who pays, that it will end the call in so many seconds.
+    enum State: Equatable { case connecting, ringing, connected, ended, failed(String), unpaid(String), balanceLow(Int) }
 
     /// Relayed audio uses 40 ms frames (§9.1).
     static let frameMs = 40
@@ -76,6 +79,8 @@ final class MacCallSession: CallRelayLink.Events, CallMedia.Listener, CallDirect
                 signaller.ring(callId: call.callId, relay: .init(url: call.relayUrl ?? "", pubkey: link?.relayPubkey,
                                                                  sid: link?.relaySid))
                 onState(.ringing)
+            } catch let e as CallRelayLink.Refused where e.code == 402 {
+                failUnpaid(e.message) // the caller pays (§7.5): nothing rang
             } catch {
                 fail(String(localized: "could not open the call on the relay: \(String(describing: error))"))
             }
@@ -265,6 +270,14 @@ final class MacCallSession: CallRelayLink.Events, CallMedia.Listener, CallDirect
         }
     }
 
+    /// The caller's balance at the relay ran out: the caller's app offers to top it up (§7.5).
+    private func failUnpaid(_ detail: String) {
+        Task {
+            await teardown()
+            onState(.unpaid(detail))
+        }
+    }
+
     private func teardown() async {
         let already = lock.withLock { () -> Bool in
             defer { over = true }
@@ -327,7 +340,17 @@ final class MacCallSession: CallRelayLink.Events, CallMedia.Listener, CallDirect
                   let d = Delegation.fromJson(json) else { return }
             signaller.onKnock(callId: call.callId, delegation: d)
         case "kicked":
-            fail(String(localized: "removed by the relay: \(String(describing: n["reason"] ?? ""))"))
+            let reason = n["reason"] as? String ?? ""
+            if reason == "balance" && call.outgoing {
+                failUnpaid(reason)
+            } else if reason == "balance" {
+                fail(String(localized: "the caller's balance on the relay ran out"))
+            } else {
+                fail(String(localized: "removed by the relay: \(reason)"))
+            }
+        case "balance":
+            // Only the payer hears it (§7.5): the call ends after the grace unless paid.
+            onState(.balanceLow((n["graceSeconds"] as? NSNumber)?.intValue ?? 60))
         default:
             break
         }

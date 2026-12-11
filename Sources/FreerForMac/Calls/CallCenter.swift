@@ -35,11 +35,21 @@ final class CallCenter {
     private(set) var direct = false
     /// The call failed rather than ended: the card stays until closed, so the reason can be read.
     private(set) var failed = false
+    /// The relay refused or ended my call for want of my balance there (§7.5): the card offers a top-up.
+    private(set) var unpaidRelay: RelayTopUpTarget?
+    /// The relay warned that my balance there is out: it ends the call this many seconds after the warning.
+    private(set) var balanceLowGrace: Int?
+    /// The relay of the call on the card, for a top-up while it runs low.
+    var relayTarget: RelayTopUpTarget? {
+        guard let url = call?.relayUrl, !url.isEmpty else { return nil }
+        return RelayTopUpTarget(url: url, sid: call?.relaySid)
+    }
     var muted = false {
         didSet { callSession?.muted = muted }
     }
 
-    @ObservationIgnored private var active: ActiveSession?
+    /// The identity calls are made as; the card's top-up pays from it.
+    @ObservationIgnored private(set) var active: ActiveSession?
     @ObservationIgnored private var signaller: CallSignaller?
     @ObservationIgnored private var events: SignallerEvents?
     @ObservationIgnored private var call: CallSignaller.Call?
@@ -336,6 +346,15 @@ final class CallCenter {
             SystemLog.shared.error(SystemSource.messages, "A call failed", detail: why)
             failed = true
             finish(String(localized: "The call failed: \(why)"))
+        case .unpaid(let detail):
+            hangup() // nothing to pay for any more: end it for the peer too
+            SystemLog.shared.warning(SystemSource.messages, "The call relay refused my call for want of balance", detail: detail)
+            let target = relayTarget
+            failed = true // stays open, so the top-up can be made
+            finish(String(localized: "Your balance on the call relay ran out. Top it up, then call again."))
+            unpaidRelay = target
+        case .balanceLow(let grace):
+            balanceLowGrace = grace
         default:
             break
         }
@@ -356,6 +375,8 @@ final class CallCenter {
         connectedAtMs = -1
         endReason = nil
         failed = false
+        unpaidRelay = nil
+        balanceLowGrace = nil
         unverifiedFid = nil
         relayHost = nil
         direct = false

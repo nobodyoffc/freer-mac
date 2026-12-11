@@ -580,6 +580,16 @@
 "The host removed you from the meeting." = "主持人已将你移出会议。";
 "This device lacks the meeting's key; it has asked for it. Try again in a moment." = "此设备缺少会议密钥，已发出请求。请稍后再试。";
 "The host's balance on the relay ran out." = "主持人在中继上的余额已用完。";
+"Your balance on the call relay ran out. Top it up, then start the meeting again." = "你在通话中继上的余额已用完。请充值后重新发起会议。";
+"Your balance on the call relay is out. It ends the meeting for everyone in about %lld seconds unless you top up." = "你在通话中继上的余额已用完。如不充值，中继将在约 %lld 秒后为所有人结束会议。";
+"Your balance on the call relay ran out. Top it up, then call again." = "你在通话中继上的余额已用完。请充值后重新呼叫。";
+"Your balance on the call relay is out. It ends the call in about %lld seconds unless you top up." = "你在通话中继上的余额已用完。如不充值，中继将在约 %lld 秒后结束通话。";
+"the caller's balance on the relay ran out" = "呼叫方在中继上的余额已用完";
+"Call relay" = "通话中继";
+"Pay the call relay, so calls through it go on" = "向通话中继付费，以便继续经它通话";
+"Switch to the main FID to top up: the relay bills the FID in use" = "请切换到主 FID 再充值：中继向当前使用的 FID 计费";
+"Could not read the balance at the call relay: %@" = "无法读取通话中继上的余额：%@";
+"Paid %@ F, TX %@. The relay credits it once it sees the payment; then try again." = "已支付 %1$@ F，交易 %2$@。中继看到这笔付款后才会入账，届时再试。";
 "The meeting failed: %@" = "会议失败：%@";
 
 /* ---- Calls/MeetingView.swift ---- */

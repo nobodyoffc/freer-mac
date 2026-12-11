@@ -86,6 +86,7 @@ final class MacMeetingSession: CallRelayLink.Events, CallMedia.Listener, @unchec
     private var selfMuted = false
     private var _handRaised = false
     private var _mutedByHost: String?
+    private var _balanceLowGrace: Int?
     private var symkeyVersion: UInt64 = 0
     private var rekeyTriedVersion: UInt64 = 0
     private var rekeyTriedAtMs: Int64 = 0
@@ -182,6 +183,9 @@ final class MacMeetingSession: CallRelayLink.Events, CallMedia.Listener, @unchec
     var isHost: Bool { hostFid == myFid }
     var isMuted: Bool { lock.withLock { selfMuted || _mutedByHost != nil } }
     var mutedByHost: String? { lock.withLock { _mutedByHost } }
+    /// The relay warned that the payer's balance is out (§7.5): it removes
+    /// everyone this many seconds after. Only the payer is warned.
+    var balanceLowGrace: Int? { lock.withLock { _balanceLowGrace } }
     var handRaised: Bool { lock.withLock { _handRaised } }
     var joinedAtMs: Int64 { lock.withLock { _joinedAtMs } }
     var relayPubkey: String? { currentLink()?.relayPubkey }
@@ -343,7 +347,10 @@ final class MacMeetingSession: CallRelayLink.Events, CallMedia.Listener, @unchec
         case "ended":
             submit { [self] in await finish(.endedByHost, nil) }
         case "balance":
-            step("the relay says the host's balance is low")
+            let grace = (notice["graceSeconds"] as? NSNumber)?.intValue ?? 60
+            lock.withLock { _balanceLowGrace = grace }
+            step("the relay says my balance is out: \(grace) s to pay")
+            listener?.changed()
         default:
             break
         }

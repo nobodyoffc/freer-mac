@@ -25,6 +25,8 @@ final class MeetingCenter {
     private(set) var phase: Phase = .idle
     private(set) var meeting: MeetingBoard.Meeting?
     private(set) var endReason: String?
+    /// The relay refused or ended a meeting I pay for, for want of my balance there (§7.5): the panel offers a top-up.
+    private(set) var unpaidRelay: RelayTopUpTarget?
     /// The meeting's Room or Team name.
     private(set) var entityName: String?
     /// Bumped whenever the session's state changes: the view redraws from the session.
@@ -39,7 +41,8 @@ final class MeetingCenter {
 
     @ObservationIgnored private(set) var session: MacMeetingSession?
     @ObservationIgnored private(set) var board: MeetingBoard?
-    @ObservationIgnored private var active: ActiveSession?
+    /// The identity meetings are held as; the panel's top-up pays from it.
+    @ObservationIgnored private(set) var active: ActiveSession?
     @ObservationIgnored private var endForAllRequested = false
     @ObservationIgnored private let calls: CallCenter
     /// Keep a meeting's DOCKs on the fast lane while it runs; nil, nil when it ends.
@@ -62,6 +65,12 @@ final class MeetingCenter {
     }
 
     var relayHost: String? { meeting.map { CallCenter.host($0.relay.url) } }
+
+    /// The meeting's relay, when this FID pays for it: whoever created it, even after handing the host role on (§7.5).
+    var paidRelay: RelayTopUpTarget? {
+        guard let m = meeting, m.hostFid == active?.liveFid, !m.relay.url.isEmpty else { return nil }
+        return RelayTopUpTarget(url: m.relay.url, sid: m.relay.sid)
+    }
 
     // MARK: - Session
 
@@ -95,6 +104,7 @@ final class MeetingCenter {
         guard let s = active, let fidPriv = try? s.livePrikey() else { return String(localized: "This identity cannot sign, so it cannot hold meetings.") }
         setPhase(.connecting)
         endReason = nil
+        unpaidRelay = nil
         guard let relay = await relay(for: type, entityId: entityId, in: s), !relay.url.isEmpty else {
             setPhase(.idle)
             return String(localized: "This group has no CALL service in its home, so it cannot hold meetings. An admin can set one.")
@@ -338,6 +348,7 @@ final class MeetingCenter {
         meeting = m
         entityName = ActiveSession.meetingImType(m.entityType).flatMap { s.entityName(type: $0, entityId: m.entityId) }
         endReason = nil
+        unpaidRelay = nil
         endForAllRequested = false
         let keys = MacMeetingSession.Keys(
             symkeys: { [weak s] entity, version in s?.meetingSymkeys(entityId: entity, version: version) ?? [] },
@@ -418,15 +429,19 @@ final class MeetingCenter {
             if m.invited { active?.forgetMeetingKey(keyEntity: m.meetingId) } // over: its key has no further use
             cardsRevision += 1
         }
+        let payer = paidRelay
         session = nil
         sessionEvents = nil
         meetingDocks(nil, nil)
+        unpaidRelay = why == .balance ? payer : nil
         endReason = switch why {
         case .left: String(localized: "You left the meeting.")
         case .endedByHost, .gone: String(localized: "The meeting is over.")
         case .kicked: String(localized: "The host removed you from the meeting.")
         case .noKey: String(localized: "This device lacks the meeting's key; it has asked for it. Try again in a moment.")
-        case .balance: String(localized: "The host's balance on the relay ran out.")
+        case .balance: payer != nil
+            ? String(localized: "Your balance on the call relay ran out. Top it up, then start the meeting again.")
+            : String(localized: "The host's balance on the relay ran out.")
         case .failed: String(localized: "The meeting failed: \(detail ?? "")")
         }
         if why == .failed { SystemLog.shared.error(SystemSource.messages, "A meeting failed", detail: detail ?? "") }
