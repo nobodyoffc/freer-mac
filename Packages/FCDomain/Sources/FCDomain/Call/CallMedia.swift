@@ -44,6 +44,9 @@ public final class CallMedia: @unchecked Sendable {
         var keys: [Int: Data] = [:]
         var window = ReplayWindow()
         var played: [UInt64: Played] = [:]
+        /// Digests from attestations that came before their frames: a frame packed or
+        /// delayed on the way can arrive after the attestation covering it (§5.1).
+        var attested: [UInt64: (digest: Data, atMs: Int64)] = [:]
         var unverified = false
         var paused = false
 
@@ -227,15 +230,28 @@ public final class CallMedia: @unchecked Sendable {
     /// a key epoch we hold no key for, failed authentication, a replay, or paused.
     /// `fromPeerConnection`: on the direct connection, which attributes it itself (§5.1).
     public func open(_ datagram: Data, nowMs: Int64, fromPeerConnection: Bool = false) -> Opened? {
-        lock.withLock {
+        var events: [(Peer, Bool?)] = []
+        let opened: Opened? = lock.withLock {
             guard let h = MediaFrame.Header.parse(datagram), let p = peers[h.ssrc], !p.unverified,
                   let key = p.keys[h.keyEpoch], let payload = MediaFrame.open(senderKey: key, frame: datagram),
                   p.window.accept(h.seq) else { return nil }
             if !fromPeerConnection {
-                p.played[h.seq] = Played(digest: Attestation.digest(datagram), atMs: nowMs, heard: !p.paused)
+                let digest = Attestation.digest(datagram)
+                if let early = p.attested.removeValue(forKey: h.seq) {
+                    // Its attestation came first: checked now, never waited for.
+                    if early.digest != digest {
+                        markUnverified(p)
+                        events.append((p, nil))
+                        return nil
+                    }
+                } else {
+                    p.played[h.seq] = Played(digest: digest, atMs: nowMs, heard: !p.paused)
+                }
             }
             return p.paused ? nil : Opened(header: h, opus: payload)
         }
+        report(events)
+        return opened
     }
 
     /// A sender's attestation: signed by the roster's tPub for that ssrc, then every
@@ -250,9 +266,14 @@ public final class CallMedia: @unchecked Sendable {
         var events: [(Peer, Bool?)] = [] // (peer, nil = unverified, true/false = paused)
         lock.withLock {
             guard let p = peers[a.ssrc], !p.unverified else { return }
-            for seq in p.played.keys where seq >= a.firstSeq && seq <= a.lastSeq {
-                let claimed = a.digests[Int(seq - a.firstSeq)]
-                if claimed != p.played[seq]!.digest {
+            for i in a.digests.indices {
+                let seq = a.firstSeq + UInt64(i)
+                let claimed = a.digests[i]
+                guard let played = p.played[seq] else {
+                    p.attested[seq] = (claimed, nowMs) // its frame may still be on the way
+                    continue
+                }
+                if claimed != played.digest {
                     markUnverified(p)
                     events.append((p, nil))
                     return
@@ -282,6 +303,7 @@ public final class CallMedia: @unchecked Sendable {
                 } else {
                     p.played = p.played.filter { nowMs - $0.value.atMs <= CallMedia.keepPlayedMs }
                 }
+                p.attested = p.attested.filter { nowMs - $0.value.atMs <= CallMedia.keepPlayedMs }
             }
         }
         report(events)
@@ -295,6 +317,7 @@ public final class CallMedia: @unchecked Sendable {
         p.unverified = true
         p.paused = false
         p.played.removeAll()
+        p.attested.removeAll()
     }
 
     private func report(_ events: [(Peer, Bool?)]) {

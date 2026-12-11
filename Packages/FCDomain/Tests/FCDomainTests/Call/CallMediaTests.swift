@@ -93,6 +93,33 @@ final class CallMediaTests: XCTestCase {
         XCTAssertNotNil(bob.media.open(try frame(alice, 2), nowMs: now))
     }
 
+    /// The relay packs frames for a few ms but passes attestations on at once, so a
+    /// frame can land after the attestation covering it. It must not pause the stream.
+    func testAFrameArrivingAfterItsAttestationIsVouchedFor() throws {
+        let f0 = try frame(alice, 0), f1 = try frame(alice, 1)
+        now += 1_000
+        let att = alice.media.takeAttestations(nowMs: now)
+        XCTAssertNotNil(bob.media.open(f0, nowMs: now))
+        for a in att { bob.media.onAttestation(a, nowMs: now) }
+        XCTAssertNotNil(bob.media.open(f1, nowMs: now + 30), "late, but its attestation already came")
+        for _ in 0..<10 { now += 1_000; bob.media.tick(nowMs: now) }
+        XCTAssertTrue(events.paused.isEmpty && events.unverified.isEmpty)
+        XCTAssertNotNil(bob.media.open(try frame(alice, 2), nowMs: now))
+    }
+
+    func testAForgedFrameArrivingAfterTheAttestationIsCaught() throws {
+        let aliceKey = CallKeys.senderKey(callSecret: secret, fid: alice.fid, ssrc: alice.ssrc, keyEpoch: 0)
+        let forged = try MediaFrame.seal(senderKey: aliceKey, header: .init(flags: MediaFrame.flagVad,
+            routeId: alice.ssrc ^ 0x5A5A_5A5A, ssrc: alice.ssrc, seq: 1, timestamp: 960, level: 20, keyEpoch: 0),
+                                         payload: Data([9, 9, 9]))
+        XCTAssertNotNil(bob.media.open(try frame(alice, 0), nowMs: now))
+        _ = try frame(alice, 1) // Alice's real frame 1, lost on the way
+        now += 1_000
+        for a in alice.media.takeAttestations(nowMs: now) { bob.media.onAttestation(a, nowMs: now) }
+        XCTAssertNil(bob.media.open(forged, nowMs: now), "it never plays")
+        XCTAssertEqual(events.unverified, [alice.fid])
+    }
+
     func testInAOneToOneCallALateAttestationSilencesNoOne() throws {
         bob.media.setOneToOne(true)
         for seq in UInt64(0)..<25 { _ = bob.media.open(try frame(alice, seq), nowMs: now) }
