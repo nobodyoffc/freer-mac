@@ -221,11 +221,14 @@ extension ActiveSession {
     public func payDockTopUp(
         _ topUp: DockTopUp,
         amount: Int64,
+        role: String? = "DOCK",
         feePerByte: Int64 = 1,
         timeoutMs: Int = 10_000
     ) async throws -> WalletService.SendResult {
         let privkey = try mainPrikey()
-        let note = String(localized: "Top up DOCK: \(topUp.service.displayName)")
+        // `role` names what the server is to us on the approval dialog; nil when it is more than one thing.
+        let note = (role.map { String(localized: "Top up \($0): \(topUp.service.displayName)") }
+                    ?? String(localized: "Top up \(topUp.service.displayName)"))
             + (ServerAccount.priceText(of: topUp.service).map { "\n" + String(localized: "Price: \($0)") } ?? "")
         let result: WalletService.SendResult
         if topUp.offeredCashes.isEmpty {

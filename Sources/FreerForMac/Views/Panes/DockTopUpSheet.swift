@@ -21,6 +21,10 @@ struct DockTopUpSheet: View {
     @Environment(AppState.self) private var appState
     let session: ActiveSession
     let unpaid: DockRegistry.Unpaid
+    /// Set when opened from a low-balance ask (``ServerBalanceWatch``)
+    /// rather than for a DOCK holding messages: what the server is, as
+    /// "BASE" or its name. The payment is the same either way.
+    var server: String? = nil
     let onClose: () -> Void
 
     @State private var topUp: DockTopUp?
@@ -169,10 +173,18 @@ struct DockTopUpSheet: View {
 
     private var whyPanel: some View {
         panel(String(localized: "Why")) {
-            Text("This server is up, but your prepaid balance with it has run out, so it is holding your messages instead of handing them over. Nothing is lost: they are collected once the top-up confirms.")
-                .font(.callout)
-                .fixedSize(horizontal: false, vertical: true)
-            CopyableText(unpaid.message, font: .caption, color: .secondary)
+            if let server {
+                Text("Your prepaid balance at \(server) is spent or nearly spent. It charges for every call this app makes there: chain queries and payments (BASE), messages (DOCK), files (DISK). Once the balance and its credit are gone, it refuses them all.")
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("This server is up, but your prepaid balance with it has run out, so it is holding your messages instead of handing them over. Nothing is lost: they are collected once the top-up confirms.")
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if !unpaid.message.isEmpty {
+                CopyableText(unpaid.message, font: .caption, color: .secondary)
+            }
             if !unpaid.recipientIds.isEmpty {
                 caption(String(localized: "\(String(unpaid.recipientIds.count)) mailbox\(unpaid.recipientIds.count == 1 ? "" : "es") waiting here."))
             }
@@ -260,7 +272,9 @@ struct DockTopUpSheet: View {
         panel(String(localized: "Paid")) {
             HStack(spacing: 6) {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                Text("Sent. Messages arrive once the payment confirms.").font(.callout)
+                Text(server == nil ? String(localized: "Sent. Messages arrive once the payment confirms.")
+                                   : String(localized: "Sent. The server credits it once a block confirms the payment."))
+                    .font(.callout)
             }
             row(String(localized: "Txid")) {
                 CopyableText(
@@ -294,8 +308,9 @@ struct DockTopUpSheet: View {
         payError = nil
         defer { paying = false }
         do {
-            let result = try await session.payDockTopUp(topUp, amount: amountSats)
+            let result = try await session.payDockTopUp(topUp, amount: amountSats, role: server == nil ? "DOCK" : nil)
             paidTxid = result.remoteTxid
+            appState.serverTopUpSent(unpaid.dockUrl)
             await appState.refreshLiveFidInfo()
         } catch {
             payError = String(describing: error)

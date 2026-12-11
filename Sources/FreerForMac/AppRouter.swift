@@ -34,5 +34,7 @@ struct AppRouter: View {
             )
         }
         .sheet(isPresented: Bindable(appState).showCallSettings) { CallSettingsSheet(calls: appState.callCenter) }
+        // A server out of balance is asked about whatever screen is open.
+        .modifier(ServerTopUpAsker())
     }
 }

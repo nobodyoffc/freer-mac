@@ -414,6 +414,47 @@ final class AppState {
     /// Drives the Overview's "Server balance" tile and ``DockTopUpSheet``.
     private(set) var unpaidDocks: [DockRegistry.Unpaid] = []
 
+    /// Servers whose balance wants topping up, oldest first: the root
+    /// view asks about the first, as Android's `RechargeNotifier` does.
+    /// Fed by ``balanceWatch``, which sees every reply from BASE and
+    /// from each DOCK or DISK the registry opens.
+    private(set) var serverAsks: [ServerTopUpAsk] = []
+    @ObservationIgnored private var balanceWatch: ServerBalanceWatch?
+
+    private func enqueueServerAsk(_ ask: ServerBalanceWatch.Ask, session: ActiveSession, generation: Int) async {
+        let isBase = baseConnection.map { FudpUrl.sameEndpoint($0.service, ask.url) } ?? false
+        let name = await session.homeServices.cachedService(url: ask.url)?.stdName.flatMap { $0.isEmpty ? nil : $0 }
+        guard sessionGeneration == generation else { return }
+        let host = FudpUrl.hostPort(ask.url).map { "\($0.host):\($0.port)" } ?? ask.url
+        let shown = isBase ? "BASE (\(name ?? host))" : (name ?? host)
+        let entry = ServerTopUpAsk(ask: ask, name: shown)
+        if let i = serverAsks.firstIndex(where: { $0.id == entry.id }) {
+            serverAsks[i] = entry
+        } else {
+            serverAsks.append(entry)
+        }
+    }
+
+    /// The user answered the ask about `url`, either way; Later puts it off for the cooldown.
+    func dismissServerAsk(_ url: String) {
+        balanceWatch?.snooze(url)
+        serverAsks.removeAll { $0.ask.url == url }
+    }
+
+    /// A top-up to `url` went out: no more asks about it while it confirms.
+    func serverTopUpSent(_ url: String) {
+        balanceWatch?.markPaid(url)
+        serverAsks.removeAll { FudpUrl.sameEndpoint($0.ask.url, url) }
+    }
+
+    /// What the top-up sheet opens with for an ask: the DOCK's own entry
+    /// when the registry already holds it as unpaid, so a payment in
+    /// flight is shown rather than offered again.
+    func unpaidEntry(for ask: ServerBalanceWatch.Ask) -> DockRegistry.Unpaid {
+        unpaidDocks.first { FudpUrl.sameEndpoint($0.dockUrl, ask.url) }
+            ?? DockRegistry.Unpaid(dockUrl: ask.url, message: ask.message ?? "")
+    }
+
     /// Re-read the registry's unpaid list after a fetch pass. Assigned
     /// only on change so an unchanged list does not redraw Overview on
     /// every poll. Compared whole, not by URL: a top-up being sent is a
@@ -744,6 +785,8 @@ final class AppState {
         meetingCenter.detach()
         callCenter.detach()
         unpaidDocks = []
+        serverAsks = []
+        balanceWatch = nil
         guard let fetchScheduler else { return }
         self.fetchScheduler = nil
         fetchScheduler.shutdown()
@@ -1489,6 +1532,19 @@ final class AppState {
         // can rebuild it later without re-reading preferences (which
         // would need the session — and its unlocked privkey — on a
         // background reconnect).
+        // Every client below shows it its replies: a 402 or a low balance
+        // anywhere becomes an ask to top up (ServerBalanceWatch).
+        let watch = ServerBalanceWatch(
+            lookup: { [weak session] url in await session?.balanceWatchService(at: url) },
+            onAsk: { [weak self, weak session] ask in
+                Task { @MainActor in
+                    guard let self, let session else { return }
+                    await self.enqueueServerAsk(ask, session: session, generation: generation)
+                }
+            }
+        )
+        let baseUrl = "\(host):\(port)"
+
         let factory: @Sendable () async throws -> FudpClient = {
             try await FudpClient(
                 host: host,
@@ -1522,7 +1578,8 @@ final class AppState {
                     localPrivkey: priv
                 )
             }
-            return ReconnectingFapiClient(factory: build, initial: try await build())
+            return ReconnectingFapiClient(factory: build, initial: try await build(),
+                                          observe: { watch.observe(url: url, reply: $0) })
         }
 
         let fudp = opened.fudp
@@ -1539,7 +1596,9 @@ final class AppState {
         }
         // Swap atomically: close old → assign new → publish.
         liveFapi?.close()
-        let client = ReconnectingFapiClient(factory: factory, initial: fudp)
+        let client = ReconnectingFapiClient(factory: factory, initial: fudp,
+                                            observe: { watch.observe(url: baseUrl, reply: $0) })
+        balanceWatch = watch
         liveFapi = client
         session.setFapi(client)
         baseConnection = BaseConnection(
@@ -2043,4 +2102,12 @@ struct StubFapiClient: FapiCalling, Sendable {
             }
         }
     }
+}
+
+/// A server the root view asks to have topped up: the watch's ask, and
+/// what to call the server ("BASE (name)", its name, or its address).
+struct ServerTopUpAsk: Identifiable, Equatable {
+    let ask: ServerBalanceWatch.Ask
+    let name: String
+    var id: String { ask.url }
 }

@@ -508,6 +508,13 @@ public actor DockRegistry {
         public var topUpSentAt: Date?
         public var id: String { dockUrl }
 
+        public init(dockUrl: String, message: String, recipientIds: [String] = [], since: Date = Date()) {
+            self.dockUrl = dockUrl
+            self.message = message
+            self.recipientIds = recipientIds
+            self.since = since
+        }
+
         public enum Stage: Sendable, Equatable {
             /// Nothing paid yet.
             case needsPayment

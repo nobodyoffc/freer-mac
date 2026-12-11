@@ -43,15 +43,25 @@ public final class ReconnectingFapiClient: FapiCalling, PongInfoAsking, @uncheck
         }
     }
 
+    /// Shown every reply this client hands back, refusals included, on
+    /// the caller's task. Every FAPI reply carries the FID's balance at
+    /// the server, and a 402 says it is spent: this is where the app
+    /// learns of both without each service checking for itself. Keep it
+    /// short; it runs before the caller sees the reply.
+    public typealias ReplyObserver = @Sendable (FapiClient.Reply) -> Void
+
     private let shared = SharedFlags()
     private let box: TransportBox
+    private let observe: ReplyObserver?
 
     /// - parameters:
     ///   - initial: an already-connected client to use until it dies.
     ///     Pass the one built during setup so the first call doesn't
     ///     pay for a second connect.
-    public init(factory: @escaping Factory, initial: FudpClient? = nil) {
+    ///   - observe: see ``ReplyObserver``.
+    public init(factory: @escaping Factory, initial: FudpClient? = nil, observe: ReplyObserver? = nil) {
         self.box = TransportBox(factory: factory, initial: initial, shared: shared)
+        self.observe = observe
     }
 
     /// Force the next call to reconnect, even if the socket still looks
@@ -172,7 +182,9 @@ public final class ReconnectingFapiClient: FapiCalling, PongInfoAsking, @uncheck
     ) async throws -> T {
         let fudp = try await box.client()
         do {
-            return try await body(FapiClient(fudp: fudp))
+            let result = try await body(FapiClient(fudp: fudp))
+            if let observe, let reply = result as? FapiClient.Reply { observe(reply) }
+            return result
         } catch {
             if !fudp.isAlive {
                 shared.markStale()
