@@ -690,6 +690,10 @@ struct ProtocolDetailSheet: View {
                 }
                 .disabled(!canRate)
                 .help(rateHelp)
+                // FEIP22: remarks anchor on the record's publish txid, which updates keep.
+                if spec.onChain != false && !spec.id.isEmpty {
+                    RemarksButton(session: session, targetId: spec.id, title: spec.displayName, name: name)
+                }
                 Spacer()
                 Button("Done", action: onClose)
                     .keyboardShortcut(.defaultAction)

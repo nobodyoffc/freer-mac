@@ -128,6 +128,8 @@ struct CodesView: View {
 
     @State private var composing: CodeComposeTarget?
     @State private var detail: Code?
+    /// The record whose remarks (FEIP22) are open in their own sheet.
+    @State private var remarksTarget: Code?
     @State private var closing: [Code] = []
     @State private var pendingStop: [Code] = []
     @State private var pendingRecover: [Code] = []
@@ -270,6 +272,10 @@ struct CodesView: View {
                 name: { names[$0] },
                 onClose: { detail = nil }
             )
+        }
+        .sheet(item: $remarksTarget) { code in
+            RemarksSheet(session: session, targetId: code.id, title: code.displayName,
+                         name: { names[$0] }, onClose: { remarksTarget = nil })
         }
         .sheet(isPresented: Binding(
             get: { !closing.isEmpty },
@@ -642,6 +648,9 @@ struct CodesView: View {
                 Button("Edit draft") { composing = .draft(code) }
             }
             Button("Show details") { detail = code }
+            if code.onChain != false && !code.id.isEmpty {
+                Button("Remarks…") { remarksTarget = code }
+            }
             Button("Copy code ID") { copyToPasteboard(code.id) }
             if let owner = code.owner { Button("Copy owner FID") { copyToPasteboard(owner) } }
             if code.onChain != false {

@@ -6,12 +6,14 @@ import FCUI
 
 /// The remarks on one published record, and the composer that adds
 /// another — FEIP22, shown in its own sheet (``RemarksSheet``), reached
-/// from a work's card and from its details.
+/// from a work's card and from its details, and from an App, Service,
+/// Protocol or Code record's list menu and details.
 ///
 /// **One view for the whole Publish family.** A remark's target is
 /// `onId`, which this app fills with the target's *record id*, and a
 /// record id is a record id whether the thing it names is a text, an
-/// image, a sound, a video or another remark. So this takes an id and
+/// image, a sound, a video, an app, a service, a protocol, a code or
+/// another remark. So this takes an id and
 /// nothing else about what it belongs to.
 ///
 /// **The whole thread.** Every remark whose indexer-made `rootId` is
@@ -443,8 +445,8 @@ struct RemarkThreadView: View {
     }
 }
 
-/// A work's remarks in a sheet of their own, as its card and its
-/// details open them.
+/// A record's remarks in a sheet of their own, as a work's card and
+/// details, and a Construct record's menu and details, open them.
 struct RemarksSheet: View {
     let session: ActiveSession
     let targetId: String

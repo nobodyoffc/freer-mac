@@ -890,6 +890,10 @@ struct CodeDetailSheet: View {
                 }
                 .disabled(!canRate)
                 .help(rateHelp)
+                // FEIP22: remarks anchor on the record's publish txid, which updates keep.
+                if code.onChain != false && !code.id.isEmpty {
+                    RemarksButton(session: session, targetId: code.id, title: code.displayName, name: name)
+                }
                 Spacer()
                 Button("Done", action: onClose)
                     .keyboardShortcut(.defaultAction)

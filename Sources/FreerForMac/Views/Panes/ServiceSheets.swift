@@ -1244,6 +1244,10 @@ struct ServiceDetailSheet: View {
                 }
                 .disabled(!canRate)
                 .help(rateHelp)
+                // FEIP22: remarks anchor on the record's publish txid, which updates keep.
+                if service.onChain != false && !service.sid.isEmpty {
+                    RemarksButton(session: session, targetId: service.sid, title: service.displayName, name: name)
+                }
                 Spacer()
                 Button("Done", action: onClose)
                     .keyboardShortcut(.defaultAction)

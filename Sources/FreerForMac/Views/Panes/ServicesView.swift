@@ -160,6 +160,8 @@ struct ServicesView: View {
 
     @State private var composing: ServiceComposeTarget?
     @State private var detail: Service?
+    /// The record whose remarks (FEIP22) are open in their own sheet.
+    @State private var remarksTarget: Service?
     @State private var closing: [Service] = []
     @State private var pendingStop: [Service] = []
     @State private var pendingRecover: [Service] = []
@@ -306,6 +308,10 @@ struct ServicesView: View {
                 name: { names[$0] },
                 onClose: { detail = nil }
             )
+        }
+        .sheet(item: $remarksTarget) { service in
+            RemarksSheet(session: session, targetId: service.sid, title: service.displayName,
+                         name: { names[$0] }, onClose: { remarksTarget = nil })
         }
         .sheet(isPresented: Binding(
             get: { !closing.isEmpty },
@@ -706,6 +712,9 @@ struct ServicesView: View {
                 Button("Edit draft") { composing = .draft(service) }
             }
             Button("Show details") { detail = service }
+            if service.onChain != false && !service.sid.isEmpty {
+                Button("Remarks…") { remarksTarget = service }
+            }
             Button("Copy SID") { copyToPasteboard(service.sid) }
             if let url = service.apiUrl { Button("Copy API URL") { copyToPasteboard(url) } }
             if let owner = service.owner { Button("Copy owner FID") { copyToPasteboard(owner) } }

@@ -939,6 +939,10 @@ struct AppDetailSheet: View {
                 }
                 .disabled(!canRate)
                 .help(rateHelp)
+                // FEIP22: remarks anchor on the record's publish txid, which updates keep.
+                if app.onChain != false && !app.id.isEmpty {
+                    RemarksButton(session: session, targetId: app.id, title: app.displayName, name: name)
+                }
                 Spacer()
                 Button("Done", action: onClose)
                     .keyboardShortcut(.defaultAction)

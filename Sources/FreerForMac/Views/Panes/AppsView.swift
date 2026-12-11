@@ -132,6 +132,8 @@ struct AppsView: View {
 
     @State private var composing: AppComposeTarget?
     @State private var detail: AppRecord?
+    /// The record whose remarks (FEIP22) are open in their own sheet.
+    @State private var remarksTarget: AppRecord?
     @State private var closing: [AppRecord] = []
     @State private var pendingStop: [AppRecord] = []
     @State private var pendingRecover: [AppRecord] = []
@@ -276,6 +278,10 @@ struct AppsView: View {
                 name: { names[$0] },
                 onClose: { detail = nil }
             )
+        }
+        .sheet(item: $remarksTarget) { app in
+            RemarksSheet(session: session, targetId: app.id, title: app.displayName,
+                         name: { names[$0] }, onClose: { remarksTarget = nil })
         }
         .sheet(isPresented: Binding(
             get: { !closing.isEmpty },
@@ -678,6 +684,9 @@ struct AppsView: View {
                 Button("Edit draft") { composing = .draft(app) }
             }
             Button("Show details") { detail = app }
+            if app.onChain != false && !app.id.isEmpty {
+                Button("Remarks…") { remarksTarget = app }
+            }
             Button("Copy app ID") { copyToPasteboard(app.id) }
             if let link = app.downloads?.compactMap(\.link).first {
                 Button("Copy download link") { copyToPasteboard(link) }
