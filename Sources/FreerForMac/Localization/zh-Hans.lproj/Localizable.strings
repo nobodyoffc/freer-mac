@@ -1587,7 +1587,9 @@
 "Remind" = "提醒";
 "Send them the invitation notice again. Free — nothing is carved." = "再次向他们发送邀请通知。免费——不会上链任何内容。";
 "Take the invitation back. A carve." = "撤回邀请。需要上链。";
-"FID to add" = "要添加的 FID";
+"FID, CID or name" = "FID、CID 或名称";
+"Add to this room" = "添加到此房间";
+"They are invited straight away, with this room's current key sealed to them." = "他们会被立即邀请，并收到用其公钥加密的本房间当前密钥。";
 "Invite to this team" = "邀请加入此团队";
 "An invitation is a carve. They still have to join, agreeing to the team's consensus." = "邀请需要上链。对方仍需自己加入，并同意团队的共识。";
 "Invite (carve)" = "邀请（上链）";

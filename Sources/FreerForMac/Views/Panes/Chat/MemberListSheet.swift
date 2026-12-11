@@ -342,26 +342,17 @@ struct MemberListSheet: View {
     private var addRow: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
-                TextField("FID to add", text: $addFid)
+                TextField("FID, CID or name", text: $addFid)
                     .fieldInputStyle()
-                if style.mode == .team {
-                    Button {
-                        pickPurpose = .add
-                        pick = .many(
-                            title: String(localized: "Invite to this team"),
-                            subtitle: String(localized: "An invitation is a carve. They still have to join, agreeing to the team's consensus."),
-                            confirmTitle: String(localized: "Invite"),
-                            pool: nil,
-                            excluded: Set(members)
-                        )
-                    } label: {
-                        Label("Find…", systemImage: "person.crop.circle.badge.plus")
-                    }
+                    .onSubmit(submitAdd)
+                Button {
+                    findToAdd()
+                } label: {
+                    Label("Find…", systemImage: "person.crop.circle.badge.plus")
                 }
-                Button(style.mode == .team ? "Invite (carve)" : "Add") {
-                    add([addFid.trimmingCharacters(in: .whitespaces)])
-                }
-                .disabled(working || addFid.trimmingCharacters(in: .whitespaces).isEmpty)
+                .disabled(working)
+                Button(style.mode == .team ? "Invite (carve)" : "Add", action: submitAdd)
+                    .disabled(working || addInput.isEmpty)
             }
             Text(style.mode == .team
                  ? "An invitation is a transaction, and it is only an invitation: they still have to join themselves. Each person invited is sent a notice so they know to look."
@@ -370,6 +361,47 @@ struct MemberListSheet: View {
                 .foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private var addInput: String {
+        addFid.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// A FID goes straight in. Anything else — a CID, a name, part of
+    /// one — is a search: inviting it as typed would carve (or seal a
+    /// key to) an address that does not exist, so it opens the picker
+    /// with the chain already searched for it.
+    private func submitAdd() {
+        let input = addInput
+        guard !input.isEmpty, !working else { return }
+        if PayeeResolver.isFid(input) {
+            add([input])
+        } else {
+            findToAdd()
+        }
+    }
+
+    /// Opens the picker seeded with whatever is in the field; a
+    /// non-empty seed runs the chain search on appear.
+    private func findToAdd() {
+        pickPurpose = .add
+        pick = style.mode == .team
+            ? .many(
+                title: String(localized: "Invite to this team"),
+                subtitle: String(localized: "An invitation is a carve. They still have to join, agreeing to the team's consensus."),
+                confirmTitle: String(localized: "Invite"),
+                initialQuery: addInput,
+                pool: nil,
+                excluded: Set(members)
+            )
+            : .many(
+                title: String(localized: "Add to this room"),
+                subtitle: String(localized: "They are invited straight away, with this room's current key sealed to them."),
+                confirmTitle: String(localized: "Add"),
+                initialQuery: addInput,
+                pool: nil,
+                excluded: Set(members)
+            )
     }
 
     /// A room's owner removes; a team's owner **or any manager**
