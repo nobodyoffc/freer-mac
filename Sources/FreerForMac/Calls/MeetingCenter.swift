@@ -35,6 +35,9 @@ final class MeetingCenter {
     private(set) var cardsRevision = 0
     /// Shown by the meeting view until closed.
     var visible = false
+    /// Shrunk to a chip, so the rest of the app can be used while the meeting goes on.
+    /// Here, not in the view, so the chat card's View opens it again.
+    var minimized = false
     /// A new meeting ringing this Mac, not yet joined or declined.
     private(set) var ringing: MeetingBoard.Meeting?
     @ObservationIgnored private var ringtone: Task<Void, Never>?
@@ -160,6 +163,7 @@ final class MeetingCenter {
         guard let m = board?.get(meetingId) else { return String(localized: "This device does not know that meeting.") }
         if isActive, meeting?.meetingId == meetingId {
             visible = true // already in it: just show it
+            minimized = false
             return nil
         }
         if m.ended { return String(localized: "The meeting is over.") }
@@ -310,6 +314,42 @@ final class MeetingCenter {
         }
     }
 
+    /// Post `MEETING_END` where the meeting's card is: the chat, or each invitee (§8).
+    private func announceEnd(_ m: MeetingBoard.Meeting, durationMs: Int64, empty: Bool) {
+        guard let active, let type = ActiveSession.meetingImType(m.entityType) else { return }
+        var end = MeetingSignal.end(meetingId: m.meetingId, durationMs: durationMs)
+        if empty { end.empty = true }
+        if m.invited {
+            end.entityId = m.entityId
+            end.entityType = m.entityType
+            for fid in m.invitees where fid != active.liveFid { try? active.sendMeetingDirect(to: fid, end) }
+        } else {
+            _ = try? active.postMeetingSignal(type: type, entityId: m.entityId, end)
+        }
+    }
+
+    /// When each card that still looks live last asked its relay.
+    @ObservationIgnored private var lastRecheck: [String: Date] = [:]
+    static let recheckEvery: TimeInterval = 300
+
+    /// A card still shown as running asks its relay, at most every few minutes, whether the
+    /// meeting is open, and closes if not (§8): the last one out may have crashed or gone offline.
+    func recheckCard(_ meetingId: String) {
+        guard let b = board, let m = b.get(meetingId), !m.ended,
+              !(session != nil && meeting?.meetingId == meetingId),
+              MacMeetingSession.nowMs() - m.started > 90_000 else { return }
+        let now = Date()
+        if let t = lastRecheck[meetingId], now.timeIntervalSince(t) < MeetingCenter.recheckEvery { return }
+        lastRecheck[meetingId] = now
+        Task { [weak self] in
+            if await MeetingCenter.probeOpen(m) == false, b.markEnded(meetingId, durationMs: 0) {
+                guard let self else { return }
+                if self.ringing?.meetingId == meetingId { self.stopRinging() }
+                self.cardsRevision += 1
+            }
+        }
+    }
+
     /// `call.info` on a throwaway key (§7.2): open, or nil if the relay could not be asked.
     private static func probeOpen(_ m: MeetingBoard.Meeting) async -> Bool? {
         final class Deaf: CallRelayLink.Events {
@@ -364,6 +404,7 @@ final class MeetingCenter {
         sessionEvents = events
         session = ms
         visible = true
+        minimized = false
         setPhase(.connecting)
         stopRinging() // after the phase: a ring answered turns into the meeting, not into nothing
         if let type = ActiveSession.meetingImType(m.entityType) { meetingDocks(type, m.entityId) }
@@ -416,18 +457,15 @@ final class MeetingCenter {
         if why == .endedByHost || why == .gone {
             board?.markEnded(m.meetingId, durationMs: duration)
             // The host who closed it says so; members learn it from there (§8).
-            if endForAllRequested, let active, let type = ActiveSession.meetingImType(m.entityType) {
-                var end = MeetingSignal.end(meetingId: m.meetingId, durationMs: duration)
-                if m.invited {
-                    end.entityId = m.entityId
-                    end.entityType = m.entityType
-                    for fid in m.invitees where fid != active.liveFid { try? active.sendMeetingDirect(to: fid, end) }
-                } else {
-                    _ = try? active.postMeetingSignal(type: type, entityId: m.entityId, end)
-                }
-            }
+            if endForAllRequested { announceEnd(m, durationMs: duration, empty: false) }
             if m.invited { active?.forgetMeetingKey(keyEntity: m.meetingId) } // over: its key has no further use
             cardsRevision += 1
+        }
+        if why == .left, joinedAt > 0, let s = session, !s.participants.contains(where: { !$0.me }) {
+            // The last one out: the relay closes the empty meeting in a minute. Only a hint, as
+            // someone may still come back: members, and this device, ask the relay then (§8).
+            announceEnd(m, durationMs: duration, empty: true)
+            confirmEndLater(m.meetingId)
         }
         let payer = paidRelay
         session = nil

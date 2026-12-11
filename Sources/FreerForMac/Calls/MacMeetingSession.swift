@@ -82,6 +82,8 @@ final class MacMeetingSession: CallRelayLink.Events, CallMedia.Listener, @unchec
     private var ticks = 0
     private var _participants: [Participant] = []
     private var _hostFid: String
+    /// FIDs the host removed and has not allowed back (FAPI16 §4.6).
+    private var _removed: [String] = []
     private var routeId: UInt32 = 0
     private var selfMuted = false
     private var _handRaised = false
@@ -205,6 +207,9 @@ final class MacMeetingSession: CallRelayLink.Events, CallMedia.Listener, @unchec
 
     /// Streams whose audio is on hold for late attestations (Decision 15).
     var pausedSsrcs: Set<UInt32> { lock.withLock { paused } }
+
+    /// FIDs the host removed and has not allowed back: the host's pane offers "Allow back".
+    var removed: [String] { lock.withLock { _removed } }
 
     /// FIDs whose audio could not be verified and is silenced for this join (§5.1).
     var unverifiedFids: [String] { lock.withLock { unverified.compactMap { fidOfSsrc[$0] } } }
@@ -362,6 +367,7 @@ final class MacMeetingSession: CallRelayLink.Events, CallMedia.Listener, @unchec
     private func onRoster(_ roster: [String: Any]) {
         let m = lock.withLock { media }
         if let h = roster["host"] as? String { lock.withLock { _hostFid = h } }
+        if let r = roster["removed"] as? [String] { lock.withLock { _removed = r } }
         let host = hostFid
         var list: [Participant] = []
         var present = Set<UInt32>()

@@ -163,12 +163,12 @@ public final class MeetingBoard: @unchecked Sendable {
         }
     }
 
-    /// A `MEETING_END`: from the host who started it, the meeting is over;
-    /// from anyone else, only once the relay confirms it (§3.3).
+    /// A `MEETING_END`: from the host who started it, the meeting is over; from anyone else,
+    /// or marked `empty` (the last one out), only once the relay confirms it (§3.3, §8).
     public func onEnd(entityId: String?, senderFid: String, _ s: MeetingSignal) -> Result {
         let verdict: Result? = lock.withLock {
             guard let m = meetings[s.meetingId], !m.ended, m.entityId == entityId else { return .unchanged }
-            return m.hostFid == senderFid ? nil : .confirm
+            return m.hostFid == senderFid && s.empty != true ? nil : .confirm
         }
         if let verdict { return verdict }
         return markEnded(s.meetingId, durationMs: s.duration ?? 0) ? .updated : .unchanged

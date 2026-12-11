@@ -1149,6 +1149,13 @@ private struct MeetingCardView: View {
                 CopyableText(error).font(.caption).foregroundStyle(.red)
             }
         }
+        .task(id: signal.meetingId) {
+            // A card that still looks live checks its relay now and then (§8).
+            while !Task.isCancelled {
+                meetings.recheckCard(signal.meetingId)
+                try? await Task.sleep(nanoseconds: 60_000_000_000)
+            }
+        }
     }
 }
 

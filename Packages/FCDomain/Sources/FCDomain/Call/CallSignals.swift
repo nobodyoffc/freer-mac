@@ -146,6 +146,9 @@ public struct MeetingSignal: Codable, Sendable, Equatable {
     public var entityType: String?
     /// MEETING_INVITE: the meeting's key, hex. Only ever inside a message sealed to one invitee.
     public var key: String?
+    /// MEETING_END from the last one out, not from the host ending it: the meeting is empty and the
+    /// relay closes it in a minute unless someone comes back. Always only a hint (FIMP5 §8).
+    public var empty: Bool? = nil
 
     public static func start(meetingId: String, relay: CallSignal.Relay, nonce: Data, symkeyVersion: UInt64, authPub: Data,
                              keyEpoch: Int64, title: String?, startedMs: Int64) -> MeetingSignal {

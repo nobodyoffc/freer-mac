@@ -26,6 +26,14 @@ final class MeetingBoardTests: XCTestCase {
 
         // Only the host's end counts at once; anyone else's is checked with the relay.
         XCTAssertEqual(board.onEnd(entityId: "room1", senderFid: "member", .end(meetingId: id, durationMs: 5)), .confirm)
+        // The host leaving last says the meeting is empty: only a hint, someone may come back (§8).
+        var empty = MeetingSignal.end(meetingId: id, durationMs: 5)
+        empty.empty = true
+        XCTAssertEqual(board.onEnd(entityId: "room1", senderFid: "host", empty), .confirm)
+        XCTAssertFalse(board.isEnded(id))
+        // It goes on the wire, and an end without it reads as before.
+        XCTAssertEqual(MeetingSignal.fromJson(empty.toJson())?.empty, true)
+        XCTAssertNil(MeetingSignal.end(meetingId: id, durationMs: 5).empty)
         XCTAssertEqual(board.onEnd(entityId: "room1", senderFid: "host", .end(meetingId: id, durationMs: 5)), .updated)
         XCTAssertTrue(board.isEnded(id))
         XCTAssertEqual(board.open(entityId: "room1").count, 0)

@@ -48,11 +48,17 @@ struct MeetingView: View {
     @State private var controlError: String?
     /// What was just copied, shown for a moment.
     @State private var copied: String?
+    /// Where the chip was dragged to, from its corner.
+    @State private var chipOffset: CGSize = .zero
+    @GestureState private var chipDrag: CGSize = .zero
     private let clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
         if meetings.visible, !meetings.isActive, let m = meetings.ringing {
             ringingPanel(m)
+        } else if meetings.visible, meetings.minimized, meetings.isActive {
+            let _ = meetings.revision // redraw when the session changes
+            chip(meetings.session)
         } else if meetings.visible {
             let _ = meetings.revision // redraw when the session changes
             let s = meetings.session
@@ -60,7 +66,18 @@ struct MeetingView: View {
             let speaking = s?.speaking ?? []
             let paused = s?.pausedSsrcs ?? []
             VStack(alignment: .leading, spacing: 8) {
-                Text(meetings.title.isEmpty ? String(localized: "Meeting") : meetings.title).font(.headline).lineLimit(1)
+                HStack {
+                    Text(meetings.title.isEmpty ? String(localized: "Meeting") : meetings.title).font(.headline).lineLimit(1)
+                    Spacer()
+                    if meetings.isActive {
+                        Button { meetings.minimized = true } label: {
+                            Image(systemName: "minus.circle").font(.title3)
+                        }
+                        .buttonStyle(.plain)
+                        .help("Minimize: the meeting goes on while you use the app")
+                        .accessibilityLabel("Minimize")
+                    }
+                }
                 Text(status(people.count)).foregroundStyle(.secondary)
                 Label("End-to-end encrypted", systemImage: "lock.fill").font(.caption).foregroundStyle(.secondary)
                 Text(CallText.realVoiceNotice).font(.caption).foregroundStyle(.secondary)
@@ -73,6 +90,31 @@ struct MeetingView: View {
                 }
                 if !people.isEmpty {
                     Divider()
+                    let removed = s?.removed ?? []
+                    if meetings.isActive, s?.isHost == true, !others(people).isEmpty || !removed.isEmpty {
+                        HStack {
+                            if !removed.isEmpty {
+                                // Removed people may not rejoin until the host allows them back (FAPI16 §4.6).
+                                Menu("Removed (\(removed.count))") {
+                                    ForEach(removed, id: \.self) { fid in
+                                        Button("Allow \(names(fid)) back") { control("unban", fid) }
+                                    }
+                                }
+                                .menuStyle(.button)
+                                .fixedSize()
+                                .help("People you removed. Allow one back and they can join again")
+                                .task(id: removed) { names.resolve(removed) }
+                            }
+                            Spacer()
+                            if !others(people).isEmpty {
+                                // The host's mutes for everyone else at once (§7.2).
+                                Menu("Everyone") { everyoneMenu(people) }
+                                    .menuStyle(.button)
+                                    .fixedSize()
+                                    .help("Mute, lock, unlock or unmute everyone else")
+                            }
+                        }
+                    }
                     ScrollView {
                         VStack(alignment: .leading, spacing: 4) {
                             ForEach(people) { p in row(p, host: s?.isHost == true, speaking: speaking, paused: paused) }
@@ -98,6 +140,9 @@ struct MeetingView: View {
             .shadow(radius: 8)
             .padding(16)
             .onReceive(clock) { now = $0 }
+            // A meeting that ended while minimized shows why; the next one opens full.
+            .onAppear { if !meetings.isActive { meetings.minimized = false } }
+            .onChange(of: meetings.isActive) { _, live in if !live { meetings.minimized = false } }
             .confirmationDialog("End the meeting for everyone?", isPresented: $confirmEnd, titleVisibility: .visible) {
                 Button("End for everyone", role: .destructive) { meetings.endForAll() }
                 Button("Cancel", role: .cancel) {}
@@ -197,48 +242,152 @@ struct MeetingView: View {
         // The CID where one is known, and the FID under it, so two alike are told apart.
         let cid = names.book.cid(of: p.fid)
         return HStack(spacing: 10) {
-            // Ringed while their voice is heard.
-            FidAvatarView(fid: p.fid, size: 32)
-                .padding(3)
-                .overlay(Circle().stroke(talking ? Color.green : .clear, lineWidth: 2.5))
-                .help(talking ? "Speaking" : "")
-            VStack(alignment: .leading, spacing: 1) {
-                // A click on the CID or FID copies it.
-                HStack(spacing: 6) {
-                    Text((cid ?? p.fid) + (p.me ? " (you)" : ""))
-                        .fontWeight(talking ? .bold : .regular)
-                        .lineLimit(1).truncationMode(.middle)
-                        .onTapGesture { copy(cid ?? p.fid) }
-                        .help(cid != nil ? "Click to copy the CID" : "Click to copy the FID")
-                    ContactLabelText(fid: p.fid, names: names.book)
+            // One click on the avatar or the name opens what can be done with this person.
+            Menu { personMenu(p, cid: cid, host: host) } label: {
+                HStack(spacing: 10) {
+                    // Ringed while their voice is heard.
+                    FidAvatarView(fid: p.fid, size: 32)
+                        .padding(3)
+                        .overlay(Circle().stroke(talking ? Color.green : .clear, lineWidth: 2.5))
+                    VStack(alignment: .leading, spacing: 1) {
+                        HStack(spacing: 6) {
+                            Text((cid ?? p.fid) + (p.me ? " (you)" : ""))
+                                .fontWeight(talking ? .bold : .regular)
+                                .lineLimit(1).truncationMode(.middle)
+                            ContactLabelText(fid: p.fid, names: names.book)
+                        }
+                        if cid != nil {
+                            Text(p.fid).font(.caption).foregroundStyle(.secondary)
+                                .lineLimit(1).truncationMode(.middle)
+                        }
+                    }
                 }
-                if cid != nil {
-                    Text(p.fid).font(.caption).foregroundStyle(.secondary)
-                        .lineLimit(1).truncationMode(.middle)
-                        .onTapGesture { copy(p.fid) }
-                        .help("Click to copy the FID")
-                }
+                .contentShape(Rectangle())
             }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .help(talking ? "Speaking. Click for actions" : "Click for actions")
             Spacer(minLength: 4)
             badges(p, paused: paused)
         }
         .contentShape(Rectangle())
-        .contextMenu {
-            // The host's controls for one participant (§7.2).
-            if host && !p.me {
-                if p.mutedByHost == nil {
-                    Button("Mute") { control("mute", p.ssrc) }
-                    Button("Mute and lock") { control("lockMute", p.ssrc) }
+        .contextMenu { personMenu(p, cid: cid, host: host) }
+    }
+
+    /// Copy who they are; for the host, its controls for them too (§7.2).
+    @ViewBuilder private func personMenu(_ p: MacMeetingSession.Participant, cid: String?, host: Bool) -> some View {
+        if let cid { Button("Copy CID") { copy(cid) } }
+        Button("Copy FID") { copy(p.fid) }
+        if host && !p.me {
+            Divider()
+            if p.mutedByHost == nil {
+                Button("Mute") { control("mute", p.ssrc) }
+                Button("Mute and lock") { control("lockMute", p.ssrc) }
+            } else {
+                if p.mutedByHost == "locked" {
+                    // Still muted, but they may unmute themselves.
+                    Button("Unlock") { control("mute", p.ssrc) }
                 } else {
-                    Button("Unmute") { control("unmute", p.ssrc) }
+                    Button("Lock") { control("lockMute", p.ssrc) }
                 }
-                Button("Pin as speaker") { control("pin", p.ssrc) }
-                Button("Unpin") { control("unpin", p.ssrc) }
-                Button("Make host") { control("handoverHost", p.fid) }
-                Divider()
-                Button("Remove…", role: .destructive) { confirmKick = p }
+                Button("Unmute") { control("unmute", p.ssrc) }
             }
+            Button("Pin as speaker") { control("pin", p.ssrc) }
+            Button("Unpin") { control("unpin", p.ssrc) }
+            Button("Make host") { control("handoverHost", p.fid) }
+            Divider()
+            Button("Remove…", role: .destructive) { confirmKick = p }
         }
+    }
+
+    /// Everyone but my own devices.
+    private func others(_ people: [MacMeetingSession.Participant]) -> [MacMeetingSession.Participant] {
+        people.filter { !$0.me && $0.fid != meetings.myFid }
+    }
+
+    /// What the host can do to everyone else at once; each item only when it would change someone.
+    @ViewBuilder private func everyoneMenu(_ people: [MacMeetingSession.Participant]) -> some View {
+        let all = others(people)
+        if all.contains(where: { $0.mutedByHost == nil }) {
+            Button("Mute all") { muteAll(people) }
+        }
+        if all.contains(where: { $0.mutedByHost != "locked" }) {
+            Button("Mute and lock all") { lockAll(people) }
+        }
+        if all.contains(where: { $0.mutedByHost == "locked" }) {
+            // A plain mute over a locked one: still muted, but each may unmute themselves.
+            Button("Unlock all") { for p in all where p.mutedByHost == "locked" { control("mute", p.ssrc) } }
+        }
+        if all.contains(where: { $0.mutedByHost != nil }) {
+            Button("Unmute all") { for p in all where p.mutedByHost != nil { control("unmute", p.ssrc) } }
+        }
+    }
+
+    /// Everyone but my own devices whom the host has not muted yet.
+    private func unmutedOthers(_ people: [MacMeetingSession.Participant]) -> [MacMeetingSession.Participant] {
+        people.filter { !$0.me && $0.fid != meetings.myFid && $0.mutedByHost == nil }
+    }
+
+    /// The host mutes everyone else at once, a plain mute each can lift for itself.
+    private func muteAll(_ people: [MacMeetingSession.Participant]) {
+        for p in unmutedOthers(people) { control("mute", p.ssrc) }
+    }
+
+    /// Everyone but my own devices whose mute is not locked yet: unmuted, or muted plainly.
+    private func unlockedOthers(_ people: [MacMeetingSession.Participant]) -> [MacMeetingSession.Participant] {
+        people.filter { !$0.me && $0.fid != meetings.myFid && $0.mutedByHost != "locked" }
+    }
+
+    /// The host mutes everyone else at once, locked: only the host lifts it (§7.2).
+    private func lockAll(_ people: [MacMeetingSession.Participant]) {
+        for p in unlockedOthers(people) { control("lockMute", p.ssrc) }
+    }
+
+    /// The meeting shrunk to a chip: how long it has run, whether anyone is
+    /// speaking, my microphone. A click opens it again; it can be dragged aside.
+    private func chip(_ s: MacMeetingSession?) -> some View {
+        let talking = !(s?.speaking ?? []).isEmpty
+        let muted = s?.isMuted ?? false
+        let since = s?.joinedAtMs ?? -1
+        let elapsed = meetings.phase == .inMeeting && since > 0
+            ? CallText.formatDuration(Int64(now.timeIntervalSince1970 * 1000) - since)
+            : String(localized: "Connecting…")
+        return HStack(spacing: 10) {
+            Button { meetings.minimized = false } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: talking ? "waveform" : "person.3.fill")
+                        .foregroundStyle(talking ? Color.green : .secondary)
+                    Text(elapsed).monospacedDigit()
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Show the meeting")
+            Button { meetings.setMuted(!muted) } label: {
+                Image(systemName: muted ? "mic.slash.fill" : "mic.fill")
+                    .foregroundStyle(muted ? Color.red : .primary)
+            }
+            .buttonStyle(.plain)
+            .disabled(s?.mutedByHost == "locked") // a locked mute is the host's to lift (§7.2)
+            .help(muted ? "Unmute" : "Mute")
+            .accessibilityLabel(muted ? "Unmute" : "Mute")
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
+        .background(.regularMaterial, in: Capsule())
+        .shadow(radius: 6)
+        .offset(x: chipOffset.width + chipDrag.width, y: chipOffset.height + chipDrag.height)
+        .gesture(
+            DragGesture(minimumDistance: 6)
+                .updating($chipDrag) { value, state, _ in state = value.translation }
+                .onEnded { value in
+                    chipOffset.width += value.translation.width
+                    chipOffset.height += value.translation.height
+                }
+        )
+        .padding(16)
+        .onReceive(clock) { now = $0 }
     }
 
     /// What is so of one participant, as icons that say it on hover.
