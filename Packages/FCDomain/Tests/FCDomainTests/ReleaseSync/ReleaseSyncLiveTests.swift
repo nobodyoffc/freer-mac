@@ -126,6 +126,25 @@ final class ReleaseSyncLiveTests: XCTestCase {
         XCTAssertGreaterThan(compared, 0)
     }
 
+    /// Scans real repos' codes against their GitHub releases; no chain,
+    /// nothing uploaded. Says which zips the run would take from the
+    /// release and which it would upload. `RELEASE_SYNC_REPOS=/path/a=v1,…`.
+    func testScanCodesAgainstTheirReleases() async throws {
+        guard let repos = ProcessInfo.processInfo.environment["RELEASE_SYNC_REPOS"] else {
+            throw XCTSkip("set RELEASE_SYNC_REPOS to run")
+        }
+        let scanner = ReleaseScanner(workDir: FileManager.default.temporaryDirectory.appendingPathComponent("rs-codes"))
+        for pair in repos.split(separator: ",") {
+            let parts = pair.split(separator: "=", maxSplits: 1).map(String.init)
+            let scan = try await scanner.scan(root: URL(fileURLWithPath: parts[0]), tag: parts.count > 1 ? parts[1] : nil)
+            for c in scan.codes {
+                print("CODE", scan.manifest.repoName, c.tag, c.entry.name, c.onRelease ? "ON-RELEASE" : "WOULD-UPLOAD",
+                      c.assetName, c.did.prefix(12))
+            }
+            scan.problems.forEach { print("PROBLEM", scan.manifest.repoName, $0) }
+        }
+    }
+
     /// Scans real repos and plans against the chain; carves nothing.
     /// `RELEASE_SYNC_REPOS=/path/a=v1,/path/b=v2`.
     func testDryRunPlan() async throws {

@@ -429,8 +429,12 @@ public struct ReleaseRunner: Sendable {
                 }
                 events(.step(key: key, String(localized: "storing \(item.local.assetName) on DISK")))
                 try await backend.storeOnDisk(item.local.zipURL, name: item.local.assetName)
-                events(.step(key: key, String(localized: "uploading \(item.local.assetName) to GitHub")))
-                try await backend.uploadAsset(item.local.zipURL, repo: item.repo.manifest.github, tag: item.local.tag)
+                // A zip already on the release may be in its signed DID list:
+                // replacing it, even with the same files, changes its DID.
+                if !item.local.onRelease {
+                    events(.step(key: key, String(localized: "uploading \(item.local.assetName) to GitHub")))
+                    try await backend.uploadAsset(item.local.zipURL, repo: item.repo.manifest.github, tag: item.local.tag)
+                }
                 try await waitForRoom()
                 events(.step(key: key, "carving"))
                 let txid = try await backend.carveCode(carve)

@@ -172,6 +172,135 @@ final class DeterministicZipTests: XCTestCase {
     func testCrc() {
         XCTAssertEqual(CRC32.checksum(Data("123456789".utf8)), 0xCBF4_3926)
     }
+
+    func renamed(_ top: String, _ es: [DeterministicZip.Entry]) -> [DeterministicZip.Entry] {
+        es.map { .init(path: top + $0.path.drop(while: { $0 != "/" }), data: $0.data, executable: $0.executable) }
+    }
+
+    func testTheListingReadsPathsCrcsAndSizes() throws {
+        let listed = try XCTUnwrap(DeterministicZip.listing(DeterministicZip.archive(entries())))
+        XCTAssertEqual(listed.map(\.path), ["M/a/run.sh", "M/b.txt", "M/empty"])
+        XCTAssertEqual(listed[1].size, 1200)
+        XCTAssertEqual(listed[1].crc, CRC32.checksum(entries()[0].data))
+        XCTAssertNil(DeterministicZip.listing(Data("not a zip at all, just text".utf8)))
+    }
+
+    func testSameFilesUnderAnotherTopFolderAreTheSame() {
+        // A release zip rooted at the repo name holds the code's files.
+        let zip = DeterministicZip.archive(renamed("Repo", entries()))
+        XCTAssertTrue(DeterministicZip.holdsSameFiles(zip, as: entries()))
+        var changed = entries(); changed[0].data.append(0x20)
+        XCTAssertFalse(DeterministicZip.holdsSameFiles(zip, as: changed), "a changed file")
+        XCTAssertFalse(DeterministicZip.holdsSameFiles(zip, as: entries() + [.init(path: "M/new", data: Data("n".utf8))]), "a missing file")
+        XCTAssertFalse(DeterministicZip.holdsSameFiles(zip, as: Array(entries().dropLast())), "an extra file")
+    }
+
+    func testAZipFromAnotherToolWithDirectoryEntriesIsReadToo() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("dz-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        for e in renamed("Other", entries()) {
+            let f = dir.appendingPathComponent(e.path)
+            try FileManager.default.createDirectory(at: f.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try e.data.write(to: f)
+        }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/zip")
+        p.currentDirectoryURL = dir
+        p.arguments = ["-q", "-r", "-9", "t.zip", "Other"]
+        try p.run(); p.waitUntilExit()
+        XCTAssertEqual(p.terminationStatus, 0)
+        let zip = try Data(contentsOf: dir.appendingPathComponent("t.zip"))
+        XCTAssertNotEqual(zip, DeterministicZip.archive(renamed("Other", entries())), "different bytes")
+        XCTAssertTrue(DeterministicZip.holdsSameFiles(zip, as: entries()))
+    }
+}
+
+final class CodeZipOnReleaseTests: XCTestCase {
+    var dir: URL!
+
+    override func setUpWithError() throws {
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("cz-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() { try? FileManager.default.removeItem(at: dir) }
+
+    let entries: [DeterministicZip.Entry] = [
+        .init(path: "Lib/src/A.java", data: Data("class A {}".utf8)),
+        .init(path: "Lib/pom.xml", data: Data("<project/>".utf8)),
+    ]
+
+    var scanner: ReleaseScanner {
+        ReleaseScanner(workDir: dir.appendingPathComponent("work")) { from, to in
+            try FileManager.default.copyItem(at: from, to: to)
+        }
+    }
+
+    func built(asset: String? = nil) throws -> LocalCode {
+        let zip = DeterministicZip.archive(entries)
+        let url = dir.appendingPathComponent("Lib-v1.zip")
+        try zip.write(to: url)
+        return LocalCode(entry: .init(name: "Lib", path: "lib", asset: asset), tag: "v1", zipURL: url,
+                         assetName: "Lib-v1.zip", did: Hex.encode(Hash.doubleSha256(zip)).lowercased(),
+                         fileCount: entries.count, byteCount: zip.count)
+    }
+
+    /// A release asset with GitHub's digest, served from a local file.
+    func asset(_ name: String, top: String, files: [DeterministicZip.Entry]? = nil, extra: Bool = false) throws -> GitHubReleases.Asset {
+        var es = (files ?? entries).map { DeterministicZip.Entry(path: top + $0.path.drop(while: { $0 != "/" }), data: $0.data) }
+        if extra { es.append(.init(path: "\(top)/README", data: Data("r".utf8))) }
+        let zip = DeterministicZip.archive(es)
+        let url = dir.appendingPathComponent("release/\(name)")
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try zip.write(to: url)
+        return .init(name: name, size: Int64(zip.count), url: url.absoluteString,
+                     digest: "sha256:" + Hex.encode(Hash.sha256(zip)).lowercased())
+    }
+
+    func testTheZipAlreadyOnTheReleaseIsUsedNotReplaced() async throws {
+        let onRelease = try asset("Lib-v1.zip", top: "Repo")
+        let code = try await scanner.releaseCopy(of: try built(), entries: entries, assets: [onRelease], repoName: "R") { _ in }
+        XCTAssertTrue(code.onRelease)
+        XCTAssertEqual(code.assetName, "Lib-v1.zip")
+        XCTAssertEqual(code.did, onRelease.did, "the DID the release's signed list names")
+        XCTAssertEqual(try Data(contentsOf: code.zipURL), try Data(contentsOf: URL(string: onRelease.url)!), "its bytes go onto DISK")
+    }
+
+    func testTheEntrysAssetPatternNamesTheZip() async throws {
+        let onRelease = try asset("Freer-v1.zip", top: "Freer")
+        let apk = GitHubReleases.Asset(name: "Freer-1.apk", size: 1, url: "u", digest: nil)
+        let code = try await scanner.releaseCopy(of: try built(asset: "Freer-v*.zip"), entries: entries,
+                                                 assets: [apk, onRelease], repoName: "R") { _ in }
+        XCTAssertTrue(code.onRelease)
+        XCTAssertEqual(code.assetName, "Freer-v1.zip")
+    }
+
+    func testWithoutAZipOnTheReleaseTheBuiltOneIsUploaded() async throws {
+        let b = try built()
+        let code = try await scanner.releaseCopy(of: b, entries: entries, assets: [], repoName: "R") { _ in }
+        XCTAssertFalse(code.onRelease)
+        XCTAssertEqual(code.did, b.did)
+    }
+
+    func testAZipThatDoesNotHoldTheTaggedFilesIsLeftAlone() async throws {
+        let stale = try asset("Lib-v1.zip", top: "Lib", extra: true)
+        do {
+            _ = try await scanner.releaseCopy(of: try built(), entries: entries, assets: [stale], repoName: "R") { _ in }
+            XCTFail("a zip with other files must not be used or replaced")
+        } catch let e as ReleaseScanner.CodeZipFailure {
+            XCTAssertEqual(e, .differs("Lib-v1.zip"))
+        }
+    }
+
+    func testTwoMatchesNeedAPreciserPattern() async throws {
+        let a = try asset("Lib-v1.zip", top: "Lib"), b = try asset("Lib-v1-src.zip", top: "Lib")
+        do {
+            _ = try await scanner.releaseCopy(of: try built(asset: "Lib-v1*.zip"), entries: entries, assets: [a, b], repoName: "R") { _ in }
+            XCTFail("ambiguous")
+        } catch let e as ReleaseScanner.CodeZipFailure {
+            XCTAssertEqual(e, .ambiguous("Lib-v1*.zip", 2))
+        }
+    }
 }
 
 // MARK: - planner
@@ -488,6 +617,17 @@ final class ReleaseRunnerTests: XCTestCase {
                                         chain: ReleaseChainState(protocols: [t.spec("p2", sn: "2", did: "old")]), owner: t.owner)
         try await ReleaseRunner(backend: again, logURL: log).run(plan2, selected: allKeys(plan2)) { _ in }
         XCTAssertEqual(again.calls, [])
+    }
+
+    func testAZipAlreadyOnTheReleaseGoesOntoDiskButIsNotUploaded() async throws {
+        var plan = try makePlan()
+        plan.codes[0].local.onRelease = true
+        let fake = FakeBackend()
+        try await ReleaseRunner(backend: fake, logURL: t.dir.appendingPathComponent("log.json"))
+            .run(plan, selected: allKeys(plan)) { _ in }
+        XCTAssertTrue(fake.calls.contains("disk Lib-v1.zip"))
+        XCTAssertFalse(fake.calls.contains { $0.hasPrefix("gh ") }, "\(fake.calls)")
+        XCTAssertTrue(fake.calls.contains { $0.hasPrefix("C Lib") })
     }
 
     func testAFailedCodeLeavesItsAppUncarved() async throws {

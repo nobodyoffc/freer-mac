@@ -32,13 +32,20 @@ public struct ReleaseManifest: Codable, Equatable, Sendable {
         public var desc: String?
         /// Protocol references, `<TYPE><SN>` (e.g. `FEIP1`) or a 64-hex pid.
         public var protocols: [String]?
+        /// The release asset holding this code's source zip, when it is not
+        /// `<name>-<tag>.zip`; `*` matches any run of characters
+        /// (`Freer-v*.zip`). A zip already on the release is used as it is,
+        /// never replaced, so a signed DID list of the release stays true.
+        public var asset: String?
 
-        public init(name: String, path: String, langs: [String]? = nil, desc: String? = nil, protocols: [String]? = nil) {
+        public init(name: String, path: String, langs: [String]? = nil, desc: String? = nil, protocols: [String]? = nil,
+                    asset: String? = nil) {
             self.name = name
             self.path = path
             self.langs = langs
             self.desc = desc
             self.protocols = protocols
+            self.asset = asset
         }
     }
 

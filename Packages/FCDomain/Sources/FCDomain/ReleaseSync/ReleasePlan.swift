@@ -39,14 +39,18 @@ public struct LocalCode: Sendable {
     public var tag: String
     /// The archive, written to the work folder.
     public var zipURL: URL
-    /// `<name>-<tag>.zip`, its asset name on the release.
+    /// Its asset name on the release: `<name>-<tag>.zip`, or the zip the
+    /// release already has (``ReleaseManifest/CodeEntry/asset``).
     public var assetName: String
     public var did: String
     public var fileCount: Int
     public var byteCount: Int
+    /// The zip is the one already on the release (checked to hold the
+    /// tagged files), so the run must not upload over it.
+    public var onRelease: Bool
 
     public init(entry: ReleaseManifest.CodeEntry, tag: String, zipURL: URL, assetName: String,
-                did: String, fileCount: Int, byteCount: Int) {
+                did: String, fileCount: Int, byteCount: Int, onRelease: Bool = false) {
         self.entry = entry
         self.tag = tag
         self.zipURL = zipURL
@@ -54,6 +58,7 @@ public struct LocalCode: Sendable {
         self.did = did
         self.fileCount = fileCount
         self.byteCount = byteCount
+        self.onRelease = onRelease
     }
 }
 

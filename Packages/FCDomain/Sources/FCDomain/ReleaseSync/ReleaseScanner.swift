@@ -43,12 +43,26 @@ public struct ReleaseScanner: Sendable {
             return await withWorks(scan, manifest, tag, git: nil, progress)
         }
 
-        for entry in manifest.codes ?? [] {
-            progress(String(localized: "Archiving \(entry.name) at \(tag)…"))
+        if let codes = manifest.codes, !codes.isEmpty {
+            // Without the asset list a zip already on the release could be
+            // uploaded over, breaking the release's signed DID list.
+            progress(String(localized: "Listing the assets of \(manifest.github) \(tag)…"))
+            var assets: [GitHubReleases.Asset]?
             do {
-                scan.codes.append(try archive(entry, git: git, tag: tag, repoName: manifest.repoName))
+                assets = try GitHubReleases(repo: manifest.github).assets(tag: tag)
             } catch {
-                scan.problems.append(String(localized: "code \(entry.name): \(String(describing: error))"))
+                scan.problems.append(String(localized: "\(manifest.repoName): cannot list release assets, so its codes were skipped: \(String(describing: error))"))
+            }
+            for entry in codes {
+                guard let assets else { break }
+                progress(String(localized: "Archiving \(entry.name) at \(tag)…"))
+                do {
+                    let (built, entries) = try archive(entry, git: git, tag: tag, repoName: manifest.repoName)
+                    scan.codes.append(try await releaseCopy(of: built, entries: entries, assets: assets,
+                                                            repoName: manifest.repoName, progress))
+                } catch {
+                    scan.problems.append(String(localized: "code \(entry.name): \(String(describing: error))"))
+                }
             }
         }
         scan = try await withApps(scan, manifest, tag, progress)
@@ -173,7 +187,8 @@ public struct ReleaseScanner: Sendable {
         return scan
     }
 
-    func archive(_ entry: ReleaseManifest.CodeEntry, git: GitRepo, tag: String, repoName: String) throws -> LocalCode {
+    func archive(_ entry: ReleaseManifest.CodeEntry, git: GitRepo, tag: String,
+                 repoName: String) throws -> (LocalCode, [DeterministicZip.Entry]) {
         let entries = try git.archiveEntries(tag: tag, path: entry.path, prefix: entry.name)
         guard !entries.isEmpty else { throw GitRepo.ArchiveFailure.empty(entry.path) }
         let zip = DeterministicZip.archive(entries)
@@ -181,9 +196,48 @@ public struct ReleaseScanner: Sendable {
         let url = workDir.appendingPathComponent("archives/\(repoName)/\(assetName)")
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try zip.write(to: url, options: .atomic)
-        return LocalCode(entry: entry, tag: tag, zipURL: url, assetName: assetName,
-                         did: Hex.encode(Hash.doubleSha256(zip)).lowercased(),
-                         fileCount: entries.count, byteCount: zip.count)
+        let code = LocalCode(entry: entry, tag: tag, zipURL: url, assetName: assetName,
+                             did: Hex.encode(Hash.doubleSha256(zip)).lowercased(),
+                             fileCount: entries.count, byteCount: zip.count)
+        return (code, entries)
+    }
+
+    public enum CodeZipFailure: Error, CustomStringConvertible, Equatable {
+        case ambiguous(String, Int)
+        case differs(String)
+
+        public var description: String {
+            switch self {
+            case .ambiguous(let pattern, let n):
+                return String(localized: "\(String(n)) release assets match \"\(pattern)\"")
+            case .differs(let name):
+                return String(localized: "\(name) on the release does not hold the tagged files; it is left as it is")
+            }
+        }
+    }
+
+    /// The code's zip as the release already has it, when it does: the
+    /// asset named by the entry's `asset` pattern, else `<name>-<tag>.zip`.
+    /// It is downloaded and must hold exactly the tagged files; its bytes
+    /// and DID are used, so the run neither replaces it nor carves a DID
+    /// the release's signed list does not name. Without one, `built`.
+    func releaseCopy(of built: LocalCode, entries: [DeterministicZip.Entry], assets: [GitHubReleases.Asset],
+                     repoName: String, _ progress: @Sendable (String) -> Void) async throws -> LocalCode {
+        let pattern = built.entry.asset ?? built.assetName
+        let matches = assets.filter { ReleaseManifest.assetMatches(pattern: pattern, name: $0.name) }
+        guard matches.count <= 1 else { throw CodeZipFailure.ambiguous(pattern, matches.count) }
+        guard let asset = matches.first else { return built }
+        progress(String(localized: "Downloading \(asset.name)…"))
+        let file = workDir.appendingPathComponent("assets/\(repoName)/\(built.tag)/\(asset.name)")
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? FileManager.default.removeItem(at: file)
+        try await downloader(URL(string: asset.url)!, file)
+        let data = try Data(contentsOf: file)
+        let did = Hex.encode(Hash.doubleSha256(data)).lowercased()
+        if let fromDigest = asset.did, fromDigest != did { throw RunFailure.didChanged(asset.name) }
+        guard DeterministicZip.holdsSameFiles(data, as: entries) else { throw CodeZipFailure.differs(asset.name) }
+        return LocalCode(entry: built.entry, tag: built.tag, zipURL: file, assetName: asset.name, did: did,
+                         fileCount: built.fileCount, byteCount: data.count, onRelease: true)
     }
 
     /// Every `<TYPE><SN>V<VER>_<Name>.md` under `dirs`. Lower versions are

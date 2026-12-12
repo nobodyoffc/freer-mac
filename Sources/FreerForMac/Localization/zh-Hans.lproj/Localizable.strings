@@ -300,6 +300,9 @@
 "code %@: %@" = "代码 %@：%@";
 "Listing the assets of %@ %@…" = "正在列出 %@ %@ 的资产文件…";
 "%@: cannot list release assets for its works: %@" = "%@：无法列出其作品的发布资产文件：%@";
+"%@: cannot list release assets, so its codes were skipped: %@" = "%@：无法列出发布资产文件，因此跳过了其代码：%@";
+"%@ release assets match \"%@\"" = "有 %@ 个发布资产文件匹配“%@”";
+"%@ on the release does not hold the tagged files; it is left as it is" = "发布中的 %@ 与该标签的文件不一致；保持原样，不作替换";
 "work %@: %@ release assets match \"%@\"" = "作品 %@：有 %@ 个发布资产文件匹配“%@”";
 "Downloading %@…" = "正在下载 %@…";
 "work %@: %@ cannot be read without tag %@ in the local clone" = "作品 %1$@：本地克隆中没有标签 %3$@，无法读取 %2$@";

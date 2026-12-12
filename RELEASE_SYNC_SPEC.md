@@ -61,8 +61,17 @@ Status: implemented on branch `release-sync`, 2026-10-08. Not carved yet.
    carved onto DISK unencrypted and permanently (`HatSyncService.uploadRaw`,
    `permanent: true`), so anyone can fetch it by the DID on chain. A DID that
    DISK already holds permanently is not uploaded again.
-8. **GitHub.** Code archives are also uploaded to the release as
-   `<name>-<tag>.zip` (`gh release upload --clobber`). App DIDs come from
+8. **GitHub.** A code's zip already on the release is used as it is and
+   never replaced: the asset the code's `asset` pattern names, else
+   `<name>-<tag>.zip`. It is downloaded and must hold exactly the tagged
+   files (same paths, CRCs and sizes; the top folder may differ). Its bytes
+   go onto DISK and its DID is carved, so the release's signed DID list
+   stays true. A zip that holds other files fails that code and is left
+   alone; so does a pattern matching two assets, or a release whose assets
+   cannot be listed. Only when the release has no such zip is the
+   archive built here uploaded as `<name>-<tag>.zip`. (Before 2026-12-12 the
+   run always uploaded with `--clobber`, which replaced signed zips with
+   the same files at a different DID.) App DIDs come from
    GitHub's SHA-256 asset digest (the double hash is the SHA-256 of the
    single one), so nothing has to be downloaded. An asset without a digest
    is downloaded and hashed instead.
@@ -143,6 +152,8 @@ inferred from the tree.
 - A code reference is a code `name`, optionally `<repo>/<name>`. It resolves
   to this run's code, or to the signer's on-chain code.
 - `asset` may use `*` (`Freer-*.dmg`).
+- A code's optional `asset` names its source zip on the release when that is
+  not `<name>-<tag>.zip` (`"name": "Freer for Android", "asset": "Freer-v*.zip"`).
 - `"path": "."` makes the whole repo one code.
 - A manifest change (desc, langs, types, links) is itself a reason to update
   a code or app.
