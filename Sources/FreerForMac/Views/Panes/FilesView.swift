@@ -27,6 +27,9 @@ struct FilesView: View {
     @State private var search = ""
 
     @State private var banner: Banner?
+    /// Whether this view is on screen, so a result that comes after the
+    /// user has left goes to the window's notices instead.
+    @State private var presence = PanePresence()
 
     @State private var detailHat: Hat?
     @State private var pendingDelete: Hat?
@@ -129,6 +132,7 @@ struct FilesView: View {
         }
         .padding()
         .frame(minWidth: 560)
+        .tracksPresence(presence)
         .onAppear(perform: reload)
         .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
             handleDrop(providers)
@@ -602,7 +606,16 @@ struct FilesView: View {
 
     // MARK: - row actions
 
+    /// A result of an action begun with `route`: in the banner while this
+    /// view is on screen, else in the window's notices.
+    private func show(_ route: OutcomeRoute, _ result: Banner) {
+        route.deliver(result.text, failure: result.kind == .failure, copy: result.copyValue) {
+            banner = result
+        }
+    }
+
     private func open(_ hat: Hat) async {
+        let route = appState.outcomeRoute(presence)
         guard let id = hat.id else { return }
         if let url = try? session.files.localURL(hatId: id) {
             FileOpening.open(url, named: hat.displayName)
@@ -615,7 +628,7 @@ struct FilesView: View {
             FileOpening.open(url, named: hat.displayName)
             reload()
         } catch {
-            banner = Banner(kind: .failure, text: String(localized: "Couldn't open \(hat.displayName): \(describe(error))"))
+            show(route, Banner(kind: .failure, text: String(localized: "Couldn't open \(hat.displayName): \(describe(error))")))
         }
     }
 
@@ -628,9 +641,10 @@ struct FilesView: View {
     }
 
     private func upload(_ hat: Hat, permanent: Bool) async {
+        let route = appState.outcomeRoute(presence)
         guard let id = hat.id else { return }
         guard let pubkey = session.liveKeyInfo.pubkey else {
-            banner = Banner(kind: .failure, text: String(localized: "This identity has no pubkey, so the file key can't be sealed."))
+            show(route, Banner(kind: .failure, text: String(localized: "This identity has no pubkey, so the file key can't be sealed.")))
             return
         }
         let sync = session.hatSync
@@ -643,25 +657,26 @@ struct FilesView: View {
             ) { reporter in
                 try await sync.upload(hatId: id, permanent: permanent, ownPubkey: pubkey, progress: reporter.sent)
             }
-            banner = Banner(
+            show(route, Banner(
                 kind: .success,
                 text: String(localized: "Backed up \(hat.displayName) — encrypted copy \(result.cipherHat.id?.elidingMiddle(head: 8, tail: 6) ?? "")"),
                 copyValue: result.cipherHat.id
-            )
+            ))
             reload()
         } catch {
-            banner = Banner(kind: .failure, text: String(localized: "Upload failed for \(hat.displayName): \(describe(error))"))
+            show(route, Banner(kind: .failure, text: String(localized: "Upload failed for \(hat.displayName): \(describe(error))")))
         }
     }
 
     private func download(_ hat: Hat) async {
+        let route = appState.outcomeRoute(presence)
         guard let id = hat.id else { return }
         do {
             _ = try await performDownload(hat)
-            banner = Banner(kind: .success, text: String(localized: "Downloaded \(hat.displayName)."))
+            show(route, Banner(kind: .success, text: String(localized: "Downloaded \(hat.displayName).")))
             reload()
         } catch {
-            banner = Banner(kind: .failure, text: String(localized: "Download failed for \(hat.displayName): \(describe(error))"))
+            show(route, Banner(kind: .failure, text: String(localized: "Download failed for \(hat.displayName): \(describe(error))")))
         }
     }
 

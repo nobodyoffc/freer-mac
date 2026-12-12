@@ -74,6 +74,9 @@ struct FirstFchBoardView: View {
     @State private var sending = false
     @State private var boardError: String?
     @State private var status: Status?
+    /// Whether this view is on screen: a send approved after the user
+    /// left reports in the window's notices instead.
+    @State private var presence = PanePresence()
     @State private var showConfirm = false
 
     @State private var note = ""
@@ -145,6 +148,7 @@ struct FirstFchBoardView: View {
         }
         .padding()
         .frame(minWidth: 560)
+        .tracksPresence(presence)
         .task { await load() }
         .onChange(of: session.liveFid) { _, _ in
             resetForIdentity()
@@ -724,6 +728,10 @@ struct FirstFchBoardView: View {
     @MainActor
     private func sendToSelected() async {
         guard let amountSats, let count, !selectedFids.isEmpty else { return }
+        let route = appState.outcomeRoute(presence)
+        // The payer is fixed now: the coins below are this FID's, and the
+        // send signs with whichever is live, so it must still be this one.
+        let payer = session.liveFid
         sending = true
         defer { sending = false }
         status = nil
@@ -734,7 +742,7 @@ struct FirstFchBoardView: View {
         let payout = amountSats * Int64(count) * Int64(payees.count)
 
         do {
-            let fresh = try await session.wallet.refreshCashes(forFid: session.liveFid)
+            let fresh = try await session.wallet.refreshCashes(forFid: payer)
             snapshot = fresh
             let inputs = try selectInputs(
                 from: spendableCashes(in: fresh),
@@ -749,16 +757,18 @@ struct FirstFchBoardView: View {
                 }
             }
             let info = RawTxInfo(
-                sender: session.liveFid,
+                sender: payer,
                 feeRate: RawTxInfo.feeRate(satsPerByte: 1),
                 inputs: inputs.map(RawTxInfo.Slot.input(from:)),
                 outputs: outputs,
-                changeTo: session.liveFid
+                changeTo: payer
             )
+            guard session.liveFid == payer else { throw LiveFidChanged(from: payer, to: session.liveFid) }
             let result = try await session.sendAdvancedFromLive(
                 info: info, inputCashes: inputs, bestHeight: fresh.bestHeight ?? 0
             )
-            status = .ok(String(localized: "Sent — \(result.remoteTxid). \(String(payees.count)) newcomer\(payees.count == 1 ? "" : "s") funded."))
+            let sent = String(localized: "Sent — \(result.remoteTxid). \(String(payees.count)) newcomer\(payees.count == 1 ? "" : "s") funded.")
+            route.deliver(sent, copy: result.remoteTxid) { status = .ok(sent) }
 
             // They are answered now, so they stop being rows — and the
             // decision is written down rather than held in this view.
@@ -769,7 +779,8 @@ struct FirstFchBoardView: View {
             dismiss(payees, reason: .funded)
             await appState.refreshLiveFidInfo()
         } catch {
-            status = .bad(String(describing: error))
+            let message = String(describing: error)
+            route.deliver(String(localized: "Send failed: \(message)"), failure: true) { status = .bad(message) }
         }
     }
 

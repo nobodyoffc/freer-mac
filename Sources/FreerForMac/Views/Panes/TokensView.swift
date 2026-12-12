@@ -29,6 +29,7 @@ import FCUI
 /// holdings refresh follows up with a by-ids batch over the tokens it
 /// mentions.
 struct TokensView: View {
+    @Environment(AppState.self) private var appState
     @Environment(\.inspectFid) private var inspectFid
     let session: ActiveSession
 
@@ -89,6 +90,9 @@ struct TokensView: View {
     @State private var busyId: String?
     @State private var actionError: String?
     @State private var actionNote: String?
+    /// Whether this view is on screen, so a result that comes after the
+    /// user has left goes to the window's notices instead.
+    @State private var presence = PanePresence()
 
     /// A holding plus its resolved token — the pair the send sheet
     /// needs, and the reason it is a pair: a `TokenHolder` alone cannot
@@ -194,6 +198,7 @@ struct TokensView: View {
         }
         .padding()
         .frame(minWidth: 700)
+        .tracksPresence(presence)
         .onAppear {
             guard !didAutoLoad else { return }
             didAutoLoad = true
@@ -959,7 +964,17 @@ struct TokensView: View {
 
     // MARK: - actions
 
+    /// A result of an action begun with `route`: in the banner while this
+    /// view is on screen, else in the window's notices.
+    private func report(_ route: OutcomeRoute, note: String? = nil, error: String? = nil, copy: String? = nil) {
+        route.deliver(error ?? note ?? "", failure: error != nil, copy: copy) {
+            actionError = error
+            actionNote = note
+        }
+    }
+
     private func close(_ targets: [Token]) async {
+        let route = appState.outcomeRoute(presence)
         let ids = targets.map(\.id)
         guard !ids.isEmpty else { return }
         busyId = ids.first
@@ -968,14 +983,15 @@ struct TokensView: View {
         actionNote = nil
         do {
             let txid = try await session.carveTokenCloseOnChain(tokenIds: ids)
-            actionNote = String(localized: "Close broadcast for \(String(ids.count)) token\(ids.count == 1 ? "" : "s") — tx \(txid.elidingMiddle(head: 8, tail: 8)).")
+            report(route, note: String(localized: "Close broadcast for \(String(ids.count)) token\(ids.count == 1 ? "" : "s") — tx \(txid.elidingMiddle(head: 8, tail: 8))."), copy: txid)
             await refresh()
         } catch {
-            actionError = String(localized: "Couldn't close: \(String(describing: error))")
+            report(route, error: String(localized: "Couldn't close: \(String(describing: error))"))
         }
     }
 
     private func destroy(_ holder: TokenHolder) async {
+        let route = appState.outcomeRoute(presence)
         guard let tokenId = holder.tokenId else { return }
         busyId = holder.id
         defer { busyId = nil }
@@ -983,10 +999,10 @@ struct TokensView: View {
         actionNote = nil
         do {
             let txid = try await session.carveTokenDestroyOnChain(tokenId: tokenId)
-            actionNote = String(localized: "Burn broadcast — tx \(txid.elidingMiddle(head: 8, tail: 8)). The balance goes to zero when a block confirms it.")
+            report(route, note: String(localized: "Burn broadcast — tx \(txid.elidingMiddle(head: 8, tail: 8)). The balance goes to zero when a block confirms it."), copy: txid)
             await refresh()
         } catch {
-            actionError = String(localized: "Couldn't burn: \(String(describing: error))")
+            report(route, error: String(localized: "Couldn't burn: \(String(describing: error))"))
         }
     }
 

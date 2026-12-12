@@ -9,6 +9,7 @@ import FCUI
 /// carve / delete) and live TOTP cards. Content is stored cipher-only
 /// (Pattern B); revealing decrypts with the live privkey on demand.
 struct SecretsView: View {
+    @Environment(AppState.self) private var appState
     let session: ActiveSession
 
     private enum Tab: String, CaseIterable, Identifiable {
@@ -37,6 +38,9 @@ struct SecretsView: View {
     @State private var pendingCarve: Secret?
     @State private var carving = false
     @State private var carveTxid: String?
+    /// Whether this view is on screen: a carve approved after the user
+    /// left reports in the window's notices instead.
+    @State private var presence = PanePresence()
 
     /// Secret id → revealed plaintext (in memory only, per pane life).
     @State private var revealed: [String: String] = [:]
@@ -137,6 +141,7 @@ struct SecretsView: View {
         }
         .padding()
         .frame(minWidth: 520)
+        .tracksPresence(presence)
         .onAppear {
             reload()
             if !didAutoSync {
@@ -490,8 +495,20 @@ struct SecretsView: View {
     /// Carve a local-only secret on-chain: decrypt its content, carve,
     /// then re-key the local row to the broadcast txid so the next sync
     /// merges by id (mirrors Android setting `secret.setId(txId)`).
+    /// A carve's result: in the pane while this view is on screen, else
+    /// in the window's notices. `route` is taken before the carve.
+    private func carved(_ route: OutcomeRoute, _ text: String, txid: String) {
+        route.deliver(String(localized: "\(text) — tx \(txid.elidingMiddle(head: 8, tail: 8))."), copy: txid) { carveTxid = txid }
+    }
+
+    private func carveFailed(_ route: OutcomeRoute, _ error: Error) {
+        let message = String(describing: error)
+        route.deliver(String(localized: "Couldn't carve: \(message)"), failure: true) { syncError = message }
+    }
+
     private func carve(_ s: Secret) async {
         guard session.canSign, !carving else { return }
+        let route = appState.outcomeRoute(presence)
         carving = true
         syncError = nil
         carveTxid = nil
@@ -500,7 +517,7 @@ struct SecretsView: View {
             let priv = try session.livePrikey()
             let content = try s.decryptContent(privkey: priv)
             let txid = try await session.carveSecretOnChain(s, content: content)
-            carveTxid = txid
+            carved(route, String(localized: "Secret carved"), txid: txid)
             var rekeyed = s
             rekeyed.id = txid
             rekeyed.carveId = txid
@@ -509,21 +526,23 @@ struct SecretsView: View {
             _ = try session.secrets.remove(id: s.id)
             reload()
         } catch {
-            syncError = String(describing: error)
+            carveFailed(route, error)
         }
     }
 
     private func deleteOnChain(_ s: Secret) async {
         guard let carveId = s.carveId, !carveId.isEmpty, !carving else { return }
+        let route = appState.outcomeRoute(presence)
         carving = true
         syncError = nil
         carveTxid = nil
         defer { carving = false }
         do {
-            carveTxid = try await session.carveSecretDeleteOnChain(carveIds: [carveId])
+            let txid = try await session.carveSecretDeleteOnChain(carveIds: [carveId])
+            carved(route, String(localized: "Secret delete broadcast"), txid: txid)
             delete(s)
         } catch {
-            syncError = String(describing: error)
+            carveFailed(route, error)
         }
     }
 }

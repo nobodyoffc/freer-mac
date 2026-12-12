@@ -29,6 +29,7 @@ import FCUI
 /// paging, sorting and statistics between them — and both are this pane
 /// with one filter changed.
 struct ProtocolsView: View {
+    @Environment(AppState.self) private var appState
     @Environment(\.inspectFid) private var inspectFid
     let session: ActiveSession
 
@@ -134,6 +135,9 @@ struct ProtocolsView: View {
     @State private var busyId: String?
     @State private var actionError: String?
     @State private var actionNote: String?
+    /// Whether this view is on screen, so a result that comes after the
+    /// user has left goes to the window's notices instead.
+    @State private var presence = PanePresence()
 
     /// Ids ticked for a bulk stop / recover / close. Empty means
     /// selection mode is off — the three ops take a list of ids, so
@@ -207,6 +211,7 @@ struct ProtocolsView: View {
         }
         .padding()
         .frame(minWidth: 680)
+        .tracksPresence(presence)
         .onAppear {
             fav.load(session)
             follow.load(session)
@@ -1014,7 +1019,17 @@ struct ProtocolsView: View {
 
     // MARK: - actions
 
+    /// A result of an action begun with `route`: in the banner while this
+    /// view is on screen, else in the window's notices.
+    private func report(_ route: OutcomeRoute, note: String? = nil, error: String? = nil, copy: String? = nil) {
+        route.deliver(error ?? note ?? "", failure: error != nil, copy: copy) {
+            actionError = error
+            actionNote = note
+        }
+    }
+
     private func stop(_ targets: [ProtocolSpec]) async {
+        let route = appState.outcomeRoute(presence)
         let ids = targets.map(\.id)
         guard !ids.isEmpty else { return }
         busyId = ids.first
@@ -1025,14 +1040,15 @@ struct ProtocolsView: View {
             let txid = try await session.carveProtocolStopOnChain(pids: ids)
             selection = []
             selecting = false
-            actionNote = String(localized: "Stop broadcast for \(String(ids.count)) protocol\(ids.count == 1 ? "" : "s") — tx \(txid.elidingMiddle(head: 8, tail: 8)).")
+            report(route, note: String(localized: "Stop broadcast for \(String(ids.count)) protocol\(ids.count == 1 ? "" : "s") — tx \(txid.elidingMiddle(head: 8, tail: 8))."), copy: txid)
             await refresh()
         } catch {
-            actionError = String(localized: "Couldn't stop: \(String(describing: error))")
+            report(route, error: String(localized: "Couldn't stop: \(String(describing: error))"))
         }
     }
 
     private func recover(_ targets: [ProtocolSpec]) async {
+        let route = appState.outcomeRoute(presence)
         let ids = targets.map(\.id)
         guard !ids.isEmpty else { return }
         busyId = ids.first
@@ -1043,14 +1059,15 @@ struct ProtocolsView: View {
             let txid = try await session.carveProtocolRecoverOnChain(pids: ids)
             selection = []
             selecting = false
-            actionNote = String(localized: "Recover broadcast for \(String(ids.count)) protocol\(ids.count == 1 ? "" : "s") — tx \(txid.elidingMiddle(head: 8, tail: 8)).")
+            report(route, note: String(localized: "Recover broadcast for \(String(ids.count)) protocol\(ids.count == 1 ? "" : "s") — tx \(txid.elidingMiddle(head: 8, tail: 8))."), copy: txid)
             await refresh()
         } catch {
-            actionError = String(localized: "Couldn't recover: \(String(describing: error))")
+            report(route, error: String(localized: "Couldn't recover: \(String(describing: error))"))
         }
     }
 
     private func publishDraft(_ draft: ProtocolSpec) async {
+        let route = appState.outcomeRoute(presence)
         busyId = draft.id
         defer { busyId = nil }
         actionError = nil
@@ -1063,12 +1080,12 @@ struct ProtocolsView: View {
                 preDid: draft.prePid, waiters: draft.waiters,
                 draftId: draft.id
             )
-            actionNote = String(localized: "Published — tx \(spec.id.elidingMiddle(head: 8, tail: 8)). It shows as On-chain once a block confirms it.")
+            report(route, note: String(localized: "Published — tx \(spec.id.elidingMiddle(head: 8, tail: 8)). It shows as On-chain once a block confirms it."), copy: spec.id)
             loadLocal()
             tab = .mine
             await refresh()
         } catch {
-            actionError = String(localized: "Couldn't publish: \(String(describing: error))")
+            report(route, error: String(localized: "Couldn't publish: \(String(describing: error))"))
         }
     }
 

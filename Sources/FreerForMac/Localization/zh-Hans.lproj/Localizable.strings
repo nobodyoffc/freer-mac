@@ -4278,3 +4278,22 @@
 "Your prepaid balance at %@ is low (%@ F). Once it and the server's credit are spent, it refuses every request." = "你在 %1$@ 的预付余额不足（%2$@ F）。余额和服务器给的信用额度用完后，它会拒绝所有请求。";
 "Your prepaid balance at %@ is spent or nearly spent. It charges for every call this app makes there: chain queries and payments (BASE), messages (DOCK), files (DISK). Once the balance and its credit are gone, it refuses them all." = "你在 %@ 的预付余额已用完或即将用完。本应用在那里的每次调用都要付费：链上查询和支付（BASE）、消息（DOCK）、文件（DISK）。余额和信用额度用完后，它会全部拒绝。";
 "Sent. The server credits it once a block confirms the payment." = "已发送。付款经区块确认后，服务器才会入账。";
+
+/* ---- OutcomeCenter.swift and results routed to it ---- */
+"Click to copy the txid" = "点击复制交易 ID";
+"Sent %@ FCH to %@ — tx %@." = "已向 %2$@ 发送 %1$@ FCH——交易 %3$@。";
+"Send failed: %@" = "发送失败：%@";
+"Transaction sent — tx %@." = "交易已发送——交易 %@。";
+"Transaction failed: %@" = "交易失败：%@";
+"%@ — tx %@." = "%@——交易 %@。";
+"Contact carved" = "联系人已上链";
+"Contact delete broadcast" = "联系人删除已广播";
+"Secret carved" = "秘密已上链";
+"Secret delete broadcast" = "秘密删除已广播";
+"Cmail delete broadcast" = "Cmail 删除已广播";
+"Cmail restore broadcast" = "Cmail 恢复已广播";
+"Message not sent: %@" = "消息未发送：%@";
+"Edit not sent: %@" = "修改未发送：%@";
+"Couldn't withdraw: %@" = "无法撤回：%@";
+"Voice note not sent: %@" = "语音消息未发送：%@";
+"Not shared: %@" = "未分享：%@";

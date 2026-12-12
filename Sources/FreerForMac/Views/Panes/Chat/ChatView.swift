@@ -95,6 +95,9 @@ struct ChatView: View {
 
     @State private var loadError: String?
     @State private var sendError: String?
+    /// Whether this view is on screen: a send or carve that ends after
+    /// the user has left Chat reports in the window's notices instead.
+    @State private var presence = PanePresence()
     /// The sent message the composer is editing, and the draft it displaced.
     @State private var editing: EditTarget?
     /// The message the next send quotes, and the thread it is in.
@@ -388,6 +391,7 @@ struct ChatView: View {
         }
         .padding()
         .frame(minWidth: 720)
+        .tracksPresence(presence)
         .onAppear {
             consumeDeepLink()
             reload()
@@ -2062,6 +2066,7 @@ struct ChatView: View {
         }
 
         let fid = session.liveFid
+        let route = appState.outcomeRoute(presence)
         var optimistic = ImMessage.text(
             type: conversation.type,
             from: fid,
@@ -2100,7 +2105,10 @@ struct ChatView: View {
                         drafts[conversation.id] = text
                         if replying == nil { replying = quoting }
                     }
-                    sendError = String(describing: error)
+                    // Left Chat: the draft cannot be put back, so the
+                    // notice carries the text to paste.
+                    chatFailed(route, String(localized: "Message not sent: \(String(describing: error))"),
+                               inline: String(describing: error), copy: text)
                     openSelected()
                 }
             }
@@ -2204,6 +2212,7 @@ struct ChatView: View {
     private func forward(_ sources: [ImMessage], to targets: [Conversation], comment: String) {
         sendError = nil
         let fid = session.liveFid
+        let route = appState.outcomeRoute(presence)
         Task {
             var failed: [String] = []
             var reached = 0
@@ -2223,7 +2232,7 @@ struct ChatView: View {
             await MainActor.run {
                 picking = nil
                 if !failed.isEmpty {
-                    sendError = String(localized: "Forward failed") + " — " + failed.joined(separator: "; ")
+                    chatFailed(route, String(localized: "Forward failed") + " — " + failed.joined(separator: "; "))
                 } else if reached > 0 {
                     syncSummary = String(localized: "Forwarded to \(reached) chats")
                 }
@@ -2378,6 +2387,7 @@ struct ChatView: View {
         guard let id = target.message.id else { return }
         endEdit()
         let fid = session.liveFid
+        let route = appState.outcomeRoute(presence)
         Task {
             do {
                 let keys = try await sendKeys(for: conversation, as: fid)
@@ -2388,7 +2398,7 @@ struct ChatView: View {
                 await MainActor.run { openSelected() }
             } catch {
                 await MainActor.run {
-                    sendError = String(describing: error)
+                    chatFailed(route, String(localized: "Edit not sent: \(String(describing: error))"), inline: String(describing: error), copy: text)
                     openSelected()
                 }
             }
@@ -2404,6 +2414,7 @@ struct ChatView: View {
         if editing?.message.id == id { endEdit() }
         sendError = nil
         let fid = session.liveFid
+        let route = appState.outcomeRoute(presence)
         Task {
             do {
                 // The row on screen may predate the delivery that named its DOCK item.
@@ -2421,7 +2432,7 @@ struct ChatView: View {
                 await MainActor.run { openSelected() }
             } catch {
                 await MainActor.run {
-                    sendError = String(describing: error)
+                    chatFailed(route, String(localized: "Couldn't withdraw: \(String(describing: error))"), inline: String(describing: error))
                     openSelected()
                 }
             }
@@ -2446,6 +2457,7 @@ struct ChatView: View {
         // Who sends is fixed now: the upload can take a while, and the
         // message must not go out as an identity switched to meanwhile.
         let fid = session.liveFid
+        let route = appState.outcomeRoute(presence)
         let transfers = appState.transfers
         Task {
             do {
@@ -2495,7 +2507,7 @@ struct ChatView: View {
                 }
                 openSelected()
             } catch {
-                sendError = String(describing: error)
+                chatFailed(route, String(localized: "Voice note not sent: \(String(describing: error))"), inline: String(describing: error))
             }
         }
     }
@@ -2507,6 +2519,19 @@ struct ChatView: View {
     }
     private func sendingVoice(_ conversation: Conversation) -> Bool {
         appState.transfers.isActive(Self.voiceKey(conversation))
+    }
+
+    /// A result for the chat's summary line while this view is on screen,
+    /// else the window's notices. `route` is taken when the action starts.
+    private func chatDone(_ route: OutcomeRoute, _ text: String, copy: String? = nil) {
+        route.deliver(text, copy: copy) { syncSummary = text }
+    }
+
+    /// A failure for the composer's error line, or the window's notices
+    /// once the user has left Chat. `inline` is the shorter text the
+    /// error line shows; `copy` what a click on the notice copies.
+    private func chatFailed(_ route: OutcomeRoute, _ text: String, inline: String? = nil, copy: String? = nil) {
+        route.deliver(text, failure: true, copy: copy) { sendError = inline ?? text }
     }
 
     /// A send fixes its FID when it starts and checks it again right
@@ -2570,6 +2595,7 @@ struct ChatView: View {
         sendError = nil
         // Who sends is fixed now, before any upload: see ``requireLive(_:)``.
         let fid = session.liveFid
+        let route = appState.outcomeRoute(presence)
         let transfers = appState.transfers
         let skipped = failures
         Task {
@@ -2623,7 +2649,10 @@ struct ChatView: View {
                 return ShareOutcome(sentAny: sentAny, failures: failures)
             }
             if let outcome {
-                if !outcome.failures.isEmpty { sendError = outcome.failures.joined(separator: "; ") }
+                if !outcome.failures.isEmpty {
+                    let failures = outcome.failures.joined(separator: "; ")
+                    chatFailed(route, String(localized: "Not shared: \(failures)"), inline: failures)
+                }
                 if outcome.sentAny { openSelected() }
             }
         }
@@ -2817,18 +2846,19 @@ struct ChatView: View {
     private func disbandTeam(_ conversation: Conversation) {
         confirmDisband = nil
         sendError = nil
+        let route = appState.outcomeRoute(presence)
         Task {
             do {
                 let txid = try await session.carveTeamDisbandOnChain(teamIds: [conversation.targetId])
                 await MainActor.run {
                     _ = try? session.conversations.mutate(id: conversation.id) { $0.leftGroup = true }
-                    syncSummary = String(localized: "Broadcast — tx \(txid.elidingMiddle(head: 8, tail: 8)). The team is gone for everyone once it confirms.")
+                    chatDone(route, String(localized: "Broadcast — tx \(txid.elidingMiddle(head: 8, tail: 8)). The team is gone for everyone once it confirms."), copy: txid)
                     reload()
                     openSelected()
                 }
                 await session.refreshDockRegistry()
             } catch {
-                await MainActor.run { sendError = String(describing: error) }
+                await MainActor.run { chatFailed(route, String(describing: error)) }
             }
         }
     }
@@ -2838,6 +2868,7 @@ struct ChatView: View {
     /// are in it.
     private func leave(_ conversation: Conversation) {
         sendError = nil
+        let route = appState.outcomeRoute(presence)
         Task {
             do {
                 switch conversation.type {
@@ -2853,14 +2884,14 @@ struct ChatView: View {
                         teamIds: [conversation.targetId]
                     )
                     await MainActor.run {
-                        syncSummary = String(localized: "Broadcast — tx \(txid.elidingMiddle(head: 8, tail: 8)). You are out once it confirms.")
+                        chatDone(route, String(localized: "Broadcast — tx \(txid.elidingMiddle(head: 8, tail: 8)). You are out once it confirms."), copy: txid)
                     }
                 case .square:
                     let txid = try await session.carveSquareLeaveOnChain(
                         squareIds: [conversation.targetId]
                     )
                     await MainActor.run {
-                        syncSummary = String(localized: "Broadcast — tx \(txid.elidingMiddle(head: 8, tail: 8)). You are out once it confirms.")
+                        chatDone(route, String(localized: "Broadcast — tx \(txid.elidingMiddle(head: 8, tail: 8)). You are out once it confirms."), copy: txid)
                     }
                 case .p2p:
                     return
@@ -2873,7 +2904,7 @@ struct ChatView: View {
                     openSelected()
                 }
             } catch {
-                await MainActor.run { sendError = String(describing: error) }
+                await MainActor.run { chatFailed(route, String(describing: error)) }
             }
         }
     }
@@ -2992,6 +3023,7 @@ struct ChatView: View {
         confirmShareHistory = nil
         sendError = nil
         sharingHistory = request.id
+        let route = appState.outcomeRoute(presence)
         Task {
             do {
                 let privkey = try session.livePrikey()
@@ -3004,13 +3036,13 @@ struct ChatView: View {
                 _ = try? await session.courier.drainOutbox(as: session.liveFid)
                 await MainActor.run {
                     sharingHistory = nil
-                    syncSummary = String(localized: "Shared \(String(count)) message\(count == 1 ? "" : "s") with \(request.from.elidingMiddle(head: 6, tail: 6)).")
+                    chatDone(route, String(localized: "Shared \(String(count)) message\(count == 1 ? "" : "s") with \(request.from.elidingMiddle(head: 6, tail: 6))."))
                     reload()
                 }
             } catch {
                 await MainActor.run {
                     sharingHistory = nil
-                    sendError = String(describing: error)
+                    chatFailed(route, String(describing: error))
                     reload()
                 }
             }
@@ -3433,6 +3465,7 @@ struct ChatView: View {
         sendError = nil
         let threads = action.threads
         let ids = threads.map(\.targetId)
+        let route = appState.outcomeRoute(presence)
         Task {
             do {
                 var summary: String
@@ -3466,13 +3499,13 @@ struct ChatView: View {
                         _ = try? session.conversations.mutate(id: thread.id) { $0.leftGroup = true }
                         if thread.type == .room { _ = try? session.roomConversations.sync(thread.targetId) }
                     }
-                    syncSummary = summary
+                    chatDone(route, summary)
                     reload()
                     openSelected()
                 }
                 await session.refreshDockRegistry()
             } catch {
-                await MainActor.run { sendError = String(describing: error) }
+                await MainActor.run { chatFailed(route, String(describing: error)) }
             }
         }
     }

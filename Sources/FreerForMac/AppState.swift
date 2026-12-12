@@ -947,6 +947,7 @@ final class AppState {
         tearDownTerminalSessions()
         tearDownReleaseSync()
         transfers.cancelAll()
+        outcomes.removeAll()
         tearDownSshAgent()
         activeSession = nil
         liveFid = nil
@@ -1230,6 +1231,7 @@ final class AppState {
         tearDownTerminalSessions()
         tearDownReleaseSync()
         transfers.cancelAll()
+        outcomes.removeAll()
         tearDownSshAgent()
         activeSession = nil
         liveFid = nil
@@ -1444,6 +1446,14 @@ final class AppState {
     /// Uploads and downloads that outlive their pane. Ignored by
     /// observation: the center is observable itself.
     @ObservationIgnored let transfers = TransferCenter()
+
+    /// Results of actions that finished after their pane was left.
+    @ObservationIgnored let outcomes = OutcomeCenter()
+
+    /// Where an action started now in `pane` reports when it is done.
+    func outcomeRoute(_ presence: PanePresence, pane: WalletPane? = nil) -> OutcomeRoute {
+        OutcomeRoute(presence: presence, center: outcomes, pane: pane ?? selectedPane, generation: outcomes.generation)
+    }
 
     /// Nothing more goes out once the session is closing.
     func tearDownReleaseSync() {

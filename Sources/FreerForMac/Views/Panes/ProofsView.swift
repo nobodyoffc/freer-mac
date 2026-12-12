@@ -23,6 +23,7 @@ import FCUI
 /// statistics code, all of which is this pane with one query flag
 /// flipped.
 struct ProofsView: View {
+    @Environment(AppState.self) private var appState
     @Environment(\.inspectFid) private var inspectFid
     let session: ActiveSession
 
@@ -79,6 +80,9 @@ struct ProofsView: View {
     @State private var busyId: String?
     @State private var actionError: String?
     @State private var actionNote: String?
+    /// Whether this view is on screen, so a result that comes after the
+    /// user has left goes to the window's notices instead.
+    @State private var presence = PanePresence()
 
     /// Ids ticked for a bulk destroy. Empty means selection mode is off
     /// — the protocol takes a list of ids per `destroy`, so ticking
@@ -147,6 +151,7 @@ struct ProofsView: View {
         }
         .padding()
         .frame(minWidth: 640)
+        .tracksPresence(presence)
         .onAppear {
             guard !didAutoLoad else { return }
             didAutoLoad = true
@@ -811,21 +816,32 @@ struct ProofsView: View {
 
     // MARK: - actions
 
+    /// A result of an action begun with `route`: in the banner while this
+    /// view is on screen, else in the window's notices.
+    private func report(_ route: OutcomeRoute, note: String? = nil, error: String? = nil, copy: String? = nil) {
+        route.deliver(error ?? note ?? "", failure: error != nil, copy: copy) {
+            actionError = error
+            actionNote = note
+        }
+    }
+
     private func sign(_ proof: Proof) async {
+        let route = appState.outcomeRoute(presence)
         busyId = proof.id
         defer { busyId = nil }
         actionError = nil
         actionNote = nil
         do {
             let txid = try await session.carveProofSignOnChain(proofId: proof.id)
-            actionNote = String(localized: "Countersigned — tx \(txid.elidingMiddle(head: 8, tail: 8)). Your signature shows on the proof once a block confirms it.")
+            report(route, note: String(localized: "Countersigned — tx \(txid.elidingMiddle(head: 8, tail: 8)). Your signature shows on the proof once a block confirms it."), copy: txid)
             await refresh()
         } catch {
-            actionError = String(localized: "Couldn't countersign: \(String(describing: error))")
+            report(route, error: String(localized: "Couldn't countersign: \(String(describing: error))"))
         }
     }
 
     private func destroy(_ targets: [Proof]) async {
+        let route = appState.outcomeRoute(presence)
         let ids = targets.map(\.id)
         guard !ids.isEmpty else { return }
         busyId = ids.first
@@ -836,14 +852,15 @@ struct ProofsView: View {
             let txid = try await session.carveProofDestroyOnChain(proofIds: ids)
             selection = []
             selecting = false
-            actionNote = String(localized: "Destroy broadcast for \(String(ids.count)) proof\(ids.count == 1 ? "" : "s") — tx \(txid.elidingMiddle(head: 8, tail: 8)).")
+            report(route, note: String(localized: "Destroy broadcast for \(String(ids.count)) proof\(ids.count == 1 ? "" : "s") — tx \(txid.elidingMiddle(head: 8, tail: 8))."), copy: txid)
             await refresh()
         } catch {
-            actionError = String(localized: "Couldn't destroy: \(String(describing: error))")
+            report(route, error: String(localized: "Couldn't destroy: \(String(describing: error))"))
         }
     }
 
     private func carveDraft(_ draft: Proof) async {
+        let route = appState.outcomeRoute(presence)
         busyId = draft.id
         defer { busyId = nil }
         actionError = nil
@@ -858,12 +875,12 @@ struct ProofsView: View {
                 issueTo: draft.owner != draft.issuer ? draft.owner : nil,
                 draftId: draft.id
             )
-            actionNote = String(localized: "Issued — tx \(proof.id.elidingMiddle(head: 8, tail: 8)). It shows as On-chain once a block confirms it.")
+            report(route, note: String(localized: "Issued — tx \(proof.id.elidingMiddle(head: 8, tail: 8)). It shows as On-chain once a block confirms it."), copy: proof.id)
             loadLocal()
             tab = .live
             await refresh()
         } catch {
-            actionError = String(localized: "Couldn't carve: \(String(describing: error))")
+            report(route, error: String(localized: "Couldn't carve: \(String(describing: error))"))
         }
     }
 

@@ -78,7 +78,13 @@ struct HomeView: View {
                 // On the detail column, not the split view: across the
                 // whole window the banner covered the sidebar's last
                 // rows (Settings).
-                .safeAreaInset(edge: .bottom) { identityNoteBanner }
+                .safeAreaInset(edge: .bottom) {
+                    VStack(spacing: 0) {
+                        // What finished after its pane was left.
+                        OutcomeNoticesView(center: appState.outcomes) { appState.selectedPane = $0 }
+                        identityNoteBanner
+                    }
+                }
         }
         .background { NoTitlebarSeparator() }
         // The Todo badge: on arrival and per identity, after a background

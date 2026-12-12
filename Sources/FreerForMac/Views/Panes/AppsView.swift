@@ -142,6 +142,9 @@ struct AppsView: View {
     /// App id → its file download in progress, shown on its row.
     @State private var actionError: String?
     @State private var actionNote: String?
+    /// Whether this view is on screen, so a result that comes after the
+    /// user has left goes to the window's notices instead.
+    @State private var presence = PanePresence()
 
     /// Ids ticked for a bulk stop / recover / close. Empty means
     /// selection mode is off — the three ops take a list of ids, so
@@ -215,6 +218,7 @@ struct AppsView: View {
         }
         .padding()
         .frame(minWidth: 680)
+        .tracksPresence(presence)
         .onAppear {
             fav.load(session)
             follow.load(session)
@@ -866,6 +870,7 @@ struct AppsView: View {
     /// name. A link with no did has nothing to check it against, so it
     /// opens in the browser instead.
     private func download(_ app: AppRecord, _ d: AppRecord.Download) {
+        let route = appState.outcomeRoute(presence)
         guard Self.validDid(d.did), let did = d.did?.lowercased() else {
             if let url = Self.webLink(d.link) { NSWorkspace.shared.open(url) }
             return
@@ -888,10 +893,10 @@ struct AppsView: View {
                         onTotal: { reporter.begin(total: $0) }, progress: reporter.received
                     )
                 }
-                saveDownloaded(url, as: name)
+                saveDownloaded(url, as: name, route: route)
             } catch {
                 actionNote = nil
-                actionError = String(localized: "Download failed: \(String(describing: error))")
+                report(route, error: String(localized: "Download failed: \(String(describing: error))"))
             }
         }
     }
@@ -899,7 +904,9 @@ struct AppsView: View {
     private static func downloadKey(_ appId: String) -> String { "apps.download:" + appId }
 
     /// The fetched copy is named by its DID; save it where and as the user says.
-    private func saveDownloaded(_ source: URL, as name: String) {
+    /// `route` is the download's, taken when it began: by now the view
+    /// may be gone.
+    private func saveDownloaded(_ source: URL, as name: String, route: OutcomeRoute) {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = name
         guard panel.runModal() == .OK, let target = panel.url else { return }
@@ -907,10 +914,10 @@ struct AppsView: View {
             try? FileManager.default.removeItem(at: target)
             try FileManager.default.copyItem(at: source, to: target)
             actionError = nil
-            actionNote = String(localized: "Saved to \(target.lastPathComponent).")
+            report(route, note: String(localized: "Saved to \(target.lastPathComponent)."))
             NSWorkspace.shared.activateFileViewerSelecting([target])
         } catch {
-            actionError = String(localized: "Couldn't save: \(String(describing: error))")
+            report(route, error: String(localized: "Couldn't save: \(String(describing: error))"))
         }
     }
 
@@ -1192,7 +1199,17 @@ struct AppsView: View {
 
     // MARK: - actions
 
+    /// A result of an action begun with `route`: in the banner while this
+    /// view is on screen, else in the window's notices.
+    private func report(_ route: OutcomeRoute, note: String? = nil, error: String? = nil, copy: String? = nil) {
+        route.deliver(error ?? note ?? "", failure: error != nil, copy: copy) {
+            actionError = error
+            actionNote = note
+        }
+    }
+
     private func stop(_ targets: [AppRecord]) async {
+        let route = appState.outcomeRoute(presence)
         let ids = targets.map(\.id)
         guard !ids.isEmpty else { return }
         busyId = ids.first
@@ -1203,14 +1220,15 @@ struct AppsView: View {
             let txid = try await session.carveAppStopOnChain(aids: ids)
             selection = []
             selecting = false
-            actionNote = String(localized: "Stop broadcast for \(String(ids.count)) app record\(ids.count == 1 ? "" : "s") — tx \(txid.elidingMiddle(head: 8, tail: 8)).")
+            report(route, note: String(localized: "Stop broadcast for \(String(ids.count)) app record\(ids.count == 1 ? "" : "s") — tx \(txid.elidingMiddle(head: 8, tail: 8))."), copy: txid)
             await refresh()
         } catch {
-            actionError = String(localized: "Couldn't stop: \(String(describing: error))")
+            report(route, error: String(localized: "Couldn't stop: \(String(describing: error))"))
         }
     }
 
     private func recover(_ targets: [AppRecord]) async {
+        let route = appState.outcomeRoute(presence)
         let ids = targets.map(\.id)
         guard !ids.isEmpty else { return }
         busyId = ids.first
@@ -1221,14 +1239,15 @@ struct AppsView: View {
             let txid = try await session.carveAppRecoverOnChain(aids: ids)
             selection = []
             selecting = false
-            actionNote = String(localized: "Recover broadcast for \(String(ids.count)) app record\(ids.count == 1 ? "" : "s") — tx \(txid.elidingMiddle(head: 8, tail: 8)).")
+            report(route, note: String(localized: "Recover broadcast for \(String(ids.count)) app record\(ids.count == 1 ? "" : "s") — tx \(txid.elidingMiddle(head: 8, tail: 8))."), copy: txid)
             await refresh()
         } catch {
-            actionError = String(localized: "Couldn't recover: \(String(describing: error))")
+            report(route, error: String(localized: "Couldn't recover: \(String(describing: error))"))
         }
     }
 
     private func publishDraft(_ draft: AppRecord) async {
+        let route = appState.outcomeRoute(presence)
         busyId = draft.id
         defer { busyId = nil }
         actionError = nil
@@ -1248,12 +1267,12 @@ struct AppsView: View {
                 services: draft.services,
                 draftId: draft.id
             )
-            actionNote = String(localized: "Published — tx \(app.id.elidingMiddle(head: 8, tail: 8)). It shows as On-chain once a block confirms it.")
+            report(route, note: String(localized: "Published — tx \(app.id.elidingMiddle(head: 8, tail: 8)). It shows as On-chain once a block confirms it."), copy: app.id)
             loadLocal()
             tab = .mine
             await refresh()
         } catch {
-            actionError = String(localized: "Couldn't publish: \(String(describing: error))")
+            report(route, error: String(localized: "Couldn't publish: \(String(describing: error))"))
         }
     }
 

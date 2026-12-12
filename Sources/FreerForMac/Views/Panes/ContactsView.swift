@@ -11,6 +11,7 @@ import FCUI
 /// Cross-pane "Send to this contact" jump is deferred — would require
 /// `AppState`-mediated tab switching, which is a separate refactor.
 struct ContactsView: View {
+    @Environment(AppState.self) private var appState
     @Environment(\.inspectFid) private var inspectFid
     let session: ActiveSession
 
@@ -30,6 +31,9 @@ struct ContactsView: View {
     @State private var pendingCarve: Contact?
     @State private var carving = false
     @State private var carveTxid: String?
+    /// Whether this view is on screen: a carve approved after the user
+    /// left reports in the window's notices instead.
+    @State private var presence = PanePresence()
 
     enum EditorMode: Identifiable {
         case create
@@ -138,6 +142,7 @@ struct ContactsView: View {
         }
         .padding()
         .frame(minWidth: 520)
+        .tracksPresence(presence)
         .onAppear {
             reload()
             // First visit per pane instance: pull carved contacts from
@@ -496,15 +501,27 @@ struct ContactsView: View {
     /// Carve `c` on-chain (add, or update when a carveId is known).
     /// The row is left untouched — the next sync flips it to On-chain
     /// once a block confirms the carve.
+    /// A carve's result: in the pane while this view is on screen, else
+    /// in the window's notices. `route` is taken before the carve.
+    private func carved(_ route: OutcomeRoute, _ text: String, txid: String) {
+        route.deliver(String(localized: "\(text) — tx \(txid.elidingMiddle(head: 8, tail: 8))."), copy: txid) { carveTxid = txid }
+    }
+
+    private func carveFailed(_ route: OutcomeRoute, _ error: Error) {
+        let message = String(describing: error)
+        route.deliver(String(localized: "Couldn't carve: \(message)"), failure: true) { syncError = message }
+    }
+
     private func carve(_ c: Contact) async {
         guard session.canSign, !carving else { return }
+        let route = appState.outcomeRoute(presence)
         carving = true
         syncError = nil
         carveTxid = nil
         defer { carving = false }
         do {
             let txid = try await session.carveContactOnChain(c)
-            carveTxid = txid
+            carved(route, String(localized: "Contact carved"), txid: txid)
             // Remember the first carve so the row reads as pending and a
             // later edit carves an update of it, not a second add.
             if (c.carveId ?? "").isEmpty {
@@ -515,7 +532,7 @@ struct ContactsView: View {
                 reload()
             }
         } catch {
-            syncError = String(describing: error)
+            carveFailed(route, error)
         }
     }
 
@@ -523,12 +540,16 @@ struct ContactsView: View {
     /// local row. If the carve broadcast fails the row stays.
     private func deleteOnChain(_ c: Contact) async {
         guard let carveId = c.carveId, !carveId.isEmpty, !carving else { return }
+        let route = appState.outcomeRoute(presence)
         carving = true
         syncError = nil
         carveTxid = nil
         defer { carving = false }
         do {
-            carveTxid = try await session.carveContactDeleteOnChain(carveIds: [carveId])
+            // A local, not read back from `carveTxid`: a view the user has
+            // left keeps no state, and the row would lose its pending flag.
+            let txid = try await session.carveContactDeleteOnChain(carveIds: [carveId])
+            carved(route, String(localized: "Contact delete broadcast"), txid: txid)
             // **Broadcast is not confirmation.** Removing the row here
             // made the contact vanish on a transaction that had not
             // been mined, so a carve that never confirmed left the user
@@ -536,11 +557,11 @@ struct ContactsView: View {
             // worst reading of a delete they had just paid for. The row
             // stays, flagged, until the chain says it is gone.
             var pending = c
-            pending.deletePendingTxid = carveTxid
+            pending.deletePendingTxid = txid
             _ = try? session.contacts.upsert(pending)
             reload()
         } catch {
-            syncError = String(describing: error)
+            carveFailed(route, error)
         }
     }
 }

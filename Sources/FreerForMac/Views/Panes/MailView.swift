@@ -20,6 +20,7 @@ import FCUI
 /// encrypted. The pane says so out loud rather than letting the padlocks
 /// imply more privacy than there is.
 struct MailView: View {
+    @Environment(AppState.self) private var appState
     @Environment(\.inspectFid) private var inspectFid
     let session: ActiveSession
 
@@ -57,6 +58,9 @@ struct MailView: View {
     @State private var pendingDelete: Mail?
     @State private var carving = false
     @State private var carveTxid: String?
+    /// Whether this view is on screen: a carve approved after the user
+    /// left reports in the window's notices instead.
+    @State private var presence = PanePresence()
 
     /// mail id → decrypted body, in memory only, for this pane's life.
     /// Never written back to the store — see ``MailsStore``.
@@ -121,6 +125,7 @@ struct MailView: View {
         }
         .padding()
         .frame(minWidth: 560)
+        .tracksPresence(presence)
         .onAppear {
             reload()
             if !didAutoSync {
@@ -597,23 +602,36 @@ struct MailView: View {
     /// the mail moves tabs now rather than at the next sync. The chain
     /// confirms it afterwards; if the carve never lands, the next sync
     /// puts the row back where it belongs.
+    /// A carve's result: in the pane while this view is on screen, else
+    /// in the window's notices. `route` is taken before the carve.
+    private func carved(_ route: OutcomeRoute, _ text: String, txid: String) {
+        route.deliver(String(localized: "\(text) — tx \(txid.elidingMiddle(head: 8, tail: 8))."), copy: txid) { carveTxid = txid }
+    }
+
+    private func carveFailed(_ route: OutcomeRoute, _ error: Error) {
+        let message = String(describing: error)
+        route.deliver(String(localized: "Couldn't carve: \(message)"), failure: true) { syncError = message }
+    }
+
     private func setDeleted(_ mail: Mail, deleted: Bool) async {
         guard let id = mail.id, session.canSign, !carving else { return }
+        let route = appState.outcomeRoute(presence)
         carving = true
         syncError = nil
         carveTxid = nil
         defer { carving = false }
         do {
-            carveTxid = try await session.carveMailDeleteOnChain(
+            let txid = try await session.carveMailDeleteOnChain(
                 mailIds: [id], recover: !deleted
             )
+            carved(route, deleted ? String(localized: "Cmail delete broadcast") : String(localized: "Cmail restore broadcast"), txid: txid)
             var updated = mail
             updated.active = !deleted
             if deleted { updated.unread = false }
             try session.mails.upsert(updated)
             reload()
         } catch {
-            syncError = String(describing: error)
+            carveFailed(route, error)
         }
     }
 

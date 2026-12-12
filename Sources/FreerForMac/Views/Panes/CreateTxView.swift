@@ -60,6 +60,9 @@ struct CreateTxView: View {
     @State private var busy = false
     @State private var status: Status?
     @State private var result: WalletService.SendResult?
+    /// Whether this view is on screen: a send approved after the user
+    /// left reports in the window's notices instead.
+    @State private var presence = PanePresence()
     @State private var unsigned: WalletService.UnsignedSendResult?
 
     @State private var showCashPicker = false
@@ -184,6 +187,7 @@ struct CreateTxView: View {
             }
         }
         .frame(minWidth: 580)
+        .tracksPresence(presence)
         .task { await load() }
         .onChange(of: session.liveFid) { _, _ in
             clearAll()
@@ -955,6 +959,7 @@ struct CreateTxView: View {
 
     @MainActor
     private func submit() async {
+        let route = appState.outcomeRoute(presence)
         busy = true
         status = nil
         result = nil
@@ -964,20 +969,28 @@ struct CreateTxView: View {
             // the ordinary send, which selects coins the same way the
             // Send tab does. Only a single-payee, no-lock draft can
             // take it — anything richer needs the composed builder.
+            let sent: WalletService.SendResult
             if inputSlots.isEmpty {
-                result = try await autoSelectedSend()
+                sent = try await autoSelectedSend()
             } else {
-                result = try await session.sendAdvancedFromLive(
+                sent = try await session.sendAdvancedFromLive(
                     info: info,
                     inputCashes: inputCashes,
                     bestHeight: bestHeight
                 )
             }
+            route.deliver(String(localized: "Transaction sent — tx \(sent.remoteTxid.elidingMiddle(head: 8, tail: 8))."),
+                          copy: sent.remoteTxid) {
+                result = sent
+            }
             clearDraftAfterSend()
             await load(force: true)
             await appState.refreshLiveFidInfo()
         } catch {
-            status = .bad(String(describing: error))
+            let message = String(describing: error)
+            route.deliver(String(localized: "Transaction failed: \(message)"), failure: true) {
+                status = .bad(message)
+            }
         }
     }
 

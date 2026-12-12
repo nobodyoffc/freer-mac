@@ -38,6 +38,9 @@ struct UpdateSettingsSection: View {
 
     @State private var status: Status = .idle
     @State private var record: AppRecord?
+    /// Whether this section is on screen: a download that ends after the
+    /// user left Settings reports in the window's notices instead.
+    @State private var presence = PanePresence()
 
     private static var currentVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
@@ -65,6 +68,7 @@ struct UpdateSettingsSection: View {
                 statusRow
             }
         }
+        .tracksPresence(presence)
     }
 
     @ViewBuilder
@@ -157,6 +161,7 @@ struct UpdateSettingsSection: View {
         let now = Hat.currentTimeMillis()
         let work = Hat(born: now, last: now, name: name, desc: "App \(Self.freerMacAid)",
                        types: ["application/octet-stream"], state: .active, id: did)
+        let route = appState.outcomeRoute(presence, pane: .settings)
         status = .downloading
         let body = session.publishBody
         do {
@@ -173,9 +178,12 @@ struct UpdateSettingsSection: View {
             try FileManager.default.copyItem(at: fetched, to: target)
             // Opening a DMG mounts it and shows its window in Finder.
             NSWorkspace.shared.open(target)
-            status = .opened(name)
+            route.deliver(String(localized: "\(name) is in Downloads and open in Finder. Quit Freer, then drag Freer from that window into Applications and replace the old one.")) {
+                status = .opened(name)
+            }
         } catch {
-            status = .failed(String(localized: "Download failed: \(String(describing: error))"))
+            let message = String(localized: "Download failed: \(String(describing: error))")
+            route.deliver(message, failure: true) { status = .failed(message) }
         }
     }
 

@@ -69,6 +69,9 @@ struct SendPaymentView: View {
     @State private var pick: FidPickerRequest?
     /// What a CID typed as the recipient resolved to, shown while the field still holds that FID.
     @State private var payeeNote: PayeeNote?
+    /// Whether this view is on screen: a send approved after the user
+    /// left reports in the window's notices instead.
+    @State private var presence = PanePresence()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -101,6 +104,7 @@ struct SendPaymentView: View {
         // height it is offered. A minimum here can have the form
         // measured at 580pt wide rather than the ~890pt it is actually
         // given, and a narrower form is a taller one.
+        .tracksPresence(presence)
         .alert("Send \(formatBch(amountSatoshis ?? 0)) FCH?",
                isPresented: $showConfirm) {
             Button("Cancel", role: .cancel) {}
@@ -412,6 +416,8 @@ struct SendPaymentView: View {
     @MainActor
     private func runSend() async {
         guard let amount = amountSatoshis, let fee = feeRate else { return }
+        let route = appState.outcomeRoute(presence)
+        let payee = recipientFid
         sending = true
         sendError = nil
         result = nil
@@ -422,7 +428,10 @@ struct SendPaymentView: View {
                 amount: amount,
                 feePerByte: fee
             )
-            result = r
+            route.deliver(String(localized: "Sent \(formatBch(amount)) FCH to \(payee.elidingMiddle(head: 6, tail: 4)) — tx \(r.remoteTxid.elidingMiddle(head: 8, tail: 8))."),
+                          copy: r.remoteTxid) {
+                result = r
+            }
             // The FID bar's numbers are now wrong by the amount just
             // sent. The chain index only catches up when the tx
             // confirms, so this may well come back unchanged — but the
@@ -430,7 +439,10 @@ struct SendPaymentView: View {
             // stays stale until the user thinks to hit refresh.
             await appState.refreshLiveFidInfo()
         } catch {
-            sendError = String(describing: error)
+            let message = String(describing: error)
+            route.deliver(String(localized: "Send failed: \(message)"), failure: true) {
+                sendError = message
+            }
         }
     }
 
