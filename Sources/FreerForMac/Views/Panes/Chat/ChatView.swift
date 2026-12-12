@@ -1523,6 +1523,9 @@ struct ChatView: View {
                         onEdit: { beginEdit($0, in: conversation) },
                         onWithdraw: { confirmWithdraw = $0 },
                         onReply: { beginReply($0, in: conversation) },
+                        onResend: { resend($0, in: conversation) },
+                        onEditUnsent: { editUnsent($0, in: conversation) },
+                        onDiscardUnsent: { discardUnsent($0, in: conversation) },
                         onForward: { openForward($0) },
                         onSelect: { beginPicking($0, in: conversation) },
                         picked: picking?.conversationId == conversation.id ? Set(picking?.ids ?? []) : nil,
@@ -2113,6 +2116,54 @@ struct ChatView: View {
                 }
             }
         }
+    }
+
+    // MARK: - failed sends
+
+    /// Seal and queue a failed message of ours again, under the same id.
+    private func resend(_ message: ImMessage, in conversation: Conversation) {
+        guard message.status == .failed, verdict.canSend else { return }
+        sendError = nil
+        let fid = session.liveFid
+        let route = appState.outcomeRoute(presence)
+        Task {
+            do {
+                let keys = try await sendKeys(for: conversation, as: fid)
+                try requireLive(fid)
+                _ = try session.chat.send(message, in: conversation, as: fid, keys: keys)
+                await MainActor.run { openSelected() }
+                _ = try? await session.courier.drainOutbox(as: fid)
+                await MainActor.run { openSelected() }
+            } catch {
+                await MainActor.run {
+                    chatFailed(route, String(localized: "Message not sent: \(String(describing: error))"),
+                               inline: String(describing: error))
+                }
+            }
+        }
+    }
+
+    /// Take a failed text back into the composer to change and send as a
+    /// new message; the failed one goes. A draft already typed stays, after
+    /// the taken-back words, and a reply is a reply again.
+    private func editUnsent(_ message: ImMessage, in conversation: Conversation) {
+        guard message.contentType == .text, let text = message.content, !text.isEmpty else { return }
+        if editing != nil { endEdit() }
+        let draft = drafts[conversation.id] ?? ""
+        let quoted = message.replyToId.flatMap { try? session.messages.get(messageId: $0, in: conversation.id) }
+        discardUnsent(message, in: conversation)
+        drafts[conversation.id] = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? text : text + "\n" + draft
+        replying = quoted.map { ReplyTarget(message: $0, conversationId: conversation.id) }
+    }
+
+    private func discardUnsent(_ message: ImMessage, in conversation: Conversation) {
+        do {
+            try session.chat.discardUnsent(message, in: conversation.id, as: session.liveFid)
+        } catch {
+            sendError = String(describing: error)
+        }
+        openSelected()
     }
 
     // MARK: - edit / withdraw

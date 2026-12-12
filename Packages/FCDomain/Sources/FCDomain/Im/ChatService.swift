@@ -158,6 +158,17 @@ public struct ChatService {
         return stored
     }
 
+    /// Forget one of ours that never went out: off the outbox and out of
+    /// the store, so it stays gone. Nobody received it, so there is nothing
+    /// to withdraw. Anything but our own failed message is left alone.
+    @discardableResult
+    public func discardUnsent(_ message: ImMessage, in conversationId: String, as liveFid: String) throws -> Bool {
+        guard let id = message.id, message.isOutgoing(from: liveFid), message.status == .failed
+        else { return false }
+        try outbox.cancel(id: id)
+        return try messages.delete(messageId: id, in: conversationId)
+    }
+
     /// Forward `sources` (oldest first) into `conversation`: each goes as a
     /// new message of its own type from `liveFid` — see ``MessageForward`` —
     /// then `comment`, when given, as a text after them. Each is sealed for

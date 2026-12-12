@@ -4297,3 +4297,6 @@
 "Couldn't withdraw: %@" = "无法撤回：%@";
 "Voice note not sent: %@" = "语音消息未发送：%@";
 "Not shared: %@" = "未分享：%@";
+
+"Resend" = "重发";
+"Not sent. Click to resend, edit or delete it." = "未发送。点击可重发、编辑或删除。";

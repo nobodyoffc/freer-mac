@@ -50,6 +50,12 @@ struct TranscriptView: View {
     var onWithdraw: (ImMessage) -> Void = { _ in }
     /// Quote a message in the reply being written.
     var onReply: (ImMessage) -> Void = { _ in }
+    /// One of ours that failed to send: queue it again, take its words back
+    /// into the composer, or drop it. Nobody received it, so none of these
+    /// is seen by anyone else.
+    var onResend: (ImMessage) -> Void = { _ in }
+    var onEditUnsent: (ImMessage) -> Void = { _ in }
+    var onDiscardUnsent: (ImMessage) -> Void = { _ in }
     /// Forward these messages to other chats. The pane opens the sheet.
     var onForward: ([ImMessage]) -> Void = { _ in }
     /// Start picking messages to forward, with this one picked.
@@ -1079,7 +1085,19 @@ struct TranscriptView: View {
         case .read:
             Label("Read", systemImage: "checkmark.circle.fill")
         case .failed:
-            Label("Failed", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+            Menu {
+                Button("Resend") { onResend(message) }
+                if message.contentType == .text, message.content?.isEmpty == false, !message.isSealed {
+                    Button("Edit") { onEditUnsent(message) }
+                }
+                Button("Delete", role: .destructive) { onDiscardUnsent(message) }
+            } label: {
+                Label("Failed", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("Not sent. Click to resend, edit or delete it.")
         case .quarantined:
             Label("Held", systemImage: "hand.raised")
                 .help("Held as a message request — it is not in a conversation yet.")
