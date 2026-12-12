@@ -35,6 +35,7 @@ import FCUI
 /// Android gives Stopped and Hidden an activity each — 994 lines between
 /// them — and both are this pane with one filter changed.
 struct AppsView: View {
+    @Environment(AppState.self) private var appState
     @Environment(\.inspectFid) private var inspectFid
     let session: ActiveSession
 
@@ -139,7 +140,6 @@ struct AppsView: View {
     @State private var pendingRecover: [AppRecord] = []
     @State private var busyId: String?
     /// App id → its file download in progress, shown on its row.
-    @State private var downloading: [String: TransferProgress] = [:]
     @State private var actionError: String?
     @State private var actionNote: String?
 
@@ -788,8 +788,8 @@ struct AppsView: View {
             if busy { ProgressView().controlSize(.small) }
         }
         .padding(.top, 2)
-        if let transfer = downloading[app.id] {
-            TransferProgressLine(progress: transfer)
+        if let transfer = appState.transfers.transfer(Self.downloadKey(app.id)) {
+            TransferProgressLine(progress: transfer.progress)
                 .frame(maxWidth: 360)
         }
     }
@@ -808,7 +808,7 @@ struct AppsView: View {
     private func downloadControl(for app: AppRecord) -> some View {
         let sources = downloadSources(app)
         if !sources.isEmpty {
-            let disabled = downloading[app.id] != nil
+            let disabled = appState.transfers.isActive(Self.downloadKey(app.id))
             if sources.count == 1 {
                 Button {
                     download(app, sources[0])
@@ -875,38 +875,28 @@ struct AppsView: View {
         let now = Hat.currentTimeMillis()
         let work = Hat(born: now, last: now, name: name, desc: "App \(app.id)",
                        types: ["application/octet-stream"], state: .active, id: did)
-        let id = app.id
-        downloading[id] = TransferProgress()
         actionError = nil
-        let meter = TransferMeter { received, total in
-            guard var t = downloading[id] else { return }
-            if let total {
-                t.restart(total: total)
-            } else if let received {
-                t.advance(to: received)
-            }
-            downloading[id] = t
-        }
         let body = session.publishBody
+        let transfers = appState.transfers
+        // Kept by the transfer center: it goes on, and shows, while the
+        // user is on another pane, and the button stays off until done.
         Task {
             do {
-                let url = try await body.fetchListed(
-                    did: did, link: link, work: work,
-                    onTotal: meter.onTotal, progress: meter.progress
-                )
-                await MainActor.run {
-                    downloading[id] = nil
-                    saveDownloaded(url, as: name)
+                let url = try await transfers.run(Self.downloadKey(app.id), name: name, direction: .download) { reporter in
+                    try await body.fetchListed(
+                        did: did, link: link, work: work,
+                        onTotal: { reporter.begin(total: $0) }, progress: reporter.received
+                    )
                 }
+                saveDownloaded(url, as: name)
             } catch {
-                await MainActor.run {
-                    downloading[id] = nil
-                    actionNote = nil
-                    actionError = String(localized: "Download failed: \(String(describing: error))")
-                }
+                actionNote = nil
+                actionError = String(localized: "Download failed: \(String(describing: error))")
             }
         }
     }
+
+    private static func downloadKey(_ appId: String) -> String { "apps.download:" + appId }
 
     /// The fetched copy is named by its DID; save it where and as the user says.
     private func saveDownloaded(_ source: URL, as name: String) {

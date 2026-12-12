@@ -33,7 +33,8 @@ struct MessageComposerView: View {
     let recorder: VoiceRecorder
     let attaching: Bool
     let sendingVoice: Bool
-    let attachProgress: (sent: Int64, total: Int64)?
+    /// A file or voice note of this conversation going up.
+    let upload: TransferCenter.Transfer?
     let errorText: String?
 
     let onSend: () -> Void
@@ -69,15 +70,12 @@ struct MessageComposerView: View {
             }
 
             if verdict.showsComposer {
-                if let progress = attachProgress {
-                    ProgressView(
-                        value: Double(progress.sent),
-                        total: Double(max(progress.total, 1))
-                    ) {
-                        Text("Uploading… the file goes to DISK before the message goes out")
+                if let upload, upload.phase == nil {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Uploading \(upload.name)… the file goes to DISK before the message goes out")
                             .font(.caption2)
+                        TransferProgressLine(progress: upload.progress)
                     }
-                    .progressViewStyle(.linear)
                 }
 
                 if recorder.isActive {

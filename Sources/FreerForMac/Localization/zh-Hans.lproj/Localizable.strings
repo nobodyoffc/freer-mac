@@ -1651,7 +1651,11 @@
 "Dismissal broadcast — tx %@. They still hold every key they were given, so reset the team's key as well." = "移除已广播——交易 %@。对方仍持有此前获得的所有密钥，因此请同时重置团队密钥。";
 
 /* ---- Views/Panes/Chat/MessageComposerView.swift ---- */
-"Uploading… the file goes to DISK before the message goes out" = "正在上传…文件会先存入 DISK，然后消息才发出";
+"Uploading %@… the file goes to DISK before the message goes out" = "正在上传 %@…文件会先存入 DISK，然后消息才发出";
+"Voice note" = "语音消息";
+"%@ files" = "%@ 个文件";
+"%@ (%@ of %@)" = "%1$@（第 %2$@ 个，共 %3$@ 个）";
+"Not sent: the live FID changed from %@ to %@ before it went out. Switch back and send again." = "未发送：发出前当前 FID 已从 %@ 切换为 %@。请切换回来后重新发送。";
 "Generate a key" = "生成密钥";
 "Make a new key for this %@ and share it with the members. Messages sealed under an older key stay readable to whoever holds that one." = "为此%@生成新密钥并分享给成员。用旧密钥加密的消息，持有旧密钥的人仍可阅读。";
 "Insert an emoji" = "插入表情";
@@ -2347,6 +2351,8 @@
 "Couldn't open %@: %@" = "无法打开 %@：%@";
 "This identity has no pubkey, so the file key can't be sealed." = "此身份没有公钥，无法加密文件密钥。";
 "Encrypting…" = "正在加密…";
+"Uploading" = "正在上传";
+"Downloading" = "正在下载";
 "Uploading %@ of %@…" = "正在上传 %@ / %@…";
 "Backed up %@ — encrypted copy %@" = "已备份 %@——加密副本 %@";
 "Upload failed for %@: %@" = "%@ 上传失败：%@";

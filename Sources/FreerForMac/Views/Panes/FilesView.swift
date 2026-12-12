@@ -16,6 +16,7 @@ import FCUI
 /// That is why rows can go stale — moved, deleted, or edited behind the
 /// app's back — and why every row shows where its bytes actually are.
 struct FilesView: View {
+    @Environment(AppState.self) private var appState
     let session: ActiveSession
 
     @State private var rows: [Hat] = []
@@ -25,8 +26,6 @@ struct FilesView: View {
     @State private var loadError: String?
     @State private var search = ""
 
-    @State private var busy: [String: BusyKind] = [:]
-    @State private var progressText: [String: String] = [:]
     @State private var banner: Banner?
 
     @State private var detailHat: Hat?
@@ -91,8 +90,13 @@ struct FilesView: View {
         }
     }
 
-    private enum BusyKind: Equatable {
-        case uploading, downloading, opening
+    /// Transfers are kept by ``TransferCenter``, so one started here goes
+    /// on, and shows, after the user has looked at another pane.
+    private static func uploadKey(_ id: String) -> String { "files.upload:" + id }
+    private static func downloadKey(_ id: String) -> String { "files.download:" + id }
+
+    private func transfer(_ id: String) -> TransferCenter.Transfer? {
+        appState.transfers.transfer(Self.uploadKey(id)) ?? appState.transfers.transfer(Self.downloadKey(id))
     }
 
     private struct Banner: Identifiable {
@@ -335,8 +339,17 @@ struct FilesView: View {
                 )
                 .foregroundStyle(.tertiary)
 
-                if let note = progressText[id] {
-                    Text(note).font(.caption).foregroundStyle(.secondary)
+                if let transfer = transfer(id) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        if let phase = transfer.phase {
+                            Text(phase).font(.caption).foregroundStyle(.secondary)
+                        } else {
+                            Text(transfer.direction == .upload ? "Uploading" : "Downloading")
+                                .font(.caption).foregroundStyle(.secondary)
+                            TransferProgressLine(progress: transfer.progress)
+                        }
+                    }
+                    .frame(maxWidth: 360, alignment: .leading)
                 }
             }
 
@@ -350,7 +363,7 @@ struct FilesView: View {
     private func rowActions(_ hat: Hat, status: RowStatus) -> some View {
         let id = hat.id ?? ""
         HStack(spacing: 4) {
-            if busy[id] != nil {
+            if transfer(id) != nil {
                 ProgressView().controlSize(.small)
             } else {
                 Button { detailHat = hat } label: { Image(systemName: "info.circle") }
@@ -597,9 +610,6 @@ struct FilesView: View {
         }
         // Remote-only: fetch first, then open — Android's HatFileOpener
         // does the same rather than telling the user to download twice.
-        busy[id] = .opening
-        progressText[id] = String(localized: "Downloading…")
-        defer { busy[id] = nil; progressText[id] = nil }
         do {
             let url = try await performDownload(hat)
             FileOpening.open(url, named: hat.displayName)
@@ -623,22 +633,16 @@ struct FilesView: View {
             banner = Banner(kind: .failure, text: String(localized: "This identity has no pubkey, so the file key can't be sealed."))
             return
         }
-        busy[id] = .uploading
-        progressText[id] = String(localized: "Encrypting…")
-        defer { busy[id] = nil; progressText[id] = nil }
+        let sync = session.hatSync
         do {
-            let result = try await session.hatSync.upload(
-                hatId: id,
-                permanent: permanent,
-                ownPubkey: pubkey,
-                progress: { sent, total in
-                    Task { @MainActor in
-                        progressText[id] = total > 0
-                            ? String(localized: "Uploading \(Self.formatBytes(sent)) of \(Self.formatBytes(total))…")
-                            : String(localized: "Uploading…")
-                    }
-                }
-            )
+            // Joins an upload of this file already going, rather than
+            // paying DISK for it twice.
+            let result = try await appState.transfers.run(
+                Self.uploadKey(id), name: hat.displayName, direction: .upload,
+                total: hat.size, phase: String(localized: "Encrypting…")
+            ) { reporter in
+                try await sync.upload(hatId: id, permanent: permanent, ownPubkey: pubkey, progress: reporter.sent)
+            }
             banner = Banner(
                 kind: .success,
                 text: String(localized: "Backed up \(hat.displayName) — encrypted copy \(result.cipherHat.id?.elidingMiddle(head: 8, tail: 6) ?? "")"),
@@ -652,9 +656,6 @@ struct FilesView: View {
 
     private func download(_ hat: Hat) async {
         guard let id = hat.id else { return }
-        busy[id] = .downloading
-        progressText[id] = String(localized: "Downloading…")
-        defer { busy[id] = nil; progressText[id] = nil }
         do {
             _ = try await performDownload(hat)
             banner = Banner(kind: .success, text: String(localized: "Downloaded \(hat.displayName)."))
@@ -669,15 +670,13 @@ struct FilesView: View {
         // A HAT carrying a plaintext key (one shared with us) needs no
         // private key at all; otherwise we decrypt with our own.
         let privkey: Data? = session.canSign ? try? session.livePrikey() : nil
-        return try await session.hatSync.download(
-            hatId: id,
-            privkey: privkey,
-            progress: { received in
-                Task { @MainActor in
-                    progressText[id] = String(localized: "Downloading \(Self.formatBytes(received))…")
-                }
-            }
-        )
+        let sync = session.hatSync
+        // Open and Download share one key: either joins the other.
+        return try await appState.transfers.run(
+            Self.downloadKey(id), name: hat.displayName, direction: .download, total: hat.size
+        ) { reporter in
+            try await sync.download(hatId: id, privkey: privkey, progress: reporter.received)
+        }
     }
 
     private func removeLocal(_ hat: Hat) {

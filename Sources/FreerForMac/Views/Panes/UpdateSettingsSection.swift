@@ -14,6 +14,12 @@ import FCUI
 /// again, that this Mac runs Freer. The Android twin is `AppUpdate.java`.
 struct UpdateSettingsSection: View {
     let session: ActiveSession
+    @Environment(AppState.self) private var appState
+
+    /// The download is the transfer center's, so it goes on, and shows,
+    /// while Settings is not on screen.
+    private static let downloadKey = "settings.update"
+    private var running: TransferCenter.Transfer? { appState.transfers.transfer(Self.downloadKey) }
 
     /// Freer for Mac's App record on the chain.
     static let freerMacAid = "3a86f3d230aec146c7f758ec11651a00cfda22e572b8f23432c7902ce7149587"
@@ -32,7 +38,6 @@ struct UpdateSettingsSection: View {
 
     @State private var status: Status = .idle
     @State private var record: AppRecord?
-    @State private var progress: TransferProgress?
 
     private static var currentVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
@@ -47,11 +52,17 @@ struct UpdateSettingsSection: View {
                     ProgressView().controlSize(.small)
                 }
                 Button("Check for Updates") { Task { await check() } }
-                    .disabled(status == .checking || status == .downloading)
+                    .disabled(status == .checking || running != nil)
             }
-            statusRow
-            if let progress, status == .downloading {
-                TransferProgressLine(progress: progress)
+            if let running {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Downloading \(running.name)…")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                    TransferProgressLine(progress: running.progress)
+                }
+            } else {
+                statusRow
             }
         }
     }
@@ -147,22 +158,14 @@ struct UpdateSettingsSection: View {
         let work = Hat(born: now, last: now, name: name, desc: "App \(Self.freerMacAid)",
                        types: ["application/octet-stream"], state: .active, id: did)
         status = .downloading
-        progress = TransferProgress()
-        let meter = TransferMeter { received, total in
-            guard var t = progress else { return }
-            if let total {
-                t.restart(total: total)
-            } else if let received {
-                t.advance(to: received)
-            }
-            progress = t
-        }
+        let body = session.publishBody
         do {
-            let fetched = try await session.publishBody.fetchListed(
-                did: did, link: link, work: work,
-                onTotal: meter.onTotal, progress: meter.progress
-            )
-            progress = nil
+            let fetched = try await appState.transfers.run(Self.downloadKey, name: name, direction: .download) { reporter in
+                try await body.fetchListed(
+                    did: did, link: link, work: work,
+                    onTotal: { reporter.begin(total: $0) }, progress: reporter.received
+                )
+            }
             let downloads = try FileManager.default.url(
                 for: .downloadsDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
             let target = downloads.appendingPathComponent(name)
@@ -172,7 +175,6 @@ struct UpdateSettingsSection: View {
             NSWorkspace.shared.open(target)
             status = .opened(name)
         } catch {
-            progress = nil
             status = .failed(String(localized: "Download failed: \(String(describing: error))"))
         }
     }

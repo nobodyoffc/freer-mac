@@ -946,6 +946,7 @@ final class AppState {
         tearDownLiveFapi()
         tearDownTerminalSessions()
         tearDownReleaseSync()
+        transfers.cancelAll()
         tearDownSshAgent()
         activeSession = nil
         liveFid = nil
@@ -1228,6 +1229,7 @@ final class AppState {
         // running agent is not merely stale — it holds the wrong one.
         tearDownTerminalSessions()
         tearDownReleaseSync()
+        transfers.cancelAll()
         tearDownSshAgent()
         activeSession = nil
         liveFid = nil
@@ -1436,6 +1438,12 @@ final class AppState {
         releaseSyncModels[key] = model
         return model
     }
+
+    // MARK: - transfers
+
+    /// Uploads and downloads that outlive their pane. Ignored by
+    /// observation: the center is observable itself.
+    @ObservationIgnored let transfers = TransferCenter()
 
     /// Nothing more goes out once the session is closing.
     func tearDownReleaseSync() {

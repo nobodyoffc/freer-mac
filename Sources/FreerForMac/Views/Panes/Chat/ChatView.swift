@@ -199,8 +199,6 @@ struct ChatView: View {
     @State private var syncing = false
     @State private var syncSummary: String?
     @State private var delivering = false
-    @State private var attaching = false
-    @State private var attachProgress: (sent: Int64, total: Int64)?
     /// A file is being dragged over the open conversation.
     @State private var dropTargeted = false
     /// The chat files being fetched or that failed to fetch, by data id.
@@ -214,7 +212,6 @@ struct ChatView: View {
     /// each other is never what a click meant.
     @State private var recorder = VoiceRecorder()
     @State private var player = VoicePlayer()
-    @State private var sendingVoice = false
 
     /// Resolved once per recipient, then reused: a P2P send needs the
     /// other party's pubkey and it never changes.
@@ -1551,9 +1548,10 @@ struct ChatView: View {
                     verdict: verdict,
                     draft: draft,
                     recorder: recorder,
-                    attaching: attaching,
-                    sendingVoice: sendingVoice,
-                    attachProgress: attachProgress,
+                    attaching: attaching(conversation),
+                    sendingVoice: sendingVoice(conversation),
+                    upload: appState.transfers.transfer(Self.attachKey(conversation))
+                        ?? appState.transfers.transfer(Self.voiceKey(conversation)),
                     errorText: sendError ?? player.failure,
                     onSend: { send(in: conversation) },
                     onAttach: { attach(in: conversation) },
@@ -1578,7 +1576,7 @@ struct ChatView: View {
             // A file dragged onto the open conversation is shared at
             // once, exactly as if it had been picked with the paperclip.
             .onDrop(of: [.fileURL], isTargeted: $dropTargeted) { providers in
-                guard verdict.canSend, !attaching else { return false }
+                guard verdict.canSend, !attaching(conversation) else { return false }
                 Task {
                     var urls: [URL] = []
                     for provider in providers {
@@ -1589,7 +1587,7 @@ struct ChatView: View {
                 return true
             }
             .overlay {
-                if dropTargeted && verdict.canSend && !attaching {
+                if dropTargeted && verdict.canSend && !attaching(conversation) {
                     RoundedRectangle(cornerRadius: 12)
                         .strokeBorder(style.tint, style: StrokeStyle(lineWidth: 2, dash: [6]))
                         .overlay {
@@ -1993,18 +1991,20 @@ struct ChatView: View {
     /// sent is a status the sender does not see, not an error for the
     /// reader to deal with, so nothing here touches `loadError`.
     private func acknowledgeRead(_ messages: [ImMessage]) {
-        let theirs = messages.filter { $0.senderId != session.liveFid && $0.type == .p2p }
+        let fid = session.liveFid
+        let theirs = messages.filter { $0.senderId != fid && $0.type == .p2p }
         guard !theirs.isEmpty else { return }
         Task {
             for message in theirs {
                 guard let senderId = message.senderId else { continue }
                 let conversationId = Conversation.id(type: .p2p, targetId: senderId)
                 guard let conversation = try? session.conversations.get(id: conversationId),
-                      let keys = try? await sendKeys(for: conversation)
+                      let keys = try? await sendKeys(for: conversation, as: fid),
+                      session.liveFid == fid
                 else { continue }
-                _ = try? session.chat.acknowledge(message, kind: .read, as: session.liveFid, keys: keys)
+                _ = try? session.chat.acknowledge(message, kind: .read, as: fid, keys: keys)
             }
-            _ = try? await session.courier.drainOutbox(as: session.liveFid)
+            _ = try? await session.courier.drainOutbox(as: fid)
         }
     }
 
@@ -2061,9 +2061,10 @@ struct ChatView: View {
             return
         }
 
+        let fid = session.liveFid
         var optimistic = ImMessage.text(
             type: conversation.type,
-            from: session.liveFid,
+            from: fid,
             to: conversation.targetId,
             text
         )
@@ -2079,9 +2080,10 @@ struct ChatView: View {
 
         Task {
             do {
-                let keys = try await sendKeys(for: conversation)
+                let keys = try await sendKeys(for: conversation, as: fid)
+                try requireLive(fid)
                 _ = try session.chat.send(
-                    shown, in: conversation, as: session.liveFid, keys: keys
+                    shown, in: conversation, as: fid, keys: keys
                 )
                 await MainActor.run {
                     drop(shown, from: conversation.id)
@@ -2089,7 +2091,7 @@ struct ChatView: View {
                 }
                 // Try to move it straight away; if that fails it stays
                 // queued and the next send-and-receive picks it up.
-                _ = try? await session.courier.drainOutbox(as: session.liveFid)
+                _ = try? await session.courier.drainOutbox(as: fid)
                 await MainActor.run { openSelected() }
             } catch {
                 await MainActor.run {
@@ -2201,21 +2203,23 @@ struct ChatView: View {
     /// person's pubkey, which ``sendKeys(for:)`` fetches and caches.
     private func forward(_ sources: [ImMessage], to targets: [Conversation], comment: String) {
         sendError = nil
+        let fid = session.liveFid
         Task {
             var failed: [String] = []
             var reached = 0
             for target in targets {
                 do {
-                    let keys = try await sendKeys(for: target)
+                    let keys = try await sendKeys(for: target, as: fid)
+                    try requireLive(fid)
                     let sent = try session.chat.forward(
-                        sources, to: target, as: session.liveFid, keys: keys, comment: comment
+                        sources, to: target, as: fid, keys: keys, comment: comment
                     )
                     if !sent.isEmpty { reached += 1 }
                 } catch {
                     failed.append("\(ChatFormat.title(of: target)): \(error)")
                 }
             }
-            _ = try? await session.courier.drainOutbox(as: session.liveFid)
+            _ = try? await session.courier.drainOutbox(as: fid)
             await MainActor.run {
                 picking = nil
                 if !failed.isEmpty {
@@ -2373,12 +2377,14 @@ struct ChatView: View {
     private func sendEdit(_ target: EditTarget, text: String, in conversation: Conversation) {
         guard let id = target.message.id else { return }
         endEdit()
+        let fid = session.liveFid
         Task {
             do {
-                let keys = try await sendKeys(for: conversation)
-                _ = try session.chat.edit(id, in: conversation, to: text, as: session.liveFid, keys: keys)
+                let keys = try await sendKeys(for: conversation, as: fid)
+                try requireLive(fid)
+                _ = try session.chat.edit(id, in: conversation, to: text, as: fid, keys: keys)
                 await MainActor.run { openSelected() }
-                _ = try? await session.courier.drainOutbox(as: session.liveFid)
+                _ = try? await session.courier.drainOutbox(as: fid)
                 await MainActor.run { openSelected() }
             } catch {
                 await MainActor.run {
@@ -2397,6 +2403,7 @@ struct ChatView: View {
         let askedAt = Date()
         if editing?.message.id == id { endEdit() }
         sendError = nil
+        let fid = session.liveFid
         Task {
             do {
                 // The row on screen may predate the delivery that named its DOCK item.
@@ -2404,12 +2411,13 @@ struct ChatView: View {
                 if let url = current.dockUrl, let dockId = current.dockId {
                     _ = await session.courier.deleteOwnItem(dockUrl: url, dockId: dockId)
                 }
-                let keys = try await sendKeys(for: conversation)
+                let keys = try await sendKeys(for: conversation, as: fid)
+                try requireLive(fid)
                 _ = try session.chat.withdraw(
-                    id, in: conversation, as: session.liveFid, keys: keys, checkedAt: askedAt
+                    id, in: conversation, as: fid, keys: keys, checkedAt: askedAt
                 )
                 await MainActor.run { openSelected() }
-                _ = try? await session.courier.drainOutbox(as: session.liveFid)
+                _ = try? await session.courier.drainOutbox(as: fid)
                 await MainActor.run { openSelected() }
             } catch {
                 await MainActor.run {
@@ -2435,63 +2443,87 @@ struct ChatView: View {
     private func sendVoice(in conversation: Conversation) {
         guard let recording = recorder.finish() else { return }
         sendError = nil
-        sendingVoice = true
+        // Who sends is fixed now: the upload can take a while, and the
+        // message must not go out as an identity switched to meanwhile.
+        let fid = session.liveFid
+        let transfers = appState.transfers
         Task {
             do {
-                let keys = try await sendKeys(for: conversation)
-                let budget = await session.courier.itemBudget(
-                    forTarget: conversation.targetId, type: conversation.type
-                )
-                let inline = VoiceNote.fitsInline(audioBytes: recording.data.count, budget: budget)
-                let message: ImMessage
-                if inline {
-                    message = VoiceNote.message(
-                        type: conversation.type,
-                        from: session.liveFid,
-                        to: conversation.targetId,
-                        audio: recording.data,
-                        durationMs: recording.durationMs,
-                        sampleRate: recording.sampleRate
+                // Kept by the transfer center: it goes on, and shows, after
+                // the user has left the chat.
+                try await transfers.run(
+                    Self.voiceKey(conversation), name: String(localized: "Voice note"), direction: .upload,
+                    phase: String(localized: "Sending…")
+                ) { reporter in
+                    let keys = try await sendKeys(for: conversation, as: fid)
+                    let budget = await session.courier.itemBudget(
+                        forTarget: conversation.targetId, type: conversation.type
                     )
-                } else {
-                    let privkey = try session.livePrikey()
-                    let pubkey = try Secp256k1.publicKey(fromPrivateKey: privkey)
-                    message = try await session.fileShare.share(
-                        fileAt: recording.url,
-                        in: conversation,
-                        as: session.liveFid,
-                        ownPubkey: pubkey,
-                        privkey: privkey,
-                        desc: "Voice note, \(VoiceNote.formatDuration(recording.durationMs))",
-                        progress: { sent, total in
-                            Task { @MainActor in attachProgress = (sent, total) }
-                        }
+                    let inline = VoiceNote.fitsInline(audioBytes: recording.data.count, budget: budget)
+                    let message: ImMessage
+                    if inline {
+                        message = VoiceNote.message(
+                            type: conversation.type,
+                            from: fid,
+                            to: conversation.targetId,
+                            audio: recording.data,
+                            durationMs: recording.durationMs,
+                            sampleRate: recording.sampleRate
+                        )
+                    } else {
+                        try requireLive(fid)
+                        let privkey = try session.livePrikey()
+                        let pubkey = try Secp256k1.publicKey(fromPrivateKey: privkey)
+                        reporter.begin(total: Int64(recording.data.count))
+                        message = try await session.fileShare.share(
+                            fileAt: recording.url,
+                            in: conversation,
+                            as: fid,
+                            ownPubkey: pubkey,
+                            privkey: privkey,
+                            desc: "Voice note, \(VoiceNote.formatDuration(recording.durationMs))",
+                            progress: reporter.sent
+                        )
+                    }
+                    try requireLive(fid)
+                    _ = try session.chat.send(
+                        message, in: conversation, as: fid, keys: keys
                     )
+                    if inline { try? FileManager.default.removeItem(at: recording.url) }
+                    _ = try? await session.courier.drainOutbox(as: fid)
+                    return true
                 }
-                _ = try session.chat.send(
-                    message, in: conversation, as: session.liveFid, keys: keys
-                )
-                if inline { try? FileManager.default.removeItem(at: recording.url) }
-                _ = try? await session.courier.drainOutbox(as: session.liveFid)
-                await MainActor.run {
-                    sendingVoice = false
-                    attachProgress = nil
-                    openSelected()
-                }
+                openSelected()
             } catch {
-                await MainActor.run {
-                    sendingVoice = false
-                    attachProgress = nil
-                    sendError = String(describing: error)
-                }
+                sendError = String(describing: error)
             }
         }
     }
 
+    private static func attachKey(_ conversation: Conversation) -> String { "chat.attach:" + conversation.id }
+    private static func voiceKey(_ conversation: Conversation) -> String { "chat.voice:" + conversation.id }
+    private func attaching(_ conversation: Conversation) -> Bool {
+        appState.transfers.isActive(Self.attachKey(conversation))
+    }
+    private func sendingVoice(_ conversation: Conversation) -> Bool {
+        appState.transfers.isActive(Self.voiceKey(conversation))
+    }
+
+    /// A send fixes its FID when it starts and checks it again right
+    /// before the message is committed. The check and the commit run
+    /// together on the main actor, where the FID is switched, so nothing
+    /// goes out as an identity the user switched to in between.
+    private func requireLive(_ fid: String) throws {
+        let live = session.liveFid
+        guard live == fid else { throw LiveFidChanged(from: fid, to: live) }
+    }
+
     /// P2P needs our privkey and their pubkey; a group needs neither,
     /// because its key is in ``SymkeyStore``.
-    private func sendKeys(for conversation: Conversation) async throws -> ChatService.Keys {
+    private func sendKeys(for conversation: Conversation, as fid: String) async throws -> ChatService.Keys {
         guard conversation.type == .p2p else { return .none }
+        // The key read must be `fid`'s: only the live FID's can be read.
+        try requireLive(fid)
         let privkey = try session.livePrikey()
         if let cached = pubkeys[conversation.targetId] {
             return .init(privkey: privkey, recipientPubkey: cached)
@@ -2521,7 +2553,7 @@ struct ChatView: View {
     /// that never arrived. A failure stops nothing else: the remaining
     /// files still go, and the error line names the ones that did not.
     private func share(_ urls: [URL], in conversation: Conversation) {
-        guard !attaching else { return }
+        guard !attaching(conversation) else { return }
         var failures: [String] = []
         let files = urls.filter { url in
             var isDirectory: ObjCBool = false
@@ -2535,48 +2567,71 @@ struct ChatView: View {
             return
         }
 
-        attaching = true
         sendError = nil
+        // Who sends is fixed now, before any upload: see ``requireLive(_:)``.
+        let fid = session.liveFid
+        let transfers = appState.transfers
+        let skipped = failures
         Task {
-            var sentAny = false
-            for url in files {
-                do {
-                    let privkey = try session.livePrikey()
-                    let pubkey = try Secp256k1.publicKey(fromPrivateKey: privkey)
-                    let message = try await session.fileShare.share(
-                        fileAt: url,
-                        in: conversation,
-                        as: session.liveFid,
-                        ownPubkey: pubkey,
-                        privkey: privkey,
-                        progress: { sent, total in
-                            Task { @MainActor in attachProgress = (sent, total) }
-                        }
-                    )
-                    let keys = try await sendKeys(for: conversation)
-                    _ = try session.chat.send(
-                        message, in: conversation, as: session.liveFid, keys: keys
-                    )
-                    sentAny = true
-                } catch {
-                    failures.append(
-                        files.count == 1 && failures.isEmpty
-                            ? String(describing: error)
-                            : "\(url.lastPathComponent): \(String(describing: error))"
-                    )
+            // Kept by the transfer center: the uploads go on, and show,
+            // after the user has left the chat, and no second share of
+            // this conversation starts beside them.
+            let outcome = try? await transfers.run(
+                Self.attachKey(conversation),
+                name: files.count == 1 ? files[0].lastPathComponent
+                    : String(localized: "\(String(files.count)) files"),
+                direction: .upload
+            ) { reporter in
+                var failures = skipped
+                var sentAny = false
+                for (index, url) in files.enumerated() {
+                    do {
+                        try requireLive(fid)
+                        let privkey = try session.livePrikey()
+                        let pubkey = try Secp256k1.publicKey(fromPrivateKey: privkey)
+                        let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value
+                        reporter.begin(
+                            name: files.count == 1 ? url.lastPathComponent
+                                : String(localized: "\(url.lastPathComponent) (\(String(index + 1)) of \(String(files.count)))"),
+                            total: size
+                        )
+                        let message = try await session.fileShare.share(
+                            fileAt: url,
+                            in: conversation,
+                            as: fid,
+                            ownPubkey: pubkey,
+                            privkey: privkey,
+                            progress: reporter.sent
+                        )
+                        let keys = try await sendKeys(for: conversation, as: fid)
+                        try requireLive(fid)
+                        _ = try session.chat.send(
+                            message, in: conversation, as: fid, keys: keys
+                        )
+                        sentAny = true
+                    } catch {
+                        failures.append(
+                            files.count == 1 && failures.isEmpty
+                                ? String(describing: error)
+                                : "\(url.lastPathComponent): \(String(describing: error))"
+                        )
+                    }
                 }
-                await MainActor.run { attachProgress = nil }
+                if sentAny {
+                    _ = try? await session.courier.drainOutbox(as: fid)
+                }
+                return ShareOutcome(sentAny: sentAny, failures: failures)
             }
-            if sentAny {
-                _ = try? await session.courier.drainOutbox(as: session.liveFid)
-            }
-            await MainActor.run {
-                attaching = false
-                attachProgress = nil
-                if !failures.isEmpty { sendError = failures.joined(separator: "; ") }
-                if sentAny { openSelected() }
+            if let outcome {
+                if !outcome.failures.isEmpty { sendError = outcome.failures.joined(separator: "; ") }
+                if outcome.sentAny { openSelected() }
             }
         }
+    }
+
+    private struct ShareOutcome: Sendable {
+        let sentAny: Bool
+        let failures: [String]
     }
 
     /// Fetch a chat file, reporting on its own card rather than the
@@ -3430,5 +3485,16 @@ struct ChatView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(NSColor.controlBackgroundColor))
             .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+/// A chat send that began as one FID found another live when the message
+/// was to be committed, so it was sent as neither.
+struct LiveFidChanged: Error, CustomStringConvertible {
+    let from: String
+    let to: String
+
+    var description: String {
+        String(localized: "Not sent: the live FID changed from \(from.elidingMiddle(head: 6, tail: 4)) to \(to.elidingMiddle(head: 6, tail: 4)) before it went out. Switch back and send again.")
     }
 }
