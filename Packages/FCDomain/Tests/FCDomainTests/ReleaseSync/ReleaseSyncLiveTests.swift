@@ -182,7 +182,7 @@ final class ReleaseSyncLiveTests: XCTestCase {
         }
         if let w = plan.works.first(where: { $0.action.carves }) { print("SAMPLE", try ReleaseCarves.workCarve(w).json()) }
         plan.problems.forEach { print("PROBLEM", $0) }
-        print("ORPHANS", plan.orphanProtocols.count, plan.orphanCodes.count, plan.orphanApps.map { $0.stdName ?? "" })
+        print("ORPHANS", plan.orphanProtocols.count, plan.orphanCodes.map { $0.name ?? $0.id }, plan.orphanApps.map { $0.stdName ?? "" })
         print("CARVES", plan.carveCount)
     }
 }
