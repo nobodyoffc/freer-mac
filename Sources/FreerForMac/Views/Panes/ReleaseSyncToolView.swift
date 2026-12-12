@@ -7,15 +7,17 @@ import FCUI
 /// The Release Sync pane, under Tools in the sidebar.
 struct ReleaseSyncPaneView: View {
     let session: ActiveSession
+    @Environment(AppState.self) private var appState
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             PaneHeader(session: session)
             Divider()
             ScrollView {
-                // Each live FID has its own folders, log and work; a fresh
-                // view per vault and FID keeps one's state out of another's.
-                ReleaseSyncToolView(session: session)
+                // Each live FID has its own folders, log and work, in a
+                // model AppState keeps, so a scan or run goes on, and shows,
+                // while the user is on another pane.
+                ReleaseSyncToolView(session: session, model: appState.releaseSync(for: session))
                     .id(session.dataDirectory.path + "/" + session.liveFid)
                     .padding(20)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -34,43 +36,25 @@ struct ReleaseSyncPaneView: View {
 /// RELEASE_SYNC_SPEC.md.
 ///
 /// Scan → review → carve. Nothing is spent before the user presses Carve
-/// and confirms the count.
+/// and confirms the count. The state is ``ReleaseSyncModel``'s; this only
+/// shows it.
 struct ReleaseSyncToolView: View {
     let session: ActiveSession
-
-    struct RepoRow: Identifiable {
-        var id: String { path }
-        let path: String
-        var manifest: ReleaseManifest?
-        var manifestError: String?
-        var releases: [GitHubReleases.Release] = []
-        var tag: String?
-        var releaseError: String?
-    }
-
-    @State private var repos: [RepoRow] = []
-    /// Folders from before lists were kept per FID, offered once to a FID
-    /// that has no list of its own yet.
-    @State private var legacyPaths: [String] = []
-    @State private var busy: String?
-    @State private var plan: ReleasePlan?
-    @State private var scans: [RepoScan] = []
-    @State private var chain: ReleaseChainState?
-    @State private var choices: [String: String] = [:]
-    @State private var selected: Set<String> = []
-    @State private var error: String?
-    @State private var events: [ReleaseRunEvent] = []
+    @Bindable var model: ReleaseSyncModel
+    @ObservedObject private var reviews: ReleaseReviewCoordinator
     @State private var confirming = false
-    @State private var runTask: Task<Void, Never>?
-    /// Scans again while carves are pending, so they turn unchanged on
-    /// their own once a block takes them.
-    @State private var pendingWatch: Task<Void, Never>?
-    @StateObject private var reviews = ReleaseReviewCoordinator()
     @AppStorage("releaseSync.reviewEach") private var reviewEach = true
 
-    /// Where folders were kept when one list served every vault and FID.
-    private static let legacyReposKey = "releaseSync.repos"
-    private var signer: String { session.liveFid }
+    typealias Row = ReleaseSyncModel.Row
+
+    init(session: ActiveSession, model: ReleaseSyncModel) {
+        self.session = session
+        self.model = model
+        self.reviews = model.reviews
+    }
+
+    private var signer: String { model.signer }
+    private var running: Bool { model.isRunning }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -85,21 +69,22 @@ struct ReleaseSyncToolView: View {
             reposSection
 
             HStack {
-                Button(plan == nil ? "Scan" : "Scan again") { Task { await scan(); watchPending() } }
-                    .disabled(busy != nil || repos.isEmpty || runTask != nil)
-                if let busy {
+                Button(model.plan == nil ? "Scan" : "Scan again") { model.scanAndWatch() }
+                    .disabled(model.busy != nil || model.repos.isEmpty || running)
+                if let busy = model.busy {
                     ProgressView().controlSize(.small)
                     Text(busy).font(.caption).foregroundStyle(.secondary)
                 }
             }
-            if let error {
+            if let error = model.error {
                 CopyableLabel(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.callout)
             }
-            if let plan { planSection(plan) }
-            if !events.isEmpty { runLog }
+            if running, model.upload != nil || model.overall != nil {
+                ReleaseUploadProgress(model: model)
+            }
+            if let plan = model.plan { planSection(plan) }
+            if !model.events.isEmpty { runLog }
         }
-        .onAppear(perform: loadRepos)
-        .onDisappear { pendingWatch?.cancel() }
         // One sheet for the whole reviewed run: a review page, or what the
         // carve just approved is doing. The approval dialog is its own
         // window, so it opens on top.
@@ -111,17 +96,32 @@ struct ReleaseSyncToolView: View {
                     ReleaseRunWorkingView(title: reviews.working.title,
                                           step: reviews.stopRequested ? String(localized: "Stopping after this carve…") : reviews.working.step,
                                           status: reviews.done == 0 ? nil : reviews.status,
-                                          stop: stopAfterCurrent)
+                                          model: model,
+                                          stop: model.stopAfterCurrent)
                 }
             }
             .interactiveDismissDisabled()
         }
-        .alert("Carve \(selected.count) \(selected.count == 1 ? "record" : "records")?", isPresented: $confirming) {
-            Button("Carve", role: .destructive) { startRun() }
+        .alert("Carve \(model.selected.count) \(model.selected.count == 1 ? "record" : "records")?", isPresented: $confirming) {
+            Button("Carve", role: .destructive) { model.startRun(reviewEach: reviewEach) }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Each is a transaction signed by \(signer) and paid in miner fees. With “Confirm before signing” on, each one is shown for approval before it is signed and broadcast; declining one skips it. Documents, code archives and works marked \"disk\" are carved onto DISK permanently, and archives are uploaded to their GitHub releases.")
+            Text(confirmMessage)
         }
+    }
+
+    private var confirmMessage: String {
+        var text = String(localized: "Each is a transaction signed by \(signer) and paid in miner fees. With “Confirm before signing” on, each one is shown for approval before it is signed and broadcast; declining one skips it.")
+        if model.skipDisk {
+            text += " " + String(localized: "“Carve only” is on: no file is put on DISK. Code archives not on their GitHub release yet are still uploaded there.")
+        } else {
+            text += " " + String(localized: "Documents, code archives, app files and works are carved onto DISK permanently, and archives are uploaded to their GitHub releases.")
+            let kept = model.privateRepoNames
+            if !kept.isEmpty {
+                text += " " + String(localized: "Files of \(kept.joined(separator: ", ")) stay off DISK: private, or not known to be public.")
+            }
+        }
+        return text
     }
 
     // MARK: - repos
@@ -131,29 +131,32 @@ struct ReleaseSyncToolView: View {
             HStack {
                 Text("Repos").font(.subheadline.bold())
                 Spacer()
-                Button("Add Folder…", action: addRepo).disabled(runTask != nil)
+                Button("Add Folder…", action: addRepo).disabled(running)
             }
-            if !legacyPaths.isEmpty {
+            if !model.legacyPaths.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Folders are now kept for each FID. Before, one list served every FID: \(legacyPaths.map { URL(fileURLWithPath: $0).lastPathComponent }.joined(separator: ", ")).")
+                    Text("Folders are now kept for each FID. Before, one list served every FID: \(model.legacyPaths.map { URL(fileURLWithPath: $0).lastPathComponent }.joined(separator: ", ")).")
                         .font(.caption).foregroundStyle(.secondary)
                     HStack {
-                        Button("Use Them for \(signer.elidingMiddle(head: 6, tail: 4))") {
-                            repos = legacyPaths.map { RepoRow(path: $0) }
-                            saveRepos()
-                            Task { await refreshRepos() }
-                        }
-                        Button("Start Empty") { saveRepos() }
+                        Button("Use Them for \(signer.elidingMiddle(head: 6, tail: 4))") { model.useLegacyPaths() }
+                        Button("Start Empty") { model.saveRepos() }
                     }
                 }
-            } else if repos.isEmpty {
+            } else if model.repos.isEmpty {
                 Text("Add the folders of your local clones that \(signer.elidingMiddle(head: 6, tail: 4)) releases, such as Freeverse, FreerForMac, Freer, FreeverseExplorer.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            ForEach($repos) { $repo in
+            ForEach($model.repos) { $repo in
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(URL(fileURLWithPath: repo.path).lastPathComponent).bold()
+                        HStack(spacing: 6) {
+                            Text(URL(fileURLWithPath: repo.path).lastPathComponent).bold()
+                            if repo.isPrivate == true {
+                                Label("Private", systemImage: "lock.fill")
+                                    .font(.caption).foregroundStyle(.secondary)
+                                    .help("A private repo: its files are never put on DISK, where anyone could fetch them.")
+                            }
+                        }
                         if let m = repo.manifest {
                             Text("\(m.github) · \(m.codes?.count ?? 0) codes · \(m.apps?.count ?? 0) apps · \(m.works?.count ?? 0) works · protocols in \((m.protocolDirs ?? []).joined(separator: ", ").ifEmpty("—"))")
                                 .font(.caption).foregroundStyle(.secondary)
@@ -167,6 +170,9 @@ struct ReleaseSyncToolView: View {
                         if let e = repo.releaseError {
                             Text(e).font(.caption).foregroundStyle(.orange)
                         }
+                        if let e = repo.privacyError {
+                            Text(e).font(.caption).foregroundStyle(.orange)
+                        }
                     }
                     Spacer()
                     if !repo.releases.isEmpty {
@@ -178,10 +184,9 @@ struct ReleaseSyncToolView: View {
                         .labelsHidden().frame(maxWidth: 220)
                     }
                     Button {
-                        repos.removeAll { $0.path == repo.path }
-                        saveRepos()
+                        model.remove(repo.path)
                     } label: { Image(systemName: "minus.circle") }
-                        .buttonStyle(.borderless).disabled(runTask != nil)
+                        .buttonStyle(.borderless).disabled(running)
                 }
             }
         }
@@ -194,184 +199,14 @@ struct ReleaseSyncToolView: View {
         panel.allowsMultipleSelection = true
         panel.prompt = String(localized: "Add")
         guard panel.runModal() == .OK else { return }
-        for url in panel.urls where !repos.contains(where: { $0.path == url.path }) {
-            repos.append(RepoRow(path: url.path))
-        }
-        saveRepos()
-        Task { await refreshRepos() }
-    }
-
-    /// This FID's folder list, in this vault's data folder.
-    private var reposURL: URL { session.dataDirectory.appendingPathComponent("release-sync/\(signer).repos.json") }
-
-    private func loadRepos() {
-        guard repos.isEmpty else { return }
-        guard let data = try? Data(contentsOf: reposURL),
-              let paths = try? JSONDecoder().decode([String].self, from: data) else {
-            legacyPaths = UserDefaults.standard.stringArray(forKey: Self.legacyReposKey) ?? []
-            return
-        }
-        repos = paths.map { RepoRow(path: $0) }
-        Task { await refreshRepos() }
-    }
-
-    private func saveRepos() {
-        legacyPaths = []
-        do {
-            try FileManager.default.createDirectory(at: reposURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try JSONEncoder().encode(repos.map(\.path)).write(to: reposURL, options: .atomic)
-        } catch {
-            self.error = String(localized: "Could not save the folder list: \(String(describing: error))")
-        }
-    }
-
-    /// Reads each manifest and lists its GitHub releases (via `gh`).
-    /// `force` re-reads rows already loaded, so a manifest added or edited
-    /// since the folder was added is picked up; the chosen tag is kept
-    /// while that release still exists.
-    private func refreshRepos(force: Bool = false) async {
-        for row in repos where force || (row.manifest == nil && row.manifestError == nil) {
-            let path = row.path
-            let result: (ReleaseManifest?, String?, [GitHubReleases.Release], String?) = await Task.detached {
-                do {
-                    let m = try ReleaseManifest.load(repo: URL(fileURLWithPath: path))
-                    guard !(m.codes ?? []).isEmpty || !(m.apps ?? []).isEmpty || !(m.works ?? []).isEmpty else {
-                        return (m, nil, [], nil)
-                    }
-                    do {
-                        return (m, nil, try GitHubReleases(repo: m.github).releases(), nil)
-                    } catch {
-                        return (m, nil, [], String(localized: "Cannot list releases: \(String(describing: error))"))
-                    }
-                } catch {
-                    return (nil, String(describing: error), [], nil)
-                }
-            }.value
-            guard let i = repos.firstIndex(where: { $0.path == path }) else { continue }
-            let previousTag = repos[i].tag
-            repos[i].manifest = result.0
-            repos[i].manifestError = result.1
-            repos[i].releases = result.2
-            repos[i].releaseError = result.3
-            repos[i].tag = result.2.contains(where: { $0.tagName == previousTag })
-                ? previousTag : ReleaseScanner.defaultTag(result.2)
-        }
-    }
-
-    // MARK: - scan
-
-    private var workDir: URL { session.dataDirectory.appendingPathComponent("release-sync/work/\(signer)") }
-    private var logURL: URL { session.dataDirectory.appendingPathComponent("release-sync/\(signer).json") }
-
-    /// - Parameter keepLog: keep the run log and notes on screen: the
-    ///   scan after a run, or one while carves are pending.
-    private func scan(keepLog: Bool = false) async {
-        if !keepLog {
-            error = nil
-            events = []
-        }
-        busy = String(localized: "Reading manifests…")
-        defer { busy = nil }
-        await refreshRepos(force: true)
-        busy = String(localized: "Reading \(signer.elidingMiddle(head: 6, tail: 4))'s registry…")
-        do {
-            let hasWorks = repos.contains { !($0.manifest?.works ?? []).isEmpty }
-            let fetched = try await ReleaseChainState.fetch(owner: signer, fapi: session.fapi, works: hasWorks)
-            let scanner = ReleaseScanner(workDir: workDir)
-            var out: [RepoScan] = []
-            for row in repos where row.manifest != nil {
-                busy = String(localized: "Scanning \(URL(fileURLWithPath: row.path).lastPathComponent)…")
-                let root = URL(fileURLWithPath: row.path), tag = row.tag
-                out.append(try await Task.detached { try await scanner.scan(root: root, tag: tag) }.value)
-            }
-            scans = out
-            chain = fetched
-            replan()
-        } catch {
-            self.error = [self.error, String(localized: "Scan failed: \(String(describing: error))")].compactMap { $0 }.joined(separator: "\n")
-        }
-    }
-
-    /// While carves are pending and confirm normally, scan again each
-    /// minute (a block's time) for up to half an hour. A stale pending
-    /// carve needs the user, so it does not keep the watch going.
-    private func watchPending() {
-        pendingWatch?.cancel()
-        pendingWatch = Task { @MainActor in
-            for _ in 0..<30 {
-                guard let plan, runTask == nil else { return }
-                let waiting = rows(plan).contains {
-                    if case .pending(_, _, _, let stale) = $0.action { return !stale }
-                    return false
-                }
-                guard waiting else { return }
-                try? await Task.sleep(for: .seconds(60))
-                guard !Task.isCancelled, runTask == nil, busy == nil else { return }
-                await scan(keepLog: true)
-            }
-        }
-    }
-
-    private func replan() {
-        guard let chain else { return }
-        let p = ReleasePlanner.plan(scans: scans, chain: chain, owner: signer, choices: choices,
-                                    log: ReleaseRunLog.load(logURL))
-        plan = p
-        selected = Set(carvable(p).filter { carveJson($0.key, in: p).error == nil }.map(\.key))
+        model.add(panel.urls)
     }
 
     // MARK: - plan
 
-    struct Row: Identifiable {
-        var id: String { key }
-        let key: String
-        let kind: String
-        let title: String
-        let detail: String
-        let action: ReleaseAction
-    }
-
-    private func rows(_ plan: ReleasePlan) -> [Row] {
-        plan.protocols.map { Row(key: ReleasePlanner.choiceKey(protocol: $0.doc.ref), kind: String(localized: "Protocol"),
-                                 title: "\($0.doc.ref)V\($0.doc.ver) \($0.doc.name)", detail: $0.doc.relativePath, action: $0.action) }
-        + plan.codes.map { Row(key: ReleasePlanner.choiceKey(code: $0.local.entry.name), kind: String(localized: "Code"),
-                               title: "\($0.local.entry.name) \($0.local.tag)",
-                               detail: String(localized: "\(String($0.local.fileCount)) files, \(ByteCountFormatter.string(fromByteCount: Int64($0.local.byteCount), countStyle: .file))"),
-                               action: $0.action) }
-        + plan.apps.map { Row(key: ReleasePlanner.choiceKey(app: $0.local.entry.stdName), kind: String(localized: "App"),
-                              title: "\($0.local.entry.stdName) \($0.local.tag)", detail: $0.local.asset.name, action: $0.action) }
-        + plan.works.map { Row(key: $0.key, kind: $0.local.entry.kind.label, title: $0.local.entry.title,
-                               detail: $0.local.fileName + ($0.local.size.map { ", " + ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? ""),
-                               action: $0.action) }
-    }
-
-    private func carvable(_ plan: ReleasePlan) -> [Row] { rows(plan).filter { $0.action.carves } }
-
-    /// The carve's JSON as it would go out (ids from this run shown as
-    /// placeholders), or why it cannot.
-    private func carveJson(_ key: String, in plan: ReleasePlan) -> (json: String?, error: String?) {
-        do {
-            if let item = plan.protocols.first(where: { ReleasePlanner.choiceKey(protocol: $0.doc.ref) == key }) {
-                return (try ReleaseCarves.protocolCarve(item).json(), nil)
-            }
-            if let item = plan.codes.first(where: { ReleasePlanner.choiceKey(code: $0.local.entry.name) == key }) {
-                return (try ReleaseCarves.codeCarve(item, ids: nil).json(), nil)
-            }
-            if let item = plan.apps.first(where: { ReleasePlanner.choiceKey(app: $0.local.entry.stdName) == key }) {
-                return (try ReleaseCarves.appCarve(item, ids: nil).json(), nil)
-            }
-            if let item = plan.works.first(where: { $0.key == key }) {
-                return (try ReleaseCarves.workCarve(item, ids: nil).json(), nil)
-            }
-        } catch {
-            return (nil, String(describing: error))
-        }
-        return (nil, nil)
-    }
-
     @ViewBuilder
     private func planSection(_ plan: ReleasePlan) -> some View {
-        let all = rows(plan)
+        let all = model.rows(plan)
         let todo = all.filter { $0.action.carves }
         let attention = all.filter {
             switch $0.action {
@@ -391,27 +226,30 @@ struct ReleaseSyncToolView: View {
                 .layoutPriority(-1)
             Spacer()
             Group {
-                Button("Select All") { selected = Set(todo.filter { carveJson($0.key, in: plan).error == nil }.map(\.key)) }
-                    .disabled(runTask != nil)
-                Button("Select None") { selected = [] }.disabled(runTask != nil)
-                if runTask != nil {
-                    Button("Stop", action: stopRun)
+                Button("Select All") { model.selectAll() }
+                    .disabled(running)
+                Button("Select None") { model.selected = [] }.disabled(running)
+                if running {
+                    Button("Stop", action: model.stopRun)
                 } else {
                     Button {
                         confirming = true
                     } label: {
-                        Text("Carve \(selected.count) \(selected.count == 1 ? "record" : "records")").frame(minWidth: 90)
+                        Text("Carve \(model.selected.count) \(model.selected.count == 1 ? "record" : "records")").frame(minWidth: 90)
                     }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(selected.isEmpty || !session.canSign)
+                    .disabled(model.selected.isEmpty || !session.canSign)
                 }
             }
             .fixedSize()
         }
 
         Toggle("Review each record before carving", isOn: $reviewEach)
-            .disabled(runTask != nil)
+            .disabled(running)
             .help("Open the Publish or Update page for each record, with the fields that come from the repo locked. Edits to codes, apps and works are written back to freeverse-release.json.")
+        Toggle("Carve only: don’t put files on DISK", isOn: $model.skipDisk)
+            .disabled(running)
+            .help("Carve the records without storing their documents, archives, app files or works on DISK. Code archives not on their GitHub release yet are still uploaded there. Turns itself off after the run.")
 
         ForEach(todo) { row in carveRow(row, plan) }
 
@@ -452,13 +290,13 @@ struct ReleaseSyncToolView: View {
     }
 
     private func carveRow(_ row: Row, _ plan: ReleasePlan) -> some View {
-        let built = carveJson(row.key, in: plan)
+        let built = model.carveJson(row.key, in: plan)
         let isOn = Binding(
-            get: { selected.contains(row.key) },
-            set: { if $0 { selected.insert(row.key) } else { selected.remove(row.key) } })
+            get: { model.selected.contains(row.key) },
+            set: { if $0 { model.selected.insert(row.key) } else { model.selected.remove(row.key) } })
         return VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
-                Toggle("", isOn: isOn).labelsHidden().disabled(built.error != nil || runTask != nil)
+                Toggle("", isOn: isOn).labelsHidden().disabled(built.error != nil || running)
                 badge(row.action)
                 Text("\(row.kind) · \(row.title)").bold()
                 Text(row.detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -491,8 +329,8 @@ struct ReleaseSyncToolView: View {
             case .ambiguous(let ids):
                 Text("\(ids.count) records on chain; pick the one to update:").font(.caption)
                 Picker("", selection: Binding(
-                    get: { choices[row.key] },
-                    set: { choices[row.key] = $0; replan() })) {
+                    get: { model.choices[row.key] },
+                    set: { model.choose($0, for: row.key) })) {
                     Text("—").tag(Optional<String>.none)
                     ForEach(ids, id: \.self) { Text($0.prefix(16) + "…").tag(Optional($0)) }
                 }.labelsHidden().frame(maxWidth: 200)
@@ -516,12 +354,9 @@ struct ReleaseSyncToolView: View {
                 Spacer()
                 if stale {
                     Text("Possibly dropped").font(.caption).foregroundStyle(.orange)
-                    Button("Carve Again") {
-                        try? ReleaseRunLog.forget(row.key, at: logURL)
-                        replan()
-                    }
+                    Button("Carve Again") { model.forget(row.key) }
                     .fixedSize()
-                    .disabled(runTask != nil)
+                    .disabled(running)
                     .help("Forget this carve so it can be carved again. Check the txid first: if it did confirm, carving again makes a duplicate.")
                 }
             } else {
@@ -550,7 +385,7 @@ struct ReleaseSyncToolView: View {
 
     @ViewBuilder
     private func status(for key: String) -> some View {
-        if let last = events.last(where: { $0.key == key }) {
+        if let last = model.events.last(where: { $0.key == key }) {
             switch last {
             case .carved(_, let txid):
                 CopyableText(display: String(txid.prefix(12)) + "…", copy: txid, font: .system(.caption, design: .monospaced))
@@ -567,74 +402,7 @@ struct ReleaseSyncToolView: View {
         }
     }
 
-    // MARK: - run
-
-    private func startRun() {
-        guard let plan else { return }
-        let keys = selected
-        events = []
-        pendingWatch?.cancel()
-        runTask = Task { @MainActor in
-            defer { runTask = nil }
-            var runner = ReleaseRunner(backend: SessionReleaseBackend(session: session), logURL: logURL)
-            let reviewing = reviewEach
-            if reviewing {
-                runner.reviewer = CoordinatorReviewer(coordinator: reviews)
-                let titles = Dictionary(uniqueKeysWithValues: rows(plan).map { ($0.key, "\($0.kind) \($0.title)") })
-                reviews.begin(titles: titles, total: keys.count)
-            }
-            defer { if reviewing { reviews.finish() } }
-            do {
-                // Each carve goes through the wallet's usual approval: the
-                // transaction dialog when "confirm before signing" is on.
-                try await runner.run(plan, selected: keys) { event in
-                    Task { @MainActor in
-                        events.append(event)
-                        reviews.note(event)
-                    }
-                }
-            } catch is CancellationError {
-                events.append(.failed(key: "", "stopped"))
-            } catch {
-                self.error = String(localized: "Run stopped: \(String(describing: error))")
-            }
-            // What went out is pending until the chain shows it, so the
-            // chain is read again now and then each block while it is.
-            replan()
-            let manifests = Set(events.compactMap { if case .manifestUpdated(let f) = $0 { return f }; return nil })
-            let written = events.compactMap { if case .pidWritten(let f) = $0 { return f }; return nil }
-            var notes: [String] = []
-            if !written.isEmpty {
-                notes.append(String(localized: "PIDs were written into \(String(written.count)) documents. Commit them: \(written.joined(separator: ", "))"))
-            }
-            if !manifests.isEmpty {
-                notes.append(String(localized: "Review edits were written into \(manifests.sorted().joined(separator: ", ")). Commit them too."))
-            }
-            if !notes.isEmpty { self.error = notes.joined(separator: "\n") }
-            runTask = nil
-            await scan(keepLog: true)
-            watchPending()
-        }
-    }
-
     // MARK: - review
-
-    private func stopRun() {
-        runTask?.cancel()
-        reviews.answer(.failure(CancellationError()))
-    }
-
-    /// Stop from the working state. A carve may be mid-broadcast, and
-    /// cancelling it would leave it unknown whether it went out, so the run
-    /// stops at the next review instead. Waiting for a block has nothing in
-    /// flight, so that stops at once.
-    private func stopAfterCurrent() {
-        if reviews.isWaitingForBlock {
-            stopRun()
-        } else {
-            reviews.stopRequested = true
-        }
-    }
 
     @ViewBuilder
     private func reviewSheet(_ draft: ReleaseDraft) -> some View {
@@ -695,9 +463,9 @@ struct ReleaseSyncToolView: View {
     }
 
     private var runLog: some View {
-        DisclosureGroup("Run log (\(events.count))") {
+        DisclosureGroup("Run log (\(model.events.count))") {
             VStack(alignment: .leading, spacing: 2) {
-                ForEach(Array(events.enumerated()), id: \.offset) { _, e in
+                ForEach(Array(model.events.enumerated()), id: \.offset) { _, e in
                     Text(e.line).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
@@ -723,6 +491,7 @@ private extension ReleaseRunEvent {
         case .confirmCheckFailed(let why): return String(localized: "cannot check confirmations: \(why)")
         case .pidWritten(let f): return String(localized: "wrote PID into \(f)")
         case .manifestUpdated(let f): return String(localized: "wrote review edits into \(f)")
+        case .offDisk(let k, let f, let why): return String(localized: "\(k): \(f) not put on DISK: \(why)")
         }
     }
 }
@@ -828,7 +597,7 @@ final class ReleaseReviewCoordinator: ObservableObject {
             isWaitingForBlock = true
             working = Working(title: String(localized: "Waiting for a block"),
                               step: String(localized: "The server cannot look the carves up, so the run cannot tell whether they confirmed. It keeps retrying every 30 seconds. \(why)"))
-        case .pidWritten, .manifestUpdated:
+        case .pidWritten, .manifestUpdated, .offDisk:
             break
         }
     }

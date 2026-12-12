@@ -6,12 +6,22 @@ import FCCore
 /// unencrypted, so anyone can fetch a document by the DID on chain.
 public struct SessionReleaseBackend: ReleaseSyncBackend, @unchecked Sendable {
     let session: ActiveSession
+    /// The FID live when the run began. Carves are signed by whichever is
+    /// live when they go out, so each checks it still is.
+    let signer: String
 
     public init(session: ActiveSession) {
         self.session = session
+        self.signer = session.liveFid
     }
 
-    public func storeOnDisk(_ file: URL, name: String) async throws {
+    private func checkSigner() throws {
+        let live = session.liveFid
+        guard live == signer else { throw ReleaseSignerChanged(signer: signer, live: live) }
+    }
+
+    public func storeOnDisk(_ file: URL, name: String,
+                            progress: @escaping @Sendable (Int64, Int64) -> Void) async throws {
         // An app-managed copy: the repo file may change after this run
         // (the next PID fill, an edit), and the HAT must keep its bytes.
         let did = Hex.encode(try Hash.doubleSha256(fileAt: file)).lowercased()
@@ -26,7 +36,7 @@ public struct SessionReleaseBackend: ReleaseSyncBackend, @unchecked Sendable {
         if let item = try? await session.disk.check(did: id), item.expire == nil {
             return
         }
-        try await session.hatSync.uploadRaw(hatId: id, permanent: true)
+        try await session.hatSync.uploadRaw(hatId: id, permanent: true, progress: progress)
     }
 
     public func uploadAsset(_ file: URL, repo: String, tag: String) async throws {
@@ -36,6 +46,7 @@ public struct SessionReleaseBackend: ReleaseSyncBackend, @unchecked Sendable {
     }
 
     public func carveProtocol(_ c: ProtocolCarve) async throws -> String {
+        try checkSigner()
         if let pid = c.targetId {
             return try await session.carveProtocolUpdateOnChain(
                 pid: pid, name: c.name, type: c.type, sn: c.sn, ver: c.ver, did: c.did,
@@ -47,6 +58,7 @@ public struct SessionReleaseBackend: ReleaseSyncBackend, @unchecked Sendable {
     }
 
     public func carveCode(_ c: CodeCarve) async throws -> String {
+        try checkSigner()
         if let codeId = c.targetId {
             return try await session.carveCodeUpdateOnChain(
                 codeId: codeId, name: c.name, ver: c.ver, did: c.did, desc: c.desc,
@@ -58,6 +70,7 @@ public struct SessionReleaseBackend: ReleaseSyncBackend, @unchecked Sendable {
     }
 
     public func carveApp(_ c: AppCarve) async throws -> String {
+        try checkSigner()
         if let aid = c.targetId {
             return try await session.carveAppUpdateOnChain(
                 aid: aid, stdName: c.stdName, localNames: c.localNames, types: c.types, desc: c.desc,
@@ -71,6 +84,7 @@ public struct SessionReleaseBackend: ReleaseSyncBackend, @unchecked Sendable {
     }
 
     public func carveWork(_ c: WorkCarve) async throws -> String {
+        try checkSigner()
         // The locations are passed as built: nil would make the session
         // derive them from the HAT, which a release asset has none of.
         let locas = c.locas ?? []

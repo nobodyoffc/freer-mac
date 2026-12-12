@@ -945,6 +945,7 @@ final class AppState {
         txApprovals.cancelAll()
         tearDownLiveFapi()
         tearDownTerminalSessions()
+        tearDownReleaseSync()
         tearDownSshAgent()
         activeSession = nil
         liveFid = nil
@@ -1226,6 +1227,7 @@ final class AppState {
         // A different main FID derives a different SSH key, so the
         // running agent is not merely stale — it holds the wrong one.
         tearDownTerminalSessions()
+        tearDownReleaseSync()
         tearDownSshAgent()
         activeSession = nil
         liveFid = nil
@@ -1419,6 +1421,28 @@ final class AppState {
     /// Kill every session. Called on lock: a channel authenticated
     /// before the lock would otherwise stay open on a vault the user
     /// believes is closed.
+    // MARK: - release sync
+
+    /// Release Sync's state for each vault and FID, kept here so a scan or
+    /// a run outlives the pane, which is rebuilt each time the sidebar
+    /// selection changes. Ignored by observation: it is filled from a
+    /// view's body.
+    @ObservationIgnored private var releaseSyncModels: [String: ReleaseSyncModel] = [:]
+
+    func releaseSync(for session: ActiveSession) -> ReleaseSyncModel {
+        let key = session.dataDirectory.path + "/" + session.liveFid
+        if let model = releaseSyncModels[key] { return model }
+        let model = ReleaseSyncModel(session: session)
+        releaseSyncModels[key] = model
+        return model
+    }
+
+    /// Nothing more goes out once the session is closing.
+    func tearDownReleaseSync() {
+        for model in releaseSyncModels.values { model.tearDown() }
+        releaseSyncModels.removeAll()
+    }
+
     func tearDownTerminalSessions() {
         for session in terminalSessions { session.stop() }
         terminalSessions.removeAll()

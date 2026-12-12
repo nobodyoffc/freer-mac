@@ -291,6 +291,8 @@
 "%@ of %@ lookups failed, e.g. %@" = "%2$@ 次查询中有 %1$@ 次失败，例如 %3$@";
 "storing %@ on DISK" = "正在将 %@ 存入 DISK";
 "uploading %@ to GitHub" = "正在将 %@ 上传到 GitHub";
+"the live FID changed from %@ to %@, so nothing more is carved; switch back and carve again" = "当前 FID 已从 %@ 切换为 %@，因此不再上链；请切换回来后重新上链";
+"it is not on DISK, so the record names no DISK location" = "它不在 DISK 上，因此记录中不写 DISK 位置";
 
 /* ---- FCDomain/FCDomain/ReleaseSync/ReleaseScanner.swift ---- */
 "Reading protocol documents in %@…" = "正在读取 %@ 中的协议文档…";
@@ -3081,6 +3083,9 @@
 "%@ failed: %@" = "%@ 失败：%@";
 "Stop Run" = "停止运行";
 "Stop after this carve. What went out already stays." = "在这次上链后停止。已发出的保持不变。";
+"Uploading %@ to GitHub…" = "正在将 %@ 上传到 GitHub…";
+"Storing %@ on DISK" = "正在将 %@ 存入 DISK";
+"All DISK uploads · %@" = "全部 DISK 上传 · %@";
 "Stop here. Nothing more is carved; what went out already stays." = "就此停止。不再上链任何内容；已发出的保持不变。";
 "Leave this record out of the run. Records that link to it fail if it has no id yet." = "把此记录排除在本次运行之外。如果它尚无 ID，引用它的记录会失败。";
 
@@ -3091,7 +3096,10 @@
 "Scan again" = "重新扫描";
 "Stopping after this carve…" = "将在这次上链后停止…";
 "Carve %lld %@?" = "上链 %lld %@？";
-"Each is a transaction signed by %@ and paid in miner fees. With “Confirm before signing” on, each one is shown for approval before it is signed and broadcast; declining one skips it. Documents, code archives and works marked \"disk\" are carved onto DISK permanently, and archives are uploaded to their GitHub releases." = "每一项都是一笔由 %@ 签名并支付矿工费的交易。开启“签名前确认”时，每一项在签名和广播前都会显示供你批准；拒绝则跳过该项。标记为 \"disk\" 的文档、代码归档和作品会永久存入 DISK，归档会上传到对应的 GitHub 发布版本。";
+"Each is a transaction signed by %@ and paid in miner fees. With “Confirm before signing” on, each one is shown for approval before it is signed and broadcast; declining one skips it." = "每一项都是一笔由 %@ 签名并支付矿工费的交易。开启“签名前确认”时，每一项在签名和广播前都会显示供你批准；拒绝则跳过该项。";
+"“Carve only” is on: no file is put on DISK. Code archives not on their GitHub release yet are still uploaded there." = "“仅上链”已开启：不会把任何文件存入 DISK。尚未在 GitHub 发布版本中的代码归档仍会上传到那里。";
+"Documents, code archives, app files and works are carved onto DISK permanently, and archives are uploaded to their GitHub releases." = "文档、代码归档、应用文件和作品会永久存入 DISK，归档会上传到对应的 GitHub 发布版本。";
+"Files of %@ stay off DISK: private, or not known to be public." = "%@ 的文件不会存入 DISK：它们是私有的，或无法确认是公开的。";
 "Repos" = "仓库";
 "Add Folder…" = "添加文件夹…";
 "Folders are now kept for each FID. Before, one list served every FID: %@." = "现在每个 FID 各自保存文件夹列表。此前所有 FID 共用一个列表：%@。";
@@ -3100,6 +3108,9 @@
 "Add the folders of your local clones that %@ releases, such as Freeverse, FreerForMac, Freer, FreeverseExplorer." = "添加 %@ 所发布的本地克隆文件夹，例如 Freeverse、FreerForMac、Freer、FreeverseExplorer。";
 "%@ · %lld codes · %lld apps · %lld works · protocols in %@" = "%@ · %lld 项代码 · %lld 个应用 · %lld 件作品 · 协议位于 %@";
 "Signed by %@: switch to that FID to carve this repo." = "由 %@ 签名：请切换到该 FID 以上链此仓库。";
+"Private" = "私有";
+"A private repo: its files are never put on DISK, where anyone could fetch them." = "私有仓库：它的文件绝不会存入任何人都能获取的 DISK。";
+"Cannot tell whether %@ is private, so its files stay off DISK: %@" = "无法确认 %@ 是否为私有，因此它的文件不会存入 DISK：%@";
 "Release" = "发布版本";
 "Could not save the folder list: %@" = "无法保存文件夹列表：%@";
 "Cannot list releases: %@" = "无法列出发布版本：%@";
@@ -3114,6 +3125,12 @@
 "Carve %lld %@" = "上链 %lld %@";
 "Review each record before carving" = "上链前逐条审核记录";
 "Open the Publish or Update page for each record, with the fields that come from the repo locked. Edits to codes, apps and works are written back to freeverse-release.json." = "为每条记录打开“发布”或“更新”页面，来自仓库的字段已锁定。对代码、应用和作品的修改会写回 freeverse-release.json。";
+"Carve only: don’t put files on DISK" = "仅上链：不把文件存入 DISK";
+"Carve the records without storing their documents, archives, app files or works on DISK. Code archives not on their GitHub release yet are still uploaded there. Turns itself off after the run." = "只上链记录，不把文档、归档、应用文件或作品存入 DISK。尚未在 GitHub 发布版本中的代码归档仍会上传到那里。运行结束后自动关闭。";
+"“Carve only” is on" = "“仅上链”已开启";
+"the repo is private" = "该仓库是私有的";
+"it is not known whether the repo is private" = "无法确认该仓库是否为私有";
+"File %@ of %@" = "第 %@ 个文件，共 %@ 个";
 "Carved, not on chain yet. Scanned again each minute until a block takes them." = "已上链，尚未进入链上。每分钟重新扫描一次，直到被区块收录。";
 "%lld skipped files and warnings" = "%lld 个被跳过的文件和警告";
 "Protocol %@%@ %@ · %@…" = "协议 %@%@ %@ · %@…";
@@ -3138,6 +3155,7 @@
 "cannot check confirmations: %@" = "无法检查确认情况：%@";
 "wrote PID into %@" = "已将 PID 写入 %@";
 "wrote review edits into %@" = "已将审核修改写入 %@";
+"%@: %@ not put on DISK: %@" = "%@：%@ 未存入 DISK：%@";
 "Preparing the first record…" = "正在准备第一条记录…";
 "Starting" = "正在开始";
 "Record %@ of %@" = "第 %@ 条，共 %@ 条";

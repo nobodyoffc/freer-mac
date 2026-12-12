@@ -74,6 +74,8 @@ struct ReleaseRunWorkingView: View {
     let title: String
     let step: String
     let status: ReleaseRunStatus?
+    /// Where the run's uploads stand.
+    var model: ReleaseSyncModel? = nil
     let stop: () -> Void
 
     var body: some View {
@@ -89,6 +91,9 @@ struct ReleaseRunWorkingView: View {
                 }
             }
             .frame(maxWidth: .infinity)
+            if let model, model.upload != nil || model.overall != nil {
+                ReleaseUploadProgress(model: model)
+            }
             Spacer()
             HStack {
                 Button("Stop Run", role: .cancel, action: stop)
@@ -97,7 +102,39 @@ struct ReleaseRunWorkingView: View {
             }
         }
         .padding(20)
-        .frame(width: 620, height: 300)
+        .frame(width: 620, height: 380)
+    }
+}
+
+/// The file a Release Sync run is uploading, with its size, speed and time
+/// left (DISK) or a spinner (GitHub, which reports nothing until done), and
+/// under it the run's DISK uploads together when there is more than one.
+struct ReleaseUploadProgress: View {
+    let model: ReleaseSyncModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let upload = model.upload {
+                if upload.toGitHub {
+                    HStack(spacing: 6) {
+                        ProgressView().controlSize(.small)
+                        Text("Uploading \(upload.name) to GitHub…").font(.caption)
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Storing \(upload.name) on DISK").font(.caption)
+                        TransferProgressLine(progress: upload.file)
+                    }
+                }
+            }
+            if let overall = model.overall {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("All DISK uploads · \(model.overallPosition ?? "")").font(.caption.bold())
+                    TransferProgressLine(progress: overall)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

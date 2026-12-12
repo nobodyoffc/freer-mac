@@ -134,6 +134,22 @@ final class ReleaseWorksTests: XCTestCase {
         XCTAssertTrue(try text.json().contains("\"textId\":\"t1\""))
     }
 
+    /// A private repo's `disk: true` can never be met: it is not carved,
+    /// and a record without a DISK entry is already up to date.
+    func testDiskIsNeitherCarvedNorExpectedForAPrivateRepo() throws {
+        var repo = try scan([local(entry(disk: true))])
+        let onChain = ReleaseChainState(works: [record("v1id")])
+        XCTAssertEqual(ReleasePlanner.plan(scans: [repo], chain: onChain, owner: owner).works[0].action, .update(id: "v1id"),
+                       "public: still owes its DISK entry")
+        repo.diskAllowed = false
+        XCTAssertEqual(ReleasePlanner.plan(scans: [repo], chain: onChain, owner: owner).works[0].action, .unchanged(id: "v1id"))
+
+        let item = ReleasePlanner.plan(scans: [repo], chain: ReleaseChainState(), owner: owner).works[0]
+        let carve = try ReleaseCarves.workCarve(item)
+        XCTAssertFalse(carve.disk)
+        XCTAssertFalse(try carve.json().contains("(sid)"), "no room kept for a DISK entry")
+    }
+
     func testTheRunCarvesImagesFirstStoresOnDiskAndWritesTheIdBack() async throws {
         let video = local(entry(disk: true))
         let cover = local(.init(kind: .image, title: "Cover", asset: "cover.png"), did: "c1")

@@ -514,6 +514,13 @@ final class ReleaseCarvesTests: XCTestCase {
     }
 }
 
+final class TransferBox: @unchecked Sendable {
+    let lock = NSLock()
+    var items: [ReleaseTransfer] = []
+    func add(_ t: ReleaseTransfer) { lock.withLock { items.append(t) } }
+    var all: [ReleaseTransfer] { lock.withLock { items } }
+}
+
 final class FakeBackend: ReleaseSyncBackend, @unchecked Sendable {
     let lock = NSLock()
     var calls: [String] = []
@@ -521,17 +528,25 @@ final class FakeBackend: ReleaseSyncBackend, @unchecked Sendable {
     var counter = 0
     var failCodeCarve = false
     var failConfirmChecks = 0
+    /// The live FID moves away before the code is carved.
+    var signerChangesAtCode = false
+    var diskProgress: [(Int64, Int64)] = [(512, 1024), (1024, 1024)]
 
     func note(_ s: String) { lock.withLock { calls.append(s) } }
     func nextTxid() -> String { lock.withLock { counter += 1; return String(format: "%064d", counter) } }
 
-    func storeOnDisk(_ file: URL, name: String) async throws { note("disk \(name)") }
+    func storeOnDisk(_ file: URL, name: String,
+                     progress: @escaping @Sendable (Int64, Int64) -> Void) async throws {
+        for (sent, total) in diskProgress { progress(sent, total) }
+        note("disk \(name)")
+    }
     func uploadAsset(_ file: URL, repo: String, tag: String) async throws { note("gh \(file.lastPathComponent)") }
     func carveProtocol(_ c: ProtocolCarve) async throws -> String {
         let t = nextTxid(); note("P \(c.type)\(c.sn) \(c.targetId == nil ? "publish" : "update") \(t.suffix(2))"); return t
     }
     func carveCode(_ c: CodeCarve) async throws -> String {
         if failCodeCarve { throw URLError(.timedOut) }
+        if signerChangesAtCode { throw ReleaseSignerChanged(signer: "FOwner", live: "FOther") }
         let t = nextTxid(); note("C \(c.name) protocols=\((c.protocols ?? []).map { String($0.suffix(2)) })"); return t
     }
     func carveApp(_ c: AppCarve) async throws -> String {
@@ -704,6 +719,59 @@ final class ReleaseRunnerTests: XCTestCase {
         try await runner.run(plan, selected: allKeys(plan)) { events.add($0) }
         XCTAssertTrue(events.all.contains(.waiting(unconfirmed: 2)))
         XCTAssertEqual(fake.calls.filter { $0.hasPrefix("P ") || $0.hasPrefix("C ") || $0.hasPrefix("A ") }.count, 4)
+    }
+
+    func testCarveOnlyPutsNothingOnDiskButStillUploadsANewZip() async throws {
+        let plan = try makePlan()
+        let fake = FakeBackend()
+        var runner = ReleaseRunner(backend: fake, logURL: t.dir.appendingPathComponent("log.json"))
+        runner.offDisk = { _ in "carve only" }
+        runner.downloader = { _, _ in XCTFail("nothing goes onto DISK, so nothing is downloaded for it") }
+        XCTAssertEqual(runner.diskFiles(plan, selected: allKeys(plan)).count, 0)
+        let events = EventBox()
+        try await runner.run(plan, selected: allKeys(plan)) { events.add($0) }
+        XCTAssertFalse(fake.calls.contains { $0.hasPrefix("disk ") }, "\(fake.calls)")
+        XCTAssertTrue(fake.calls.contains("gh Lib.zip"), "a zip not on the release must still go up")
+        XCTAssertEqual(fake.calls.filter { $0.hasPrefix("P ") || $0.hasPrefix("C ") || $0.hasPrefix("A ") }.count, 4)
+        XCTAssertEqual(events.all.filter { if case .offDisk(_, _, "carve only") = $0 { return true }; return false }.count, 4)
+    }
+
+    func testOnlyTheRepoKeptOffDiskSkipsIt() async throws {
+        let plan = try makePlan()
+        let fake = FakeBackend()
+        var runner = ReleaseRunner(backend: fake, logURL: t.dir.appendingPathComponent("log.json"))
+        let other = URL(fileURLWithPath: "/elsewhere")
+        runner.offDisk = { $0 == other ? "private" : nil }
+        XCTAssertEqual(runner.diskFiles(plan, selected: allKeys(plan)).count, 4)
+        try await runner.run(plan, selected: allKeys(plan)) { _ in }
+        XCTAssertEqual(fake.calls.filter { $0.hasPrefix("disk ") }.count, 4)
+    }
+
+    func testDiskUploadsReportTheirProgress() async throws {
+        let plan = try makePlan()
+        let fake = FakeBackend()
+        var runner = ReleaseRunner(backend: fake, logURL: t.dir.appendingPathComponent("log.json"))
+        let transfers = TransferBox()
+        runner.transfer = { transfers.add($0) }
+        try await runner.run(plan, selected: ["protocol:FEIP1"]) { _ in }
+        XCTAssertEqual(transfers.all.count, 4)
+        guard case .diskStarted(key: "protocol:FEIP1", name: "FEIP1V1_P1.md", _) = transfers.all.first else {
+            return XCTFail("\(transfers.all)")
+        }
+        XCTAssertEqual(Array(transfers.all.dropFirst()),
+                       [.diskSent(512, of: 1024), .diskSent(1024, of: 1024), .diskFinished(key: "protocol:FEIP1")])
+    }
+
+    func testAChangedSignerStopsTheRun() async throws {
+        let plan = try makePlan()
+        let fake = FakeBackend()
+        fake.signerChangesAtCode = true
+        do {
+            try await ReleaseRunner(backend: fake, logURL: t.dir.appendingPathComponent("log.json"))
+                .run(plan, selected: allKeys(plan)) { _ in }
+            XCTFail("the run must stop")
+        } catch is ReleaseSignerChanged {}
+        XCTAssertFalse(fake.calls.contains { $0.hasPrefix("A ") }, "nothing after it is carved")
     }
 
     /// The code went out in an earlier run and is not parsed yet, so the

@@ -26,6 +26,11 @@ struct TransferProgress: Equatable {
         bytesPerSecond = nil
     }
 
+    /// A corrected size for the same source: the count and speed go on.
+    mutating func resize(total: Int64?) {
+        self.total = total
+    }
+
     /// Bytes received so far from the current source.
     mutating func advance(to bytes: Int64) {
         let now = Date()

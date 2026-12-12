@@ -16,6 +16,10 @@ public struct RepoScan: Sendable {
     public var works: [LocalWork]
     /// Files or entries skipped, with the reason.
     public var problems: [String]
+    /// Whether this repo's files may go onto DISK: false for a private
+    /// repo, or one not known to be public. A work's `disk: true` is then
+    /// neither carved nor expected on chain.
+    public var diskAllowed = true
 
     public init(root: URL, manifest: ReleaseManifest, tag: String?, branch: String,
                 protocols: [ProtocolDoc] = [], codes: [LocalCode] = [], apps: [LocalApp] = [],

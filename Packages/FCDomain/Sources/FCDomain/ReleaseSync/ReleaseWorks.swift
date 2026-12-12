@@ -240,7 +240,7 @@ extension ReleasePlanner {
                     if let record = byId[id] {
                         if record.kind == entry.kind {
                             item.record = record
-                            item.action = workAction(local, record)
+                            item.action = workAction(local, record, diskAllowed: scan.diskAllowed)
                         } else {
                             item.action = .invalid(String(localized: "its id \(id.prefix(6))…\(id.suffix(6)) is a \(record.kind.rawValue) on chain, not a \(entry.kind.rawValue)"))
                         }
@@ -262,7 +262,7 @@ extension ReleasePlanner {
                         item.action = .ambiguous(ids: candidates.map(\.id))
                     } else if let record = candidates.first {
                         item.record = record
-                        item.action = workAction(local, record)
+                        item.action = workAction(local, record, diskAllowed: scan.diskAllowed)
                     }
                 }
                 // Same rule as the other entities: a pending publish holds,
@@ -307,8 +307,9 @@ extension ReleasePlanner {
 
     /// A work changes when its file does, or when the manifest says
     /// something new about it. Its DISK entry is the app's own, so only
-    /// its presence is compared.
-    static func workAction(_ local: LocalWork, _ record: WorkRecord) -> ReleaseAction {
+    /// its presence is compared, and only when the repo may use DISK: a
+    /// private repo's `disk: true` asks for what it can never have.
+    static func workAction(_ local: LocalWork, _ record: WorkRecord, diskAllowed: Bool = true) -> ReleaseAction {
         let e = local.entry
         let recordLocas = record.locas ?? []
         let same = record.did == local.did
@@ -319,7 +320,7 @@ extension ReleasePlanner {
             && clean(record.summary) == clean(e.summary)
             && (record.authors ?? []) == (e.authors ?? [])
             && recordLocas.filter { !LocalWork.isDisk($0) } == local.locas
-            && (e.disk != true || recordLocas.contains(where: LocalWork.isDisk))
+            && (e.disk != true || !diskAllowed || recordLocas.contains(where: LocalWork.isDisk))
         if same { return .unchanged(id: record.id) }
         if record.deleted == true { return .blocked(id: record.id, reason: String(localized: "deleted on chain; recover it first")) }
         return .update(id: record.id)
@@ -340,7 +341,7 @@ extension ReleaseCarves {
             kind: e.kind, targetId: item.action.targetId, title: e.title, type: e.type, did: item.local.did,
             lang: e.lang, authors: (e.authors ?? []).isEmpty ? nil : e.authors, format: e.format,
             summary: e.summary, locas: item.local.locas.isEmpty ? nil : item.local.locas, cover: cover,
-            disk: e.disk == true
+            disk: e.disk == true && item.repo.diskAllowed
         )
         carve.summary = try fitDesc(carve.summary) { s in var c = carve; c.summary = s; return try c.json() }
         return carve

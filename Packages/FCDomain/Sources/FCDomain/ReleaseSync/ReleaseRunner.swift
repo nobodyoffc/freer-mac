@@ -4,7 +4,10 @@ import FCCore
 /// The side effects a run needs. ``SessionReleaseBackend`` is the real one.
 public protocol ReleaseSyncBackend: Sendable {
     /// Puts the file on DISK permanently, as a HAT in the main FID's Files.
-    func storeOnDisk(_ file: URL, name: String) async throws
+    /// `progress` gets the bytes sent and the total while it uploads; a
+    /// file already on DISK returns without any.
+    func storeOnDisk(_ file: URL, name: String,
+                     progress: @escaping @Sendable (_ sent: Int64, _ total: Int64) -> Void) async throws
     /// Uploads the file to a GitHub release, replacing a same-named asset.
     func uploadAsset(_ file: URL, repo: String, tag: String) async throws
     func carveProtocol(_ fields: ProtocolCarve) async throws -> String
@@ -237,6 +240,33 @@ public struct ReleaseRunLog: Codable, Equatable, Sendable {
     }
 }
 
+/// The FID that signs a run is no longer the live one: the rest would be
+/// signed by another identity, so the run stops.
+public struct ReleaseSignerChanged: Error, CustomStringConvertible {
+    public let signer: String
+    public let live: String
+
+    public init(signer: String, live: String) {
+        self.signer = signer
+        self.live = live
+    }
+
+    public var description: String {
+        String(localized: "the live FID changed from \(signer) to \(live), so nothing more is carved; switch back and carve again")
+    }
+}
+
+/// A file on its way to DISK or to a GitHub release, for a progress bar.
+/// Kept out of ``ReleaseRunEvent``: it comes many times a second.
+public enum ReleaseTransfer: Sendable, Equatable {
+    case diskStarted(key: String, name: String, bytes: Int64?)
+    case diskSent(Int64, of: Int64)
+    case diskFinished(key: String)
+    /// `gh` says nothing until it is done.
+    case githubStarted(key: String, name: String)
+    case githubFinished(key: String)
+}
+
 public enum ReleaseRunEvent: Sendable, Equatable {
     case step(key: String, String)
     case carved(key: String, txid: String)
@@ -249,6 +279,8 @@ public enum ReleaseRunEvent: Sendable, Equatable {
     case pidWritten(file: String)
     /// Review edits written back to a repo's manifest.
     case manifestUpdated(file: String)
+    /// A file that was not put on DISK, and why.
+    case offDisk(key: String, file: String, String)
 }
 
 struct ReviewSkipped: Error {}
@@ -264,6 +296,11 @@ public struct ReleaseRunner: Sendable {
     /// Fetches a release asset the scan did not download (it took the DID
     /// from GitHub's SHA-256), so it can go onto DISK.
     public var downloader: @Sendable (URL, URL) async throws -> Void = ReleaseScanner.download
+    /// Why the files of the repo at this root stay off DISK, or nil to put
+    /// them there: the user's "carve only", or a private repo.
+    public var offDisk: @Sendable (_ repoRoot: URL) -> String? = { _ in nil }
+    /// Files going onto DISK or to GitHub.
+    public var transfer: @Sendable (ReleaseTransfer) -> Void = { _ in }
 
     public init(backend: any ReleaseSyncBackend, logURL: URL) {
         self.backend = backend
@@ -277,17 +314,17 @@ public struct ReleaseRunner: Sendable {
     /// Mac is used as is; else the first of `candidates` (the manifest's
     /// `local` copies) that hashes to `did`; else it is downloaded from
     /// `link`, refused unless it hashes to `did`, and removed once stored.
-    func storeReleasedFile(local: URL?, candidates: [URL] = [], link: String?, name: String, did: String,
+    func storeReleasedFile(key: String, local: URL?, candidates: [URL] = [], link: String?, name: String, did: String,
                            note: (String) -> Void = { _ in }) async throws {
         if let local {
-            try await backend.storeOnDisk(local, name: name)
+            try await storeOnDisk(local, name: name, key: key)
             return
         }
         for candidate in candidates {
             guard let hash = try? Hash.doubleSha256(fileAt: candidate),
                   Hex.encode(hash).lowercased() == did.lowercased() else { continue }
             note(String(localized: "using the copy at \(candidate.path)"))
-            try await backend.storeOnDisk(candidate, name: name)
+            try await storeOnDisk(candidate, name: name, key: key)
             return
         }
         if !candidates.isEmpty {
@@ -304,7 +341,47 @@ public struct ReleaseRunner: Sendable {
         guard Hex.encode(try Hash.doubleSha256(fileAt: file)).lowercased() == did.lowercased() else {
             throw RunFailure.didChanged(name)
         }
-        try await backend.storeOnDisk(file, name: name)
+        try await storeOnDisk(file, name: name, key: key)
+    }
+
+    /// One file onto DISK, reported to ``transfer``.
+    func storeOnDisk(_ file: URL, name: String, key: String) async throws {
+        transfer(.diskStarted(key: key, name: name, bytes: Self.size(of: file)))
+        defer { transfer(.diskFinished(key: key)) }
+        let transfer = self.transfer
+        try await backend.storeOnDisk(file, name: name) { sent, total in transfer(.diskSent(sent, of: total)) }
+    }
+
+    static func size(of file: URL) -> Int64? {
+        ((try? FileManager.default.attributesOfItem(atPath: file.path))?[.size] as? NSNumber)?.int64Value
+    }
+
+    /// The files a run of `selected` would put on DISK, by item key, with
+    /// their sizes where known: what an overall progress bar counts.
+    /// Items the log has already carved and repos kept off DISK are left out.
+    public func diskFiles(_ plan: ReleasePlan, selected: Set<String>) -> [String: Int64?] {
+        let log = ReleaseRunLog.load(logURL)
+        var out: [String: Int64?] = [:]
+        func add(_ key: String, did: String, root: URL, bytes: Int64?) {
+            guard selected.contains(key), log.entries[key]?.did != did, offDisk(root) == nil else { return }
+            out[key] = bytes
+        }
+        for item in plan.protocols where item.action.carves {
+            add(ReleasePlanner.choiceKey(protocol: item.doc.ref), did: item.carveDid, root: item.repo,
+                bytes: Self.size(of: item.doc.url))
+        }
+        for item in plan.codes where item.action.carves {
+            add(ReleasePlanner.choiceKey(code: item.local.entry.name), did: item.local.did, root: item.repo.root,
+                bytes: Int64(item.local.byteCount))
+        }
+        for item in plan.apps where item.action.carves {
+            add(ReleasePlanner.choiceKey(app: item.local.entry.stdName), did: item.local.did, root: item.repo.root,
+                bytes: item.local.asset.size)
+        }
+        for item in plan.works where item.action.carves {
+            add(item.key, did: item.local.did, root: item.repo.root, bytes: item.local.size)
+        }
+        return out
     }
 
     /// - Parameter selected: plan item keys (choice keys) to carve.
@@ -390,8 +467,12 @@ public struct ReleaseRunner: Sendable {
                     let did = Hex.encode(Hash.doubleSha256(try Data(contentsOf: item.doc.url))).lowercased()
                     guard did == item.carveDid else { throw RunFailure.didChanged(item.doc.relativePath) }
                 }
-                events(.step(key: key, String(localized: "storing \(item.doc.url.lastPathComponent) on DISK")))
-                try await backend.storeOnDisk(item.doc.url, name: item.doc.url.lastPathComponent)
+                if let why = offDisk(item.repo) {
+                    events(.offDisk(key: key, file: item.doc.url.lastPathComponent, why))
+                } else {
+                    events(.step(key: key, String(localized: "storing \(item.doc.url.lastPathComponent) on DISK")))
+                    try await storeOnDisk(item.doc.url, name: item.doc.url.lastPathComponent, key: key)
+                }
                 try await waitForRoom()
                 events(.step(key: key, "carving"))
                 let txid = try await backend.carveProtocol(carve)
@@ -400,6 +481,8 @@ public struct ReleaseRunner: Sendable {
                 try record(key, .protocol, id: id, txid: txid, did: item.carveDid)
             } catch is CancellationError {
                 throw CancellationError()
+            } catch let changed as ReleaseSignerChanged {
+                throw changed
             } catch is ReviewSkipped {
                 events(.skipped(key: key, "skipped in review"))
             } catch {
@@ -427,12 +510,20 @@ public struct ReleaseRunner: Sendable {
                     }
                     carve = reviewed
                 }
-                events(.step(key: key, String(localized: "storing \(item.local.assetName) on DISK")))
-                try await backend.storeOnDisk(item.local.zipURL, name: item.local.assetName)
+                if let why = offDisk(item.repo.root) {
+                    events(.offDisk(key: key, file: item.local.assetName, why))
+                } else {
+                    events(.step(key: key, String(localized: "storing \(item.local.assetName) on DISK")))
+                    try await storeOnDisk(item.local.zipURL, name: item.local.assetName, key: key)
+                }
                 // A zip already on the release may be in its signed DID list:
                 // replacing it, even with the same files, changes its DID.
+                // One not there yet must go up, DISK or not: the release is
+                // where the carve's DID can be fetched from.
                 if !item.local.onRelease {
                     events(.step(key: key, String(localized: "uploading \(item.local.assetName) to GitHub")))
+                    transfer(.githubStarted(key: key, name: item.local.assetName))
+                    defer { transfer(.githubFinished(key: key)) }
                     try await backend.uploadAsset(item.local.zipURL, repo: item.repo.manifest.github, tag: item.local.tag)
                 }
                 try await waitForRoom()
@@ -446,6 +537,8 @@ public struct ReleaseRunner: Sendable {
                 }
             } catch is CancellationError {
                 throw CancellationError()
+            } catch let changed as ReleaseSignerChanged {
+                throw changed
             } catch is ReviewSkipped {
                 events(.skipped(key: key, "skipped in review"))
             } catch {
@@ -471,13 +564,17 @@ public struct ReleaseRunner: Sendable {
                     }
                     carve = reviewed
                 }
-                events(.step(key: key, String(localized: "storing \(item.local.asset.name) on DISK")))
-                let appCopies = item.local.entry.local.map {
-                    ReleaseManifest.localFiles(root: item.repo.root, pattern: $0, name: item.local.asset.name)
-                } ?? []
-                try await storeReleasedFile(local: nil, candidates: appCopies, link: item.local.asset.url,
-                                            name: item.local.asset.name, did: item.local.did) {
-                    events(.step(key: key, $0))
+                if let why = offDisk(item.repo.root) {
+                    events(.offDisk(key: key, file: item.local.asset.name, why))
+                } else {
+                    events(.step(key: key, String(localized: "storing \(item.local.asset.name) on DISK")))
+                    let appCopies = item.local.entry.local.map {
+                        ReleaseManifest.localFiles(root: item.repo.root, pattern: $0, name: item.local.asset.name)
+                    } ?? []
+                    try await storeReleasedFile(key: key, local: nil, candidates: appCopies, link: item.local.asset.url,
+                                                name: item.local.asset.name, did: item.local.did) {
+                        events(.step(key: key, $0))
+                    }
                 }
                 try await waitForRoom()
                 events(.step(key: key, "carving"))
@@ -488,6 +585,8 @@ public struct ReleaseRunner: Sendable {
                 }
             } catch is CancellationError {
                 throw CancellationError()
+            } catch let changed as ReleaseSignerChanged {
+                throw changed
             } catch is ReviewSkipped {
                 events(.skipped(key: key, "skipped in review"))
             } catch {
@@ -518,19 +617,32 @@ public struct ReleaseRunner: Sendable {
                         reviewed = edited
                     }
                     var carve = reviewed
-                    // Every work's file goes onto DISK; its DISK location is
-                    // written into the record only when the manifest asks.
-                    events(.step(key: key, String(localized: "storing \(item.local.fileName) on DISK")))
-                    let workCopies = item.local.entry.local.map {
-                        ReleaseManifest.localFiles(root: item.repo.root, pattern: $0, name: item.local.fileName)
-                    } ?? []
-                    try await storeReleasedFile(local: item.local.fileURL, candidates: workCopies,
-                                                link: item.local.locas.first,
-                                                name: item.local.fileName, did: item.local.did) {
-                        events(.step(key: key, $0))
+                    // Every work's file goes onto DISK, unless its repo is
+                    // kept off it; its DISK location is written into the
+                    // record only when the manifest asks.
+                    if let why = offDisk(item.repo.root) {
+                        events(.offDisk(key: key, file: item.local.fileName, why))
+                    } else {
+                        events(.step(key: key, String(localized: "storing \(item.local.fileName) on DISK")))
+                        let workCopies = item.local.entry.local.map {
+                            ReleaseManifest.localFiles(root: item.repo.root, pattern: $0, name: item.local.fileName)
+                        } ?? []
+                        try await storeReleasedFile(key: key, local: item.local.fileURL, candidates: workCopies,
+                                                    link: item.local.locas.first,
+                                                    name: item.local.fileName, did: item.local.did) {
+                            events(.step(key: key, $0))
+                        }
                     }
                     if carve.disk {
-                        carve = carve.withDisk(await backend.diskLocas(did: carve.did))
+                        // Off DISK this time, the file may still be there
+                        // from an earlier run; if not, the record names no
+                        // DISK rather than one that does not hold it.
+                        let disk = await backend.diskLocas(did: carve.did)
+                        if disk.isEmpty {
+                            events(.offDisk(key: key, file: item.local.fileName,
+                                            String(localized: "it is not on DISK, so the record names no DISK location")))
+                        }
+                        carve = carve.withDisk(disk)
                     }
                     try await waitForRoom()
                     events(.step(key: key, "carving"))
@@ -543,6 +655,8 @@ public struct ReleaseRunner: Sendable {
                     }
                 } catch is CancellationError {
                     throw CancellationError()
+                } catch let changed as ReleaseSignerChanged {
+                    throw changed
                 } catch is ReviewSkipped {
                     events(.skipped(key: key, "skipped in review"))
                 } catch {

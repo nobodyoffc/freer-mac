@@ -228,6 +228,14 @@ public struct GitHubReleases: Sendable {
         return try JSONDecoder().decode(View.self, from: out).assets
     }
 
+    /// Whether the repo is private (or internal): its files must not go
+    /// onto DISK, where anyone can fetch them.
+    public func isPrivate() throws -> Bool {
+        struct View: Decodable { let isPrivate: Bool }
+        let out = try ShellTool.run("gh", ["repo", "view", repo, "--json", "isPrivate"])
+        return try JSONDecoder().decode(View.self, from: out).isPrivate
+    }
+
     /// Uploads `file` to the release, replacing an asset of the same name.
     public func upload(_ file: URL, tag: String) throws {
         _ = try ShellTool.run("gh", ["release", "upload", tag, file.path, "-R", repo, "--clobber"])
