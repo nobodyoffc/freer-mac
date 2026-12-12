@@ -4300,3 +4300,8 @@
 
 "Resend" = "重发";
 "Not sent. Click to resend, edit or delete it." = "未发送。点击可重发、编辑或删除。";
+"Delete for Me…" = "仅为我删除…";
+"Delete this message from this Mac?" = "从本机删除这条消息？";
+"Others still see it. To remove it for them, use Withdraw (within 10 minutes of sending)." = "对方仍能看到。要让对方也删除，请在发送后 10 分钟内使用“撤回”。";
+"Reply, copy, edit, withdraw or delete — editing and withdrawing are possible for 10 minutes after sending" = "回复、复制、编辑、撤回或删除——发送后 10 分钟内可编辑和撤回";
+"Reply, copy or delete" = "回复、复制或删除";

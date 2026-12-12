@@ -288,11 +288,13 @@ public struct HistoryShareService {
     /// incoming message and a backfill is not news.
     func importFile(_ jsonl: String, share: ReceivedHistoryShare, as liveFid: String) throws -> Int {
         var known = try messages.messageIds(in: share.conversationId)
+        let deletedHere = DeletedMessagesStore(kv: messages.kv)
         let unreadBefore = try conversations.get(id: share.conversationId)?.unreadCount ?? 0
         var imported = 0
 
         for line in HistoryFile.messages(in: jsonl) {
             guard line.hasFudpId, let id = line.id, !known.contains(id),
+                  (try? deletedHere.contains(id, in: share.conversationId)) != true,
                   line.contentType != .receipt,
                   line.conversationId(for: liveFid) == share.conversationId,
                   let ts = line.timestamp, ts >= share.since, ts < share.before

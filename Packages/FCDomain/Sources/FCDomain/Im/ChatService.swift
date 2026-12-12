@@ -158,6 +158,26 @@ public struct ChatService {
         return stored
     }
 
+    /// "Delete for Me": the message leaves this device's copy of the thread
+    /// for good. Everyone else keeps theirs. Its id is remembered in
+    /// ``DeletedMessagesStore`` so an echo or a history share cannot file it
+    /// again. One of ours still in the outbox is taken off it: nobody has it
+    /// yet. When it was the thread's newest, the list preview is rebuilt.
+    @discardableResult
+    public func deleteLocally(_ message: ImMessage, in conversationId: String, as liveFid: String) throws -> Bool {
+        guard let id = message.id else { return false }
+        let wasLatest = (try? messages.latest(in: conversationId))?.id == id
+        try DeletedMessagesStore(kv: messages.kv).mark(id, in: conversationId)
+        if message.isOutgoing(from: liveFid), message.status == .pending || message.status == nil {
+            try outbox.cancel(id: id)
+        }
+        let removed = try messages.delete(messageId: id, in: conversationId)
+        if removed, wasLatest {
+            _ = try? conversations.rebuild(id: conversationId, from: messages, myFid: liveFid)
+        }
+        return removed
+    }
+
     /// Forget one of ours that never went out: off the outbox and out of
     /// the store, so it stays gone. Nobody received it, so there is nothing
     /// to withdraw. Anything but our own failed message is left alone.
@@ -358,6 +378,11 @@ public struct ChatService {
         // stranger may put a row in the thread list.
         if let verdict = try strangerVerdict(for: stored, as: liveFid, now: now) {
             return verdict
+        }
+
+        // Deleted here: the echo of our own group message, say, is not news.
+        if let id = stored.id, try DeletedMessagesStore(kv: messages.kv).contains(id, in: conversationId) {
+            return .ignored(reason: "deleted on this device")
         }
 
         stored.status = .delivered

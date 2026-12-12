@@ -56,6 +56,8 @@ struct TranscriptView: View {
     var onResend: (ImMessage) -> Void = { _ in }
     var onEditUnsent: (ImMessage) -> Void = { _ in }
     var onDiscardUnsent: (ImMessage) -> Void = { _ in }
+    /// Delete a message from this Mac only. The pane confirms.
+    var onDeleteForMe: (ImMessage) -> Void = { _ in }
     /// Forward these messages to other chats. The pane opens the sheet.
     var onForward: ([ImMessage]) -> Void = { _ in }
     /// Start picking messages to forward, with this one picked.
@@ -504,23 +506,21 @@ struct TranscriptView: View {
                     if mine { statusLabel(message) }
                     // Visible, not only on right-click: a right-click on
                     // selectable text opens the text's own menu instead.
-                    if copyable(message) != nil || canReply(message) || canForward(message)
-                        || (mine && session.chat.canAmend(message, as: session.liveFid)) {
-                        Menu { messageMenu(message, mine: mine) } label: {
-                            Image(systemName: "ellipsis.circle")
-                                .font(.caption2)
-                                .foregroundStyle(.tertiary)
-                        }
-                        // A plain button, not `.borderlessButton`: that one is
-                        // drawn as a native pop-up that picks its own colour,
-                        // so it ignored the grey the time beside it is in.
-                        .menuStyle(.button)
-                        .buttonStyle(.plain)
-                        .menuIndicator(.hidden)
-                        .fixedSize()
-                        .help(mine ? "Reply, copy, edit or withdraw — editing and withdrawing are possible for 10 minutes after sending"
-                                   : "Reply or copy")
+                    // Always there: any message can be deleted from this Mac.
+                    Menu { messageMenu(message, mine: mine) } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
                     }
+                    // A plain button, not `.borderlessButton`: that one is
+                    // drawn as a native pop-up that picks its own colour,
+                    // so it ignored the grey the time beside it is in.
+                    .menuStyle(.button)
+                    .buttonStyle(.plain)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
+                    .help(mine ? "Reply, copy, edit, withdraw or delete — editing and withdrawing are possible for 10 minutes after sending"
+                               : "Reply, copy or delete")
                     if !mine, message.status == .imported {
                         // Live messages are signed by their author and
                         // checked on arrival; a history file carries no
@@ -571,6 +571,8 @@ struct TranscriptView: View {
         if mine, session.chat.canAmend(message, as: session.liveFid) {
             amendItems(message)
         }
+        Divider()
+        Button("Delete for Me…", role: .destructive) { onDeleteForMe(message) }
     }
 
     /// The words Translate works on: a readable text message's, as Copy

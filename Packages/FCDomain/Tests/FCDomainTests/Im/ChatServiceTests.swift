@@ -216,6 +216,25 @@ final class ChatServiceTests: XCTestCase {
         XCTAssertEqual(try session.conversations.get(id: conversationId)?.unreadCount, 1)
     }
 
+    /// Delete for Me lasts: the same message arriving again is turned
+    /// away, and the thread's preview no longer shows it.
+    func testAMessageDeletedForMeDoesNotComeBack() throws {
+        let first = inbound("keep", at: t0)
+        let second = inbound("delete me", at: at(1))
+        _ = try chat.receive(first, as: me, privkey: alicePriv, now: at(2))
+        guard case .message(let stored) = try chat.receive(second, as: me, privkey: alicePriv, now: at(3))
+        else { return XCTFail("expected .message") }
+        let conversationId = Conversation.id(type: .p2p, targetId: them)
+
+        XCTAssertTrue(try chat.deleteLocally(stored, in: conversationId, as: me))
+        XCTAssertEqual(try chat.page(conversationId).messages.map(\.content), ["keep"])
+        XCTAssertEqual(try session.conversations.get(id: conversationId)?.lastMessageContent, "keep")
+
+        guard case .ignored = try chat.receive(second, as: me, privkey: alicePriv, now: at(4))
+        else { return XCTFail("a deleted message was filed again") }
+        XCTAssertEqual(try chat.page(conversationId).messages.map(\.content), ["keep"])
+    }
+
     /// A sealed body arrives, is opened, and is filed open.
     func testAnArrivingSealedP2PMessageIsOpened() throws {
         let message = inbound("sealed hello", at: t0)

@@ -115,6 +115,7 @@ struct ChatView: View {
     /// Bumped to give the composer the keyboard back, as the mention list closes.
     @State private var composerFocus = 0
     @State private var confirmWithdraw: ImMessage?
+    @State private var confirmDeleteForMe: ImMessage?
     /// Messages being picked to forward, in the order picked; see ``Picking``.
     @State private var picking: Picking?
     /// The messages the Forward sheet is open for.
@@ -1526,6 +1527,14 @@ struct ChatView: View {
                         onResend: { resend($0, in: conversation) },
                         onEditUnsent: { editUnsent($0, in: conversation) },
                         onDiscardUnsent: { discardUnsent($0, in: conversation) },
+                        onDeleteForMe: { message in
+                            // A failed one never left this Mac: nobody else to warn about.
+                            if message.status == .failed, message.isOutgoing(from: session.liveFid) {
+                                discardUnsent(message, in: conversation)
+                            } else {
+                                confirmDeleteForMe = message
+                            }
+                        },
                         onForward: { openForward($0) },
                         onSelect: { beginPicking($0, in: conversation) },
                         picked: picking?.conversationId == conversation.id ? Set(picking?.ids ?? []) : nil,
@@ -1539,6 +1548,23 @@ struct ChatView: View {
                         announcers: announcers(of: conversation),
                         newMark: newMark
                     )
+                    .confirmationDialog(
+                        "Delete this message from this Mac?",
+                        isPresented: Binding(
+                            get: { confirmDeleteForMe != nil },
+                            set: { if !$0 { confirmDeleteForMe = nil } }
+                        ),
+                        titleVisibility: .visible,
+                        presenting: confirmDeleteForMe
+                    ) { message in
+                        Button("Delete", role: .destructive) {
+                            if let conversation = selected { deleteForMe(message, in: conversation) }
+                            confirmDeleteForMe = nil
+                        }
+                        Button("Cancel", role: .cancel) { confirmDeleteForMe = nil }
+                    } message: { _ in
+                        Text("Others still see it. To remove it for them, use Withdraw (within 10 minutes of sending).")
+                    }
                 }
 
                 if let picking, picking.conversationId == conversation.id {
@@ -2155,6 +2181,17 @@ struct ChatView: View {
         drafts[conversation.id] = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             ? text : text + "\n" + draft
         replying = quoted.map { ReplyTarget(message: $0, conversationId: conversation.id) }
+    }
+
+    private func deleteForMe(_ message: ImMessage, in conversation: Conversation) {
+        if editing?.message.id == message.id { endEdit() }
+        if replying?.message.id == message.id { replying = nil }
+        do {
+            try session.chat.deleteLocally(message, in: conversation.id, as: session.liveFid)
+        } catch {
+            sendError = String(describing: error)
+        }
+        openSelected()
     }
 
     private func discardUnsent(_ message: ImMessage, in conversation: Conversation) {
