@@ -108,4 +108,32 @@ final class Secp256k1Tests: XCTestCase {
             )
         )
     }
+
+    /// Ethereum EIP-1559 signatures from MyCoins' signer for the key 0x11…11:
+    /// an ETH transfer (yParity 0) and a USDT transfer (yParity 1). The hash
+    /// signed is keccak256 of the unsigned type-2 payload.
+    func testRecoverableSignatureMatchesEthereumVectors() throws {
+        let privkey = Data(fromHex: String(repeating: "11", count: 32))
+        let pubkey = try Secp256k1.publicKey(fromPrivateKey: privkey)
+        let vectors: [(unsigned: String, r: String, s: String, yParity: Int)] = [
+            ("02ef01078459682f008509502f9000825208945aaeb6053f3e94c9b9a09f33669435e7ef1beaed872bb2c8eabcc00080c0",
+             "50992aab431d0bd35563d2af032fee9e0bedab5b427e1640cef80310b3f833c6",
+             "38ee8195070c4f5c873737598d6667ffb10065fd020aab793c2231101ea4b5d9", 0),
+            ("02f86d01088459682f008509502f900082fde894dac17f958d2ee523a2206206994597c13d831ec780b844a9059cbb"
+                + "0000000000000000000000005aaeb6053f3e94c9b9a09f33669435e7ef1beaed"
+                + "0000000000000000000000000000000000000000000000000000000000bc4b20c0",
+             "9f59f2ff84da8ee24a823295de7c4ff86b553f0ee62129d29b87847eba1f5b49",
+             "28736b0747934c21100caa5fa5c43e637842362a9746c399f216eca8fb4c990d", 1),
+        ]
+        for vector in vectors {
+            let hash = Hash.keccak256(Data(fromHex: vector.unsigned))
+            let signed = try Secp256k1.signRecoverable(privateKey: privkey, hash: hash)
+            XCTAssertEqual(signed.signature.hex, vector.r + vector.s)
+            XCTAssertEqual(signed.recoveryId, vector.yParity)
+            XCTAssertTrue(try Secp256k1.verifyCompact(publicKey: pubkey, hash: hash, signature: signed.signature))
+            var tampered = hash
+            tampered[0] ^= 1
+            XCTAssertFalse(try Secp256k1.verifyCompact(publicKey: pubkey, hash: tampered, signature: signed.signature))
+        }
+    }
 }

@@ -116,6 +116,48 @@ public enum Secp256k1 {
         return pub.isValidSignature(sig, for: RawSighashDigest(sighash))
     }
 
+    /// Sign a pre-computed 32-byte hash (e.g. an Ethereum keccak256
+    /// signing hash) with RFC 6979 deterministic ECDSA, keeping the
+    /// recovery id. libsecp256k1's recoverable signer always yields a
+    /// low-S signature.
+    ///
+    /// - Returns: `r || s` (64 bytes, big-endian) and the recovery id
+    ///   (0–3; Ethereum's `yParity` is 0 or 1).
+    public static func signRecoverable(privateKey: Data, hash: Data) throws -> (signature: Data, recoveryId: Int) {
+        guard hash.count == 32 else {
+            throw Failure.invalidSignature
+        }
+        let key: P256K.Recovery.PrivateKey
+        do {
+            key = try P256K.Recovery.PrivateKey(dataRepresentation: privateKey)
+        } catch {
+            throw Failure.invalidPrivateKey
+        }
+        let compact = key.signature(for: RawSighashDigest(hash)).compactRepresentation
+        return (compact.signature, Int(compact.recoveryId))
+    }
+
+    /// Verify a 64-byte `r || s` ECDSA signature against a pre-computed
+    /// 32-byte hash. A high-S signature does not verify.
+    public static func verifyCompact(publicKey pubkey: Data, hash: Data, signature: Data) throws -> Bool {
+        guard hash.count == 32, signature.count == 64 else {
+            throw Failure.invalidSignature
+        }
+        let pub: P256K.Signing.PublicKey
+        do {
+            pub = try P256K.Signing.PublicKey(dataRepresentation: pubkey, format: .compressed)
+        } catch {
+            throw Failure.invalidPublicKey
+        }
+        let sig: P256K.Signing.ECDSASignature
+        do {
+            sig = try P256K.Signing.ECDSASignature(compactRepresentation: signature)
+        } catch {
+            throw Failure.invalidSignature
+        }
+        return pub.isValidSignature(sig, for: RawSighashDigest(hash))
+    }
+
     /// Verify a DER-encoded ECDSA signature against `message` (hashed with SHA-256).
     public static func verifyMessage(
         publicKey pubkey: Data,
