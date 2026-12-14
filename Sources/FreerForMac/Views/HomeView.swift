@@ -241,6 +241,9 @@ struct HomeView: View {
     /// pairs `.disabled` with a `.help` that names the reason.
     private func sidebar(for session: ActiveSession) -> some View {
         @Bindable var state = appState
+        // A servant's prikey fetched from the chain makes the same identity
+        // able to sign; nothing about `session` is observable, the revision is.
+        _ = appState.identityRevision
         let canSign = session.canSign
         return List(selection: $state.selectedPane) {
             ForEach(WalletPane.Group.allCases) { group in

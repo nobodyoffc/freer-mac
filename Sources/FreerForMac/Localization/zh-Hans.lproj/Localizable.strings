@@ -4305,3 +4305,19 @@
 "Others still see it. To remove it for them, use Withdraw (within 10 minutes of sending)." = "对方仍能看到。要让对方也删除，请在发送后 10 分钟内使用“撤回”。";
 "Reply, copy, edit, withdraw or delete — editing and withdrawing are possible for 10 minutes after sending" = "回复、复制、编辑、撤回或删除——发送后 10 分钟内可编辑和撤回";
 "Reply, copy or delete" = "回复、复制或删除";
+
+/* Servant prikey from the chain */
+"%@ is not one of this vault's identities." = "%@ 不是此保险库中的身份。";
+"%@ has no master yet." = "%@ 还没有主人。";
+"The prikey of the master %@ is not in this vault, so the servant's prikey cannot be decrypted here." = "主人 %@ 的私钥不在此保险库中，无法在此解密仆人的私钥。";
+"No master declaration by %@ was found on the chain." = "链上未找到 %@ 的主人声明。";
+"This FID declared %@ as its master, not %@." = "此 FID 声明的主人是 %1$@，不是 %2$@。";
+"The master's prikey could not decrypt the declaration's cipher." = "主人的私钥无法解密声明中的密文。";
+"The decrypted key belongs to %@, not %@." = "解密出的私钥属于 %1$@，不是 %2$@。";
+"Fetch prikey from chain?" = "从链上获取私钥？";
+"Fetch" = "获取";
+"Fetch prikey from chain…" = "从链上获取私钥…";
+"No prikey here — fetch it from the chain" = "此处没有私钥——从链上获取";
+"Find this FID's declaration by its master %@ on the chain and decrypt its prikey with the master's key? It will also be added to the main FIDs of this vault." = "在链上查找此 FID 对主人 %@ 的声明，并用主人的私钥解密出它的私钥？成功后它也会加入此保险库的主 FID 列表。";
+"Prikey saved. This FID is now also a main FID of this vault." = "私钥已保存，此 FID 已加入此保险库的主 FID 列表。";
+"Prikey saved." = "私钥已保存。";

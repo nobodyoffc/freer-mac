@@ -53,6 +53,10 @@ struct PersonMenuView: View {
     @State private var pendingRemoval: KeyInfo?
     @State private var pendingRename: KeyInfo?
     @State private var renameText = ""
+    /// The servant whose prikey the user is being asked to fetch from the chain.
+    @State private var pendingFetch: KeyInfo?
+    /// The servant whose prikey is being fetched right now.
+    @State private var fetchingPrikey: String?
 
     private var livingAsMain: Bool { session.liveFid == session.mainFid }
     private var masterFid: String? {
@@ -113,6 +117,19 @@ struct PersonMenuView: View {
             quitRow
         }
         .frame(width: 340)
+        .alert(
+            "Fetch prikey from chain?",
+            isPresented: Binding(
+                get: { pendingFetch != nil },
+                set: { if !$0 { pendingFetch = nil } }
+            ),
+            presenting: pendingFetch
+        ) { info in
+            Button("Fetch") { fetchPrikey(info) }
+            Button("Cancel", role: .cancel) { pendingFetch = nil }
+        } message: { info in
+            Text("Find this FID's declaration by its master \(info.master ?? "") on the chain and decrypt its prikey with the master's key? It will also be added to the main FIDs of this vault.")
+        }
         .alert(
             "Remove this identity?",
             isPresented: Binding(
@@ -285,11 +302,31 @@ struct PersonMenuView: View {
                             : info.label,
                         subtitle: subtitle(for: info),
                         disabled: !livingAsMain || info.fid == session.liveFid,
-                        trailing: info.fid == session.liveFid ? "checkmark" : nil
+                        trailing: fetchingPrikey == info.fid ? "progress"
+                            : info.fid == session.liveFid ? "checkmark" : nil
                     ) {
                         switchTo(fid: info.fid)
                     }
+                    .overlay(alignment: .trailing) {
+                        if canFetchPrikey(info) && fetchingPrikey != info.fid {
+                            Button {
+                                pendingFetch = info
+                            } label: {
+                                Image(systemName: "key.slash")
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(.secondary)
+                            .padding(.trailing, info.fid == session.liveFid ? 28 : 8)
+                            .disabled(fetchingPrikey != nil)
+                            .help("No prikey here — fetch it from the chain")
+                        }
+                    }
                     .contextMenu {
+                        if canFetchPrikey(info) {
+                            Button("Fetch prikey from chain…") { pendingFetch = info }
+                                .disabled(fetchingPrikey != nil)
+                            Divider()
+                        }
                         if info.kind == .multisig {
                             Button("Sign a transaction…") {
                                 onClose()
@@ -469,6 +506,36 @@ struct PersonMenuView: View {
             return String(localized: "\(elided) is removed from this Setting's list. The servant relationship itself lives on chain and is untouched — you are only dropping the local entry, and can find it again any time.")
         case .watched, .main:
             return String(localized: "\(elided) is removed from this Setting's list. It is not a key you hold, so nothing is destroyed — add it again any time.")
+        }
+    }
+
+    /// A servant this vault holds no prikey for, with a master to ask.
+    private func canFetchPrikey(_ info: KeyInfo) -> Bool {
+        info.kind == .servant && !info.hasPrivkey
+            && !(info.master ?? "").trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    /// Android's servant home no-prikey icon: decrypt the cipher in the
+    /// servant's master declaration with the master's prikey, keep it on the
+    /// servant's entry and add the servant to this vault's mains.
+    private func fetchPrikey(_ info: KeyInfo) {
+        pendingFetch = nil
+        fetchingPrikey = info.fid
+        note = nil
+        Task {
+            defer { fetchingPrikey = nil }
+            do {
+                let addedAsMain = try await session.recoverServantPrikey(fid: info.fid)
+                // The live identity may have just become able to sign.
+                appState.bumpIdentityRevision()
+                noteIsError = false
+                note = addedAsMain
+                    ? String(localized: "Prikey saved. This FID is now also a main FID of this vault.")
+                    : String(localized: "Prikey saved.")
+            } catch {
+                noteIsError = true
+                note = String(describing: error)
+            }
         }
     }
 
