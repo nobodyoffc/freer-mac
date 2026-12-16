@@ -145,7 +145,7 @@
 "no DOCK record on the chain names this address." = "链上没有任何 DOCK 记录指向此地址。";
 
 /* ---- FCDomain/FCDomain/Im/FirstFchBoard.swift ---- */
-"The board's DOCK could not be reached. It publishes where it lives on chain, so this needs a working connection to the index as well." = "无法连接求助板的 DOCK。它的位置公布在链上，因此还需要能正常连接索引服务。";
+"The board's DOCK could not be reached. Its address is read from the service's chain record, so this needs a working connection to the index as well." = "无法连接求助板的 DOCK。它的地址要从该服务的链上记录读取，因此还需要能正常连接索引服务。";
 "The board's DOCK refused the read: %@" = "求助板的 DOCK 拒绝了读取：%@";
 "The first-FCH board's DOCK could not be reached — check your connection and try again." = "无法连接首笔 FCH 求助板的 DOCK——请检查网络连接后重试。";
 

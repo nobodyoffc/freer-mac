@@ -27,7 +27,9 @@ final class FirstFchBoardTests: XCTestCase {
         try FileManager.default.createDirectory(at: baseDir, withIntermediateDirectories: true)
         manager = try ConfigureManager(baseDirectory: baseDir)
         chain = FakeChain()
-        chain.homeByFid[NobodyBoard.defaultNobodyFid] = [ServiceName.dock: boardDock]
+        // The board holds no home on chain; its DOCK's SID is fixed in the
+        // app and only the service record behind it is looked up.
+        chain.serviceApiBySid[NobodyBoard.boardDockSid] = boardDock
     }
 
     override func tearDownWithError() throws {
@@ -184,11 +186,11 @@ final class FirstFchBoardTests: XCTestCase {
         XCTAssertNotNil(result.error)
     }
 
-    /// No board record on chain means no address to read or write, and
-    /// both sides say so rather than silently doing nothing.
+    /// No service record behind the board's DOCK means no address to read
+    /// or write, and both sides say so rather than silently doing nothing.
     func testAnUnreachableBoardIsAnError() async throws {
         let bob = try await makeSession(privkey: bobPriv, label: "bob")
-        chain.homeByFid[NobodyBoard.defaultNobodyFid] = nil
+        chain.serviceApiBySid[NobodyBoard.boardDockSid] = nil
 
         let result = await bob.firstFchBoard.fetch()
         XCTAssertNotNil(result.error)
@@ -371,6 +373,7 @@ private final class FakeChain: @unchecked Sendable {
     }
 
     var homeByFid: [String: [String: String]] = [:]
+    var serviceApiBySid: [String: String] = [:]
     var balanceByFid: [String: Int64] = [:]
     var guideByFid: [String: String] = [:]
     var items: [Item] = []
@@ -435,6 +438,16 @@ private final class FakeServer: FapiCalling, @unchecked Sendable {
                 out[id] = record
             }
             return reply(out.isEmpty ? nil : out)
+
+        case "base.getByIds":
+            let ids = json(fcdsl)["ids"] as? [String] ?? []
+            var out: [String: Any] = [:]
+            for id in ids {
+                if let api = chain.serviceApiBySid[id] {
+                    out[id] = ["id": id, "home": ["API": api]]
+                }
+            }
+            return reply(out.isEmpty ? nil : out, code: out.isEmpty ? 404 : 0)
 
         case "dock.put":
             let recipients = json(params)["recipients"] as? [String] ?? []

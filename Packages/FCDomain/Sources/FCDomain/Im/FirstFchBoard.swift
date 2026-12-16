@@ -217,6 +217,8 @@ public struct FirstFchBoard {
     public static let pageSize = 100
 
     private let directory: DirectoryService
+    /// Where the board lives — ``NobodyBoard/boardHome`` outside tests.
+    private let boardHome: [String: String]
     private let resolver: HomeServiceResolver
     private let registry: DockRegistry
     /// Whose decisions apply, and where they are kept. Held here rather
@@ -232,9 +234,11 @@ public struct FirstFchBoard {
         resolver: HomeServiceResolver,
         registry: DockRegistry,
         state: FirstFchBoardStore,
-        liveFid: String
+        liveFid: String,
+        boardHome: [String: String] = NobodyBoard.boardHome
     ) {
         self.directory = directory
+        self.boardHome = boardHome
         self.resolver = resolver
         self.registry = registry
         self.state = state
@@ -243,14 +247,12 @@ public struct FirstFchBoard {
 
     // MARK: - the board's server
 
-    /// Connect to the DOCK named in the board freer's on-chain home,
-    /// reusing ``DockRegistry`` so an existing connection is shared and a
-    /// server that just refused is left in its cooldown.
+    /// Connect to the board's DOCK — fixed in the app, see
+    /// ``NobodyBoard/boardDockSid`` — reusing ``DockRegistry`` so an
+    /// existing connection is shared and a server that just refused is
+    /// left in its cooldown.
     public func boardDock(timeoutMs: Int = 10_000) async -> (any FapiCalling)? {
-        guard let freer = try? await directory.freer(
-            byId: NobodyBoard.defaultNobodyFid, timeoutMs: timeoutMs
-        ) else { return nil }
-        guard let url = await resolver.dockUrl(home: freer.home, timeoutMs: timeoutMs)
+        guard let url = await resolver.dockUrl(home: boardHome, timeoutMs: timeoutMs)
         else { return nil }
         return await registry.client(for: url)
     }
@@ -350,8 +352,9 @@ public struct FirstFchBoard {
             return FetchResult(
                 requests: [], dismissed: [], maxCreateTime: cursor,
                 error: String(localized: """
-                    The board's DOCK could not be reached. It publishes where it lives \
-                    on chain, so this needs a working connection to the index as well.
+                    The board's DOCK could not be reached. Its address is read from \
+                    the service's chain record, so this needs a working connection to \
+                    the index as well.
                     """)
             )
         }

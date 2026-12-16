@@ -53,6 +53,21 @@ public enum NobodyBoard {
     /// and deriving it locally cannot fail either way.
     public static let pubkey: Data = (try? Secp256k1.publicKey(fromPrivateKey: prikey)) ?? Data()
 
+    /// SID of the DOCK the board lives on.
+    ///
+    /// FEIP0 rule 10 ignores every op a nobody signs, so the board can
+    /// never declare a home on chain — and must not: anyone holds its key
+    /// and could point it at their own server, collecting or dropping
+    /// every newcomer's ask. The board's DOCK is therefore fixed here
+    /// beside its FID and key. Its URL still comes from the service's own
+    /// chain record, so the server can move without a release.
+    public static let boardDockSid =
+        "65c475ac49f3e69587da1bac4ba196c0aa7be99a8684a790505b92169beec9b3"
+
+    /// The board's home: only its DOCK. Never read the board's home off
+    /// the chain.
+    public static let boardHome: [String: String] = [ServiceName.dock: boardDockSid]
+
     public static func isDefaultNobody(_ fid: String?) -> Bool {
         fid == defaultNobodyFid
     }

@@ -755,6 +755,9 @@ public struct MessageCourier {
     private func home(of targetId: String, type: ImType?) async -> [String: String]? {
         switch type {
         case .p2p, .none:
+            // The board cannot hold a home on chain (a nobody signs
+            // nothing); its DOCK is fixed in the app.
+            if NobodyBoard.isDefaultNobody(targetId) { return NobodyBoard.boardHome }
             return try? await directory.freer(byId: targetId)?.home
         case .team, .square, .room:
             // Group homes come from the stores the group syncs fill; a

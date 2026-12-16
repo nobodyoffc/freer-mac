@@ -34,6 +34,15 @@ A nobody is not malicious. The default request board
 publish their own key deliberately. The clients neither hide nor block
 nobodies. They make sure the user **knows**, every time it matters.
 
+**A nobody has no home.** FEIP0 rule 10 ignores every op a nobody signs,
+home included, and a home anyone can rewrite would be worthless anyway. So
+the board's DOCK is fixed in the clients beside its FID and key, as the SID
+`65c475ac49f3e69587da1bac4ba196c0aa7be99a8684a790505b92169beec9b3`
+(Android `NobodyBoard.BOARD_DOCK_SID`, Mac `NobodyBoard.boardDockSid`). Its
+URL comes from that service's chain record. Clients never read the board's
+home from the chain, for posting or for reading. Moving the board to another
+service needs a release of every client.
+
 ## Decisions
 
 1. **Know it once.** Each client has one registry that every screen reads.
