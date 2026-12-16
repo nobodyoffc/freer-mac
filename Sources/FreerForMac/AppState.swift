@@ -421,7 +421,20 @@ final class AppState {
     private(set) var serverAsks: [ServerTopUpAsk] = []
     @ObservationIgnored private var balanceWatch: ServerBalanceWatch?
 
+    /// Whether the live FID holds FCH, as the chain said this session; nil
+    /// until it has. A top-up ask needs true: a newcomer with none can't
+    /// pay (the getting-started checklist tells them how to get their
+    /// first FCH), and its server balance starts at 0, at the ask
+    /// threshold, so every new user would be asked at once. Android's
+    /// `RechargeNotifier` keeps the same rule.
+    var liveFidHasFch: Bool? {
+        knownLiveFidInfo.map { ($0.balance ?? 0) > 0 }
+    }
+
     private func enqueueServerAsk(_ ask: ServerBalanceWatch.Ask, session: ActiveSession, generation: Int) async {
+        // No FCH: drop it. Not known yet: it waits in the queue, and
+        // ServerTopUpAsker shows it once the chain says there is FCH.
+        guard liveFidHasFch != false else { return }
         let isBase = baseConnection.map { FudpUrl.sameEndpoint($0.service, ask.url) } ?? false
         let name = await session.homeServices.cachedService(url: ask.url)?.stdName.flatMap { $0.isEmpty ? nil : $0 }
         guard sessionGeneration == generation else { return }

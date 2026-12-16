@@ -13,7 +13,9 @@ struct ServerTopUpAsker: ViewModifier {
     @State private var paying: ServerTopUpAsk?
 
     private var asking: ServerTopUpAsk? {
-        guard appState.route == .home, appState.activeSession != nil, paying == nil else { return nil }
+        guard appState.route == .home, appState.activeSession != nil, paying == nil,
+              // Only a wallet known to hold FCH is asked: see AppState.liveFidHasFch.
+              appState.liveFidHasFch == true else { return nil }
         return appState.serverAsks.first
     }
 
