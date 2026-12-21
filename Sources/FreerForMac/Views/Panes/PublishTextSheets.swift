@@ -533,7 +533,9 @@ struct TextReaderSheet: View {
     /// such a carve after the fee is spent — and an unconfirmed record
     /// has no id to name.
     private var canRate: Bool {
-        !record.id.isEmpty && record.publisher != session.liveFid
+        // The owner may open the Rate sheet too: it refuses their own rating
+        // but keeps its Records, the same rule as Android.
+        !record.id.isEmpty
     }
 
     private var rateHelp: String {

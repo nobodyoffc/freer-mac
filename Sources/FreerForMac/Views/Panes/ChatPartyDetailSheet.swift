@@ -133,8 +133,9 @@ struct ChatPartyDetailSheet: View {
     /// A team's own owner may not rate it — `OrganizationParser`
     /// discards such a carve after the fee is spent.
     private var canRateTeam: Bool {
+        // The owner may open the Rate sheet too: it refuses their own rating
+        // but keeps its Records, the same rule as Android.
         !conversation.targetId.isEmpty
-            && party?.owner != session.liveFid
             && session.canSign
     }
 

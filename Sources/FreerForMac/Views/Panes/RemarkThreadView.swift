@@ -336,8 +336,8 @@ struct RemarkThreadView: View {
                     }
                     // A remark carries its own tRate like any other
                     // published record — FEIP22 defines the same rate
-                    // op as Text does, and the publisher is barred from
-                    // using it on their own.
+                    // op as Text does. Its publisher may open the sheet
+                    // for the Records but not rate.
                     if canRate(remark) {
                         Button("Rate") { ratingTarget = remark }
                             .font(.caption2)
@@ -359,12 +359,13 @@ struct RemarkThreadView: View {
         !remark.id.isEmpty && remark.onChain != nil && !remark.isDeleted && session.canSign
     }
 
-    /// A remark's own publisher may not rate it, an unconfirmed one
-    /// has no id to name, and an identity with no key cannot sign.
+    /// An unconfirmed remark has no id to name, and an identity with
+    /// no key cannot sign. The publisher is still offered Rate, as on
+    /// Android: the sheet says why their own rating is refused and
+    /// keeps its Records button, the only way they see who rated it.
     private func canRate(_ remark: Remark) -> Bool {
         !remark.id.isEmpty
             && remark.onChain != nil
-            && remark.publisher != session.liveFid
             && session.canSign
     }
 

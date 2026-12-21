@@ -142,6 +142,66 @@ final class CashReservationTests: XCTestCase {
         )
     }
 
+    // MARK: - cashes the user chose
+
+    /// A cash whose CoinDays stay as stated: with no birth height the
+    /// wallet has nothing to recompute them from.
+    private func cdCash(owner: String, txidByte: UInt8, value: Int64, cd: Int64) throws -> Cash {
+        var c = try cash(owner: owner, txidByte: txidByte, index: 0, value: value, cd: cd)
+        c.birthHeight = nil
+        return c
+    }
+
+    /// A rating or square update names its own cashes, as Android's
+    /// CashActivity pick does: the carve spends exactly those — not the
+    /// largest, not one more — so their coin-days are the weight.
+    func testACarveWithChosenInputsSpendsExactlyThose() async throws {
+        let mock = MockFapiClient()
+        let alice = try makeSessions(passwords: ["chosen-a"], fapi: mock)[0]
+        broadcastOnly(mock)
+
+        let big = try cdCash(owner: alice.mainFid, txidByte: 0xA1, value: 900_000, cd: 5)
+        let small = try cdCash(owner: alice.mainFid, txidByte: 0xA2, value: 200_000, cd: 40)
+        try alice.cashes.save(CashSnapshot(
+            addr: alice.mainFid, cashes: [big, small],
+            bestHeight: 1_000, watermarkHeight: 1_000
+        ))
+
+        let carved = try await alice.wallet.carve(
+            fromAddress: alice.mainFid, privkey: try alice.mainPrikey(),
+            opReturn: #"{"type":"FEIP","sn":"1","ver":"5"}"#,
+            minimumCd: 30, useCache: true, inputs: [small]
+        )
+        XCTAssertEqual(carved.plan.selected.compactMap(\.id), [small.id].compactMap { $0 })
+    }
+
+    /// Chosen cashes whose coin-days fall short are refused, not topped
+    /// up behind the user's back.
+    func testChosenInputsBelowTheRequiredCoinDaysAreRefused() async throws {
+        let mock = MockFapiClient()
+        let alice = try makeSessions(passwords: ["chosen-b"], fapi: mock)[0]
+        broadcastOnly(mock)
+
+        let big = try cdCash(owner: alice.mainFid, txidByte: 0xB1, value: 900_000, cd: 500)
+        let small = try cdCash(owner: alice.mainFid, txidByte: 0xB2, value: 200_000, cd: 3)
+        try alice.cashes.save(CashSnapshot(
+            addr: alice.mainFid, cashes: [big, small],
+            bestHeight: 1_000, watermarkHeight: 1_000
+        ))
+
+        do {
+            _ = try await alice.wallet.carve(
+                fromAddress: alice.mainFid, privkey: try alice.mainPrikey(),
+                opReturn: #"{"type":"FEIP","sn":"1","ver":"5"}"#,
+                minimumCd: 30, useCache: true, inputs: [small]
+            )
+            XCTFail("a carve short of its coin-days went through")
+        } catch {
+            XCTAssertFalse(mock.recorded.contains { $0.api.contains("broadcast") },
+                           "nothing should have been broadcast")
+        }
+    }
+
     /// **The post-send write is a read-modify-write of the same ledger
     /// the claim guards.** It ran outside ``CashLedgerLock``, so a
     /// send that read the snapshot before a concurrent carve's claim

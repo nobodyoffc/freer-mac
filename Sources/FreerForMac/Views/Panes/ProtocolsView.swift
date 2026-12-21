@@ -668,6 +668,8 @@ struct ProtocolsView: View {
     private func actions(for spec: ProtocolSpec) -> some View {
         let busy = busyId == spec.id
         HStack(spacing: 8) {
+            // Right-aligned, as on Android: the icons sit at the card\'s end.
+            Spacer(minLength: 0)
             if spec.onChain != false {
                 FavoriteToggle(model: fav, session: session, id: spec.id, record: spec) { note in
                     actionError = nil

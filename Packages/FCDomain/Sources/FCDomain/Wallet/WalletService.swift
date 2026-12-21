@@ -1179,6 +1179,7 @@ public struct WalletService {
         feePerByte: Int64 = 1,
         minimumCd: Int64 = 0,
         useCache: Bool = false,
+        inputs chosenInputs: [Cash]? = nil,
         timeoutMs: Int = 10_000
     ) async throws -> SendResult {
         let snapshot: CashSnapshot
@@ -1204,6 +1205,17 @@ public struct WalletService {
         }
 
         let opReturnData = Data(opReturn.utf8)
+        // The user named the cashes (a rating or a square update, whose
+        // coin-days are the point): spend exactly those, as Android's
+        // CashActivity pick does, and refuse rather than quietly add or
+        // drop one. Their coin-days must still clear `requiredCd`.
+        let fixedInputs: [Cash]?
+        if let chosenInputs {
+            try requireSpendable(chosenInputs, fromAddress: fromAddress)
+            fixedInputs = withFreshCd(chosenInputs, owner: fromAddress)
+        } else {
+            fixedInputs = nil
+        }
         // Carves are the app's *background* transactions — the chat
         // outbox, mail retries, contact syncs — so this is the path
         // where two builds racing for the same cash is likeliest.
@@ -1211,7 +1223,17 @@ public struct WalletService {
         var plan = try planAndClaim(
             ownerFid: fromAddress,
             snapshot: snapshot,
+            allowReselect: fixedInputs == nil,
             makePlan: { snap in
+                if let fixedInputs {
+                    return try CoinSelector.fixedForCarve(
+                        cashes: fixedInputs,
+                        opReturnByteCount: opReturnData.count,
+                        feePerByte: feePerByte,
+                        requiredCd: requiredCd,
+                        payAmount: paying ? payAmount : 0
+                    )
+                }
                 let spendable = try spendableCashes(in: snap, fromAddress: fromAddress)
                 return try CoinSelector.selectForCarve(
                     cashes: spendable,

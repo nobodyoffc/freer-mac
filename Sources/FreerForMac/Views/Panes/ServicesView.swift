@@ -742,6 +742,8 @@ struct ServicesView: View {
     private func actions(for service: Service) -> some View {
         let busy = busyId == service.sid
         HStack(spacing: 8) {
+            // Right-aligned, as on Android: the icons sit at the card\'s end.
+            Spacer(minLength: 0)
             if service.onChain != false {
                 FavoriteToggle(model: fav, session: session, id: service.sid, record: service) { note in
                     actionError = nil

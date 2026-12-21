@@ -50,24 +50,21 @@ struct RateRecordSheet: View {
 
     @State private var score: RateScore = .five
     @State private var cause = ""
-    @State private var weightText = "1"
+    @State private var pickedCash: [Cash] = []
 
     @State private var quote: ActiveSession.RecordRateQuote?
     @State private var loading = true
     @State private var loadError: String?
 
+    /// The Records sheet: every rating already carved on this subject.
+    @State private var showRecords = false
+
     @State private var carving = false
     @State private var carveError: String?
 
-    /// Coin-days this identity has to spend, as far as the cached cash
-    /// snapshot knows — nil when it knows nothing, which is not the
-    /// same as zero.
-    @State private var availableCd: Int64?
 
     private var weightCd: Int64? {
-        let trimmed = weightText.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty, trimmed.allSatisfy(\.isNumber) else { return nil }
-        return Int64(trimmed)
+        pickedCash.isEmpty ? nil : CoinDayCashPicker.totalCd(pickedCash)
     }
 
     /// Why this rating can't be sent, or nil when it can. Every refusal
@@ -84,11 +81,8 @@ struct RateRecordSheet: View {
             return String(localized: "This record has no on-chain id yet — it cannot be rated until its publish confirms.")
         }
         if loading { return nil }
-        guard let weightCd else { return String(localized: "The weight has to be a whole number of coin-days.") }
+        guard let weightCd else { return String(localized: "Choose the cash whose coin-days this rating destroys.") }
         if weightCd < 1 { return String(localized: "A rating has to destroy at least 1 coin-day to be counted.") }
-        if let availableCd, weightCd > availableCd {
-            return String(localized: "This identity holds about \(Self.grouped(availableCd)) coin-days, which is less than the weight you asked for.")
-        }
         // Asked of the builder rather than estimated: the limit is on
         // encoded bytes, and a counter that guessed would let a cause
         // full of emoji through and refuse one that fits.
@@ -144,6 +138,12 @@ struct RateRecordSheet: View {
             footer
         }
         .frame(width: 580, height: 680)
+        .sheet(isPresented: $showRecords) {
+            RatingRecordsSheet(
+                session: session, kind: kind, subjectId: subjectId, title: title,
+                onClose: { showRecords = false }
+            )
+        }
         .task { await load() }
     }
 
@@ -201,6 +201,11 @@ struct RateRecordSheet: View {
                     .foregroundStyle(.orange)
                     .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+            Button {
+                showRecords = true
+            } label: {
+                Label("Records", systemImage: "list.bullet")
             }
             Spacer(minLength: 8)
             Button("Cancel", action: onCancel).keyboardShortcut(.cancelAction)
@@ -273,28 +278,14 @@ struct RateRecordSheet: View {
         .buttonStyle(.plain)
     }
 
-    /// **The real control on this sheet**, for the same reason it is on
-    /// ``RateFreerSheet``: "how many coin-days is a strong opinion" is
-    /// not a question most people can answer cold, and one extra zero
-    /// here spends ten times the stake.
+    /// **The real control on this sheet.** The user ticks the cashes to
+    /// spend, as on Android, and their coin-days are the weight: one
+    /// FID's single old coin can carry more CD than another's whole
+    /// wallet, so a typed number with fixed presets fit nobody.
     private var weightPanel: some View {
         panel(String(localized: "Weight")) {
-            HStack(spacing: 8) {
-                TextField("", text: $weightText)
-                    .fieldInputStyle()
-                    .frame(width: 110)
-                    .monospacedDigit()
-                Text("coin-days")
-                    .foregroundStyle(.secondary)
-                Spacer()
-                ForEach(Self.presets, id: \.self) { preset in
-                    Button(Self.grouped(preset)) { weightText = String(preset) }
-                        .buttonStyle(.link)
-                        .disabled(availableCd.map { preset > $0 } ?? false)
-                }
-            }
+            CoinDayCashPicker(session: session, picked: $pickedCash)
             caption(movementNote)
-            caption(availableNote)
         }
     }
 
@@ -316,22 +307,6 @@ struct RateRecordSheet: View {
         return String(localized: "At \(Self.grouped(weightCd)) coin-days this moves the average from \(from) to about \(to).")
     }
 
-    /// What the vault thinks it can spend, hedged honestly. The cached
-    /// snapshot can be stale and does not know about coins reserved by
-    /// a build in flight, so this reads as "about".
-    private var availableNote: String {
-        guard let availableCd else {
-            return String(localized: """
-                Coin selection takes whole cashes, so it may destroy more than you ask for — \
-                the approval sheet shows the real number before you sign.
-                """)
-        }
-        return String(localized: """
-            This identity holds about \(Self.grouped(availableCd)) coin-days. Selection takes whole \
-            cashes, so it may destroy more than you ask for — the approval sheet shows the real \
-            number before you sign.
-            """)
-    }
 
     private var causePanel: some View {
         panel(String(localized: "Cause (optional)")) {
@@ -361,7 +336,7 @@ struct RateRecordSheet: View {
         panel(String(localized: "What gets carved")) {
             costRow(String(localized: "About"), "\(kind.label) \(subjectId.elidingMiddle(head: 8, tail: 8))")
             costRow(String(localized: "Rating"), "\(score.rawValue) — \(score.label)")
-            costRow("Coin-days", String(localized: "at least \(weightCd.map(Self.grouped) ?? "—")"))
+            costRow("Coin-days", weightCd.map(Self.grouped) ?? "—")
             costRow(String(localized: "Paid to them"), "nothing")
             caption(
                 String(localized: """
@@ -453,7 +428,6 @@ struct RateRecordSheet: View {
         .foregroundStyle(warning ? Color.orange : Color.red)
     }
 
-    private static let presets: [Int64] = [1, 10, 100, 1_000]
 
     /// Red at the bottom, green at the top, and a deliberate step at 3:
     /// the mean these feed is a number people read as a verdict, so the
@@ -496,17 +470,6 @@ struct RateRecordSheet: View {
         loading = true
         loadError = nil
         defer { loading = false }
-        // The cached snapshot, not a refresh: this is a hint next to a
-        // field, and making the sheet wait on the network to show it
-        // would be the wrong trade. Zero reads as *unknown*, not as a
-        // ceiling — an identity whose cashes have never been fetched on
-        // this Mac has an empty snapshot, and blocking a rating on that
-        // would refuse a perfectly fundable carve.
-        let cached = (try? session.wallet.cachedSnapshot(forAddress: session.liveFid))?
-            .cashes
-            .filter { !$0.pendingSpend }
-            .reduce(Int64(0)) { $0 + ($1.cd ?? 0) }
-        availableCd = (cached ?? 0) > 0 ? cached : nil
         do {
             quote = try await session.quoteRecordRating(
                 of: kind, subjectId: subjectId, owner: owner
@@ -528,7 +491,8 @@ struct RateRecordSheet: View {
                 rate: score,
                 cause: cause,
                 owner: owner,
-                weightCd: weightCd
+                weightCd: weightCd,
+                inputs: pickedCash
             )
             onDone(txid)
         } catch {

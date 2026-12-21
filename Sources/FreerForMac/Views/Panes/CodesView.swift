@@ -677,6 +677,8 @@ struct CodesView: View {
     private func actions(for code: Code) -> some View {
         let busy = busyId == code.id
         HStack(spacing: 8) {
+            // Right-aligned, as on Android: the icons sit at the card\'s end.
+            Spacer(minLength: 0)
             if code.onChain != false {
                 FavoriteToggle(model: fav, session: session, id: code.id, record: code) { note in
                     actionError = nil

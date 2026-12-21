@@ -616,6 +616,8 @@ struct PublishMediaView: View {
     private func actions(for record: MediaRecord) -> some View {
         let busy = busyId == record.id
         HStack(spacing: 8) {
+            // Right-aligned, as on Android: the icons sit at the card\'s end.
+            Spacer(minLength: 0)
             if record.onChain != false {
                 FavoriteToggle(model: fav, session: session, id: record.id, record: record) { note in
                     actionError = nil
@@ -973,7 +975,9 @@ struct PublishMediaView: View {
     /// Its own publisher may not rate a work — the parser discards
     /// such a carve after the fee is spent.
     private func canRate(_ record: MediaRecord) -> Bool {
-        record.onChain != false && !record.id.isEmpty && record.publisher != session.liveFid
+        // The owner may open the Rate sheet too: it refuses their own rating
+        // but keeps its Records, the same rule as Android.
+        record.onChain != false && !record.id.isEmpty
     }
 
     private func rateButton(for record: MediaRecord) -> some View {

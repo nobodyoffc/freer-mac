@@ -85,6 +85,9 @@ struct GroupSettingsSheet: View {
     @State private var document: DocumentRequest?
     @State private var loaded = false
     @State private var working = false
+    /// A square update's cashes, ticked by the user as on Android: their
+    /// coin-days must beat the last update's.
+    @State private var pickedCash: [Cash] = []
     @State private var workingNote: String?
     @State private var confirmingConsensusChange = false
     @State private var error: String?
@@ -221,6 +224,19 @@ struct GroupSettingsSheet: View {
                 .font(.caption)
                 .foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
+
+            if mode == .square {
+                Text("Cash to destroy")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                CoinDayCashPicker(session: session, picked: $pickedCash)
+                if let squareCdShortfall {
+                    Text(squareCdShortfall)
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
 
             if let workingNote {
                 HStack(spacing: 8) {
@@ -443,8 +459,24 @@ struct GroupSettingsSheet: View {
         }
     }
 
+    /// Why the picked cashes can't pay for a square update, or nil when
+    /// they can: they must destroy **more** than the last update did.
+    private var squareCdShortfall: String? {
+        guard mode == .square, let original else { return nil }
+        let need = max(0, original.cddToUpdate ?? 0) + 1
+        if pickedCash.isEmpty {
+            return String(localized: "Choose the cash whose coin-days pay for this change.")
+        }
+        let have = CoinDayCashPicker.totalCd(pickedCash)
+        if have < need {
+            return String(localized: "These cashes carry \(CoinDayCashPicker.grouped(have)) CD; this change has to destroy at least \(CoinDayCashPicker.grouped(need)).")
+        }
+        return nil
+    }
+
     private var canSave: Bool {
         guard !working, session.canSign, original != nil else { return false }
+        if squareCdShortfall != nil { return false }
         guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
         // The parser refuses an update with no consensus document, for
         // the same reason it refuses a create without one: a team whose
@@ -644,7 +676,8 @@ struct GroupSettingsSheet: View {
                         name: newName,
                         desc: newDesc,
                         home: home,
-                        cddToUpdate: original.cddToUpdate
+                        cddToUpdate: original.cddToUpdate,
+                        inputs: pickedCash
                     )
                 }
                 await MainActor.run {

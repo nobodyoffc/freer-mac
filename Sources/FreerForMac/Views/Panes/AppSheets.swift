@@ -1041,7 +1041,9 @@ struct AppDetailSheet: View {
     /// parsers discards such a carve after the fee is spent — and an
     /// unconfirmed record has no id to name.
     private var canRate: Bool {
-        !app.id.isEmpty && app.owner != session.liveFid
+        // The owner may open the Rate sheet too: it refuses their own rating
+        // but keeps its Records, the same rule as Android.
+        !app.id.isEmpty
     }
 
     private var rateHelp: String {

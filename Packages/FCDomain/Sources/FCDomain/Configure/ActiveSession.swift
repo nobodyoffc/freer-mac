@@ -2259,6 +2259,7 @@ public final class ActiveSession {
         rate: Rate,
         cause: String? = nil,
         weightCd: Int64 = ContactFeip.cdRequired,
+        inputs: [Cash]? = nil,
         feePerByte: Int64 = 1,
         timeoutMs: Int = 10_000
     ) async throws -> String {
@@ -2287,6 +2288,7 @@ public final class ActiveSession {
             opReturn: opReturn,
             feePerByte: feePerByte,
             minimumCd: weightCd,
+            inputs: inputs,
             timeoutMs: timeoutMs
         )
         return result.remoteTxid
@@ -2381,6 +2383,7 @@ public final class ActiveSession {
         cause: String? = nil,
         owner: String? = nil,
         weightCd: Int64 = ContactFeip.cdRequired,
+        inputs: [Cash]? = nil,
         feePerByte: Int64 = 1,
         timeoutMs: Int = 10_000
     ) async throws -> String {
@@ -2403,6 +2406,7 @@ public final class ActiveSession {
             opReturn: opReturn,
             feePerByte: feePerByte,
             minimumCd: weightCd,
+            inputs: inputs,
             timeoutMs: timeoutMs
         )
         return result.remoteTxid
@@ -2643,6 +2647,7 @@ public final class ActiveSession {
         desc: String? = nil,
         home: [String: String]? = nil,
         cddToUpdate: Int64? = nil,
+        inputs: [Cash]? = nil,
         feePerByte: Int64 = 1,
         timeoutMs: Int = 10_000
     ) async throws -> String {
@@ -2662,6 +2667,7 @@ public final class ActiveSession {
             ),
             feePerByte: feePerByte,
             minimumCd: required + 1,
+            inputs: inputs,
             timeoutMs: timeoutMs
         )
     }
@@ -3291,13 +3297,15 @@ public final class ActiveSession {
         _ feipJson: String,
         feePerByte: Int64,
         minimumCd: Int64 = 0,
+        inputs: [Cash]? = nil,
         timeoutMs: Int
     ) async throws -> String {
         let priv = try livePrikey()
         let result = try await wallet.carve(
             fromAddress: liveFid, privkey: priv,
             opReturn: feipJson,
-            feePerByte: feePerByte, minimumCd: minimumCd, timeoutMs: timeoutMs
+            feePerByte: feePerByte, minimumCd: minimumCd,
+            inputs: inputs, timeoutMs: timeoutMs
         )
         return result.remoteTxid
     }

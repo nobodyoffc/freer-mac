@@ -1063,7 +1063,7 @@
 "App ID" = "应用ID";
 "Last transaction" = "最后一笔交易";
 "Last change" = "最后变更";
-"Rate" = "评价";
+"Rate" = "评分";
 "Closed" = "已关闭";
 "Stopped" = "已停止";
 "Draft" = "草稿";
@@ -3058,7 +3058,7 @@
 "Couldn't check this FID before rating — %@" = "评价前无法检查此 FID——%@";
 
 /* ---- Views/Panes/RateRecordSheet.swift ---- */
-"You are the %@ of this %@. The protocol ignores a rating from its own %@, so the carve would cost the fee and change nothing." = "你是此%2$@的%1$@。协议会忽略来自其%3$@的评价，因此上链只会白付交易费，不会有任何改变。";
+"You are the %@ of this %@. The protocol ignores a rating from its own %@, so the carve would cost the fee and change nothing." = "%1$@不能评价自己的作品。";
 "This record has no on-chain id yet — it cannot be rated until its publish confirms." = "此记录尚无链上 ID——在其发布确认之前无法评价。";
 "Rate %lld" = "评 %lld 分";
 "Your rating" = "你的评分";
@@ -4251,7 +4251,7 @@
 "%@ is not plain text, Markdown, RTF, Word, OpenDocument or PDF." = "%@ 不是纯文本、Markdown、RTF、Word、OpenDocument 或 PDF。";
 
 /* Publish lists: card Read/View/Play and Rate */
-"Rate…" = "评价…";
+"Rate…" = "评分…";
 "This record carries metadata only — there is nothing to read." = "此记录只有元数据，没有可阅读的内容。";
 "This record carries metadata only — there are no bytes to fetch." = "此记录只有元数据，没有可获取的文件。";
 "Rating sent — tx %@. The average moves once a block confirms it." = "评分已发送——交易 %@。区块确认后平均分才会变动。";
@@ -4321,3 +4321,17 @@
 "Find this FID's declaration by its master %@ on the chain and decrypt its prikey with the master's key? It will also be added to the main FIDs of this vault." = "在链上查找此 FID 对主人 %@ 的声明，并用主人的私钥解密出它的私钥？成功后它也会加入此保险库的主 FID 列表。";
 "Prikey saved. This FID is now also a main FID of this vault." = "私钥已保存，此 FID 已加入此保险库的主 FID 列表。";
 "Prikey saved." = "私钥已保存。";
+
+/* Records button on the Rate sheets and its sheet */
+"Records" = "记录";
+
+/* Cashes chosen for their coin-days: ratings and square updates */
+"No cash chosen yet." = "尚未选择钞票。";
+"Total" = "合计";
+"%@ CD" = "%@ 币天";
+"This identity has no spendable cash." = "此身份没有可花费的钞票。";
+"Couldn't read this identity's cash — %@" = "无法读取此身份的钞票——%@";
+"Choose the cash whose coin-days this rating destroys." = "请选择钞票，其币天将作为此次评分的权重被销毁。";
+"Cash to destroy" = "要销毁币天的钞票";
+"Choose the cash whose coin-days pay for this change." = "请选择钞票，用其币天支付此次修改。";
+"These cashes carry %@ CD; this change has to destroy at least %@." = "所选钞票共 %1$@ 币天；此次修改至少要销毁 %2$@ 币天。";

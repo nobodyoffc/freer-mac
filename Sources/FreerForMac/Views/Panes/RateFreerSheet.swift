@@ -41,28 +41,23 @@ struct RateFreerSheet: View {
 
     @State private var rate: Rate = .good
     @State private var cause = ""
-    @State private var weightText = "1"
+    @State private var pickedCash: [Cash] = []
 
     @State private var quote: ActiveSession.RateQuote?
     @State private var loading = true
     @State private var loadError: String?
 
+    /// The Records sheet: every rating already carved on this subject.
+    @State private var showRecords = false
+
     @State private var carving = false
     @State private var carveError: String?
 
-    /// Coin-days this identity has to spend, as far as the cached cash
-    /// snapshot knows — and nil when it knows nothing, which is not the
-    /// same as zero. A known figure caps the weight so the sheet can
-    /// refuse before the carve does; an unknown one caps nothing, and
-    /// coin selection has the last word either way.
-    @State private var availableCd: Int64?
 
     /// The weight as a number, or nil while the field holds something
     /// that isn't one.
     private var weightCd: Int64? {
-        let trimmed = weightText.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty, trimmed.allSatisfy(\.isNumber) else { return nil }
-        return Int64(trimmed)
+        pickedCash.isEmpty ? nil : CoinDayCashPicker.totalCd(pickedCash)
     }
 
     private var record: Freer? { quote?.freer ?? freer }
@@ -81,11 +76,8 @@ struct RateFreerSheet: View {
         if record == nil {
             return String(localized: "This FID has no on-chain record. FEIP16 only applies a rating to a FID that has one, so the carve would cost the fee and change nothing.")
         }
-        guard let weightCd else { return String(localized: "The weight has to be a whole number of coin-days.") }
+        guard let weightCd else { return String(localized: "Choose the cash whose coin-days this rating destroys.") }
         if weightCd < 1 { return String(localized: "A rating has to destroy at least 1 coin-day to be counted.") }
-        if let availableCd, weightCd > availableCd {
-            return String(localized: "This identity holds about \(Self.grouped(availableCd)) coin-days, which is less than the weight you asked for.")
-        }
         // Asked of the builder rather than estimated: the limit is on
         // encoded bytes, and a counter that guessed would let a cause
         // full of emoji through and refuse one that fits.
@@ -133,6 +125,12 @@ struct RateFreerSheet: View {
             footer
         }
         .frame(width: 560, height: 640)
+        .sheet(isPresented: $showRecords) {
+            FidRatingRecordsSheet(
+                session: session, fid: ratee,
+                onClose: { showRecords = false }
+            )
+        }
         .task { await load() }
     }
 
@@ -180,6 +178,11 @@ struct RateFreerSheet: View {
                     .foregroundStyle(.orange)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+            Button {
+                showRecords = true
+            } label: {
+                Label("Records", systemImage: "list.bullet")
             }
             Spacer(minLength: 8)
             Button("Cancel", action: onCancel).keyboardShortcut(.cancelAction)
@@ -247,52 +250,22 @@ struct RateFreerSheet: View {
         .buttonStyle(.plain)
     }
 
-    /// **The real control on this sheet.** Presets rather than a bare
-    /// field first, because "how many coin-days is a strong opinion" is
-    /// not a question most people can answer cold, and a typo of one
-    /// extra zero here spends ten times the stake.
+    /// **The real control on this sheet.** The user ticks the cashes to
+    /// spend, as on Android, and their coin-days are the weight: one
+    /// FID's single old coin can carry more CD than another's whole
+    /// wallet, so a typed number with fixed presets fit nobody.
     private var weightPanel: some View {
         panel(String(localized: "Weight")) {
-            HStack(spacing: 8) {
-                TextField("", text: $weightText)
-                    .fieldInputStyle()
-                    .frame(width: 110)
-                    .monospacedDigit()
-                Text("coin-days")
-                    .foregroundStyle(.secondary)
-                Spacer()
-                ForEach(Self.presets, id: \.self) { preset in
-                    Button(Self.grouped(preset)) { weightText = String(preset) }
-                        .buttonStyle(.link)
-                        .disabled(availableCd.map { preset > $0 } ?? false)
-                }
-            }
+            CoinDayCashPicker(session: session, picked: $pickedCash)
             caption(
                 String(localized: """
                     A rating's force is the coin-days it destroys — \(rate == .good ? "added to" : "subtracted from") \
                     this FID's reputation, and added to their hot either way. The coin-days are spent, not lent.
                     """)
             )
-            caption(availableNote)
         }
     }
 
-    /// What the vault thinks it can spend, hedged honestly. The cached
-    /// snapshot can be stale and does not know about coins reserved by
-    /// a build in flight, so this reads as "about".
-    private var availableNote: String {
-        guard let availableCd else {
-            return String(localized: """
-                Coin selection takes whole cashes, so it may destroy more than you ask for — \
-                the approval sheet shows the real number before you sign.
-                """)
-        }
-        return String(localized: """
-            This identity holds about \(Self.grouped(availableCd)) coin-days. Selection takes whole \
-            cashes, so it may destroy more than you ask for — the approval sheet shows the real \
-            number before you sign.
-            """)
-    }
 
     private var causePanel: some View {
         panel(String(localized: "Cause (optional)")) {
@@ -322,7 +295,7 @@ struct RateFreerSheet: View {
         panel(String(localized: "What gets carved")) {
             costRow(String(localized: "About"), ratee.elidingMiddle(head: 10, tail: 10))
             costRow(String(localized: "Verdict"), rate == .good ? "good" : "bad")
-            costRow("Coin-days", String(localized: "at least \(weightCd.map(Self.grouped) ?? "—")"))
+            costRow("Coin-days", weightCd.map(Self.grouped) ?? "—")
             costRow(String(localized: "Paid to them"), "nothing")
             caption(
                 String(localized: """
@@ -422,7 +395,6 @@ struct RateFreerSheet: View {
         .foregroundStyle(warning ? Color.orange : Color.red)
     }
 
-    private static let presets: [Int64] = [1, 10, 100, 1_000]
 
     private static func grouped(_ n: Int64) -> String {
         let f = NumberFormatter()
@@ -443,19 +415,6 @@ struct RateFreerSheet: View {
         loading = true
         loadError = nil
         defer { loading = false }
-        // The cached snapshot, not a refresh: this is a hint next to a
-        // field, and making the sheet wait on the network to show it
-        // would be the wrong trade. The carve refreshes for real.
-        // Zero reads as *unknown*, not as a ceiling: an identity whose
-        // cashes have never been fetched on this Mac has an empty
-        // snapshot, and blocking a rating on that would refuse a
-        // perfectly fundable carve. A real zero is caught by coin
-        // selection, which knows.
-        let cached = (try? session.wallet.cachedSnapshot(forAddress: session.liveFid))?
-            .cashes
-            .filter { !$0.pendingSpend }
-            .reduce(Int64(0)) { $0 + ($1.cd ?? 0) }
-        availableCd = (cached ?? 0) > 0 ? cached : nil
         do {
             quote = try await session.quoteRating(of: ratee)
         } catch {
@@ -475,7 +434,8 @@ struct RateFreerSheet: View {
                 ratee: ratee,
                 rate: rate,
                 cause: cause,
-                weightCd: weightCd
+                weightCd: weightCd,
+                inputs: pickedCash
             )
             onDone(txid)
         } catch {
