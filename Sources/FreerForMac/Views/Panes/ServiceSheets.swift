@@ -105,6 +105,20 @@ struct PublishServiceSheet: View {
         _serviceIds = State(initialValue: s?.services ?? [])
         _waiters = State(initialValue: s?.waiters ?? [])
         _pricing = State(initialValue: s?.pricing ?? ServiceFeip.Pricing())
+        _paramsText = State(initialValue: Self.prettyParams(s?.params))
+    }
+
+    /// The record's params, indented for editing. Text that does not
+    /// parse is shown as it is rather than dropped.
+    static func prettyParams(_ text: String?) -> String {
+        guard let text, !text.isEmpty,
+              let object = try? JSONSerialization.jsonObject(with: Data(text.utf8)),
+              let data = try? JSONSerialization.data(
+                  withJSONObject: object,
+                  options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]),
+              let pretty = String(data: data, encoding: .utf8)
+        else { return text ?? "" }
+        return pretty
     }
 
     @State private var stdName: String
@@ -120,6 +134,8 @@ struct PublishServiceSheet: View {
     @State private var serviceIds: [String]
     @State private var waiters: [String]
     @State private var pricing: ServiceFeip.Pricing
+    /// `params` as the user edits it: JSON object text, or blank for none.
+    @State private var paramsText: String
     @State private var names: [String: String] = [:]
 
     @State private var pick: FidPickerRequest?
@@ -152,6 +168,29 @@ struct PublishServiceSheet: View {
         return false
     }
 
+    /// What to carve as `params`: nil when blank.
+    private var paramsValue: String? {
+        let t = paramsText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.isEmpty ? nil : t
+    }
+
+    private var paramsIsBad: Bool {
+        guard paramsValue != nil else { return false }
+        do {
+            _ = try ServiceFeip.parseParams(paramsValue)
+            return false
+        } catch {
+            return true
+        }
+    }
+
+    /// A swap without params is a record the swap hall skips and the swap
+    /// service refuses to run from.
+    private var isSwapWithoutParams: Bool {
+        type.trimmingCharacters(in: .whitespacesAndNewlines).uppercased().hasPrefix("SWAP@")
+            && (try? ServiceFeip.parseParams(paramsValue)) == nil
+    }
+
     private var home: [String: String]? {
         let map = HomeRow.map(from: homeRows)
         return map.isEmpty ? nil : map
@@ -177,12 +216,14 @@ struct PublishServiceSheet: View {
             protocols: protocols.isEmpty ? nil : protocols,
             codes: codes.isEmpty ? nil : codes,
             services: serviceIds.isEmpty ? nil : serviceIds,
-            pricing: pricing
+            pricing: pricing,
+            params: paramsValue
         )
     }
 
     private var canCarve: Bool {
-        !trimmedName.isEmpty && remaining >= 0 && !dealerPubkeyIsBad && session.canSign && !busy
+        !trimmedName.isEmpty && remaining >= 0 && !dealerPubkeyIsBad && !paramsIsBad
+            && session.canSign && !busy
     }
 
     private var heading: String {
@@ -370,6 +411,27 @@ struct PublishServiceSheet: View {
                         }
                     }
 
+                    field(String(localized: "Parameters (params)")) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            TextEditor(text: $paramsText)
+                                .font(.system(.caption, design: .monospaced))
+                                .fieldEditorStyle(minHeight: 70, maxHeight: 220)
+                            if paramsIsBad {
+                                CopyableText(String(localized: "Not a JSON object. Params must look like {\"gTick\":\"fch\", …} or be left empty."))
+                                    .font(.caption2)
+                                    .foregroundStyle(.red)
+                            } else if isSwapWithoutParams {
+                                CopyableText(String(localized: "A swap keeps its whole setup here — ticks, dealer addresses, fees, confirmations. Without params the swap hall does not list it and the swap service cannot run."))
+                                    .font(.caption2)
+                                    .foregroundStyle(.orange)
+                            } else {
+                                Text("The service type's own settings, as a JSON object. Leave empty if the type has none.")
+                                    .font(.caption2)
+                                    .foregroundStyle(.tertiary)
+                            }
+                        }
+                    }
+
                     // Thirteen fields behind a disclosure, because most
                     // services are free and the ones that are not have an
                     // operator who came here on purpose.
@@ -485,6 +547,7 @@ struct PublishServiceSheet: View {
             codes: codes.isEmpty ? nil : codes,
             services: serviceIds.isEmpty ? nil : serviceIds,
             pricing: pricing,
+            params: paramsValue,
             owner: session.liveFid
         )
         if case .draft(let editing) = target {
@@ -527,7 +590,8 @@ struct PublishServiceSheet: View {
                     protocols: protocols.isEmpty ? nil : protocols,
                     codes: codes.isEmpty ? nil : codes,
                     services: serviceIds.isEmpty ? nil : serviceIds,
-                    pricing: pricing
+                    pricing: pricing,
+                    params: paramsValue
                 )
                 onDone(.updated(txid))
                 return
@@ -553,6 +617,7 @@ struct PublishServiceSheet: View {
                 codes: codes.isEmpty ? nil : codes,
                 services: serviceIds.isEmpty ? nil : serviceIds,
                 pricing: pricing,
+                params: paramsValue,
                 draftId: draftId
             )
             onDone(.published(service))

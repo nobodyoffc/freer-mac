@@ -1183,12 +1183,14 @@ struct ServicesView: View {
                 type: draft.type,
                 components: draft.components,
                 ver: draft.ver,
+                dealerPubkey: draft.dealerPubkey,
                 home: draft.home,
                 waiters: draft.waiters,
                 protocols: draft.protocols,
                 codes: draft.codes,
                 services: draft.services,
                 pricing: draft.pricing,
+                params: draft.params,
                 draftId: draft.sid
             )
             report(route, note: String(localized: "Published — tx \(service.sid.elidingMiddle(head: 8, tail: 8)). It shows as On-chain once a block confirms it."), copy: service.sid)

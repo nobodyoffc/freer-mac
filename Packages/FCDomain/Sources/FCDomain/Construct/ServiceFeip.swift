@@ -22,10 +22,17 @@ import FCCore
 ///
 /// **The pricing fields are flat, not nested.** ``Pricing`` groups the
 /// thirteen of them so a call signature stays readable; the JSON puts
-/// every one at the top level of `data`, next to `stdName`. Java has a
-/// `params` object that *looks* like where they would live — they were
-/// moved out of it and it is now always null. This builder does not
-/// emit `params` at all.
+/// every one at the top level of `data`, next to `stdName`. They do not
+/// go into `params`.
+///
+/// **`params` is the service type's own configuration, and it is not
+/// optional for every type.** FAPI services leave it out, but a swap
+/// (`SWAP@No1_NrC7`) keeps its whole setup there — ticks, dealer
+/// addresses, fees, confirmations — and the swap hall and the swap
+/// service itself ignore a record without it. It is carried as an
+/// opaque JSON object: what was read is what is resent. Because an
+/// update replaces the record, an update that dropped it would wipe the
+/// swap's configuration off the chain.
 ///
 /// **Nothing here is encrypted.** A published service record is a public
 /// registration, which is why the carves enforce the OP_RETURN size
@@ -61,6 +68,7 @@ public enum ServiceFeip {
         case noSids
         case rateOutOfRange(Int)
         case tooLarge(bytes: Int)
+        case badParams
 
         public var description: String {
             switch self {
@@ -74,6 +82,8 @@ public enum ServiceFeip {
                 return "ServiceFeip: no service given"
             case .noSids:
                 return "ServiceFeip: no services given"
+            case .badParams:
+                return "ServiceFeip: params must be a JSON object, e.g. {\"gTick\":\"fch\"}, or left empty"
             case .rateOutOfRange(let r):
                 return "ServiceFeip: a rating is 0 to 5, not \(r)"
             case .tooLarge(let bytes):
@@ -217,14 +227,15 @@ public enum ServiceFeip {
         protocols: [String]? = nil,
         codes: [String]? = nil,
         services: [String]? = nil,
-        pricing: Pricing = .init()
+        pricing: Pricing = .init(),
+        params: String? = nil
     ) throws -> String {
         var dict: [String: Any] = ["op": Op.publish.rawValue]
-        fill(&dict, stdName: stdName, localNames: localNames, desc: desc,
+        try fill(&dict, stdName: stdName, localNames: localNames, desc: desc,
              type: type, components: components, ver: ver,
              dealerPubkey: dealerPubkey, home: home, waiters: waiters,
              protocols: protocols, codes: codes, services: services,
-             pricing: pricing)
+             pricing: pricing, params: params)
         return try jsonString(dict)
     }
 
@@ -250,15 +261,16 @@ public enum ServiceFeip {
         protocols: [String]? = nil,
         codes: [String]? = nil,
         services: [String]? = nil,
-        pricing: Pricing = .init()
+        pricing: Pricing = .init(),
+        params: String? = nil
     ) throws -> String {
         guard !sid.isEmpty else { throw Failure.noSid }
         var dict: [String: Any] = ["op": Op.update.rawValue, "sid": sid]
-        fill(&dict, stdName: stdName, localNames: localNames, desc: desc,
+        try fill(&dict, stdName: stdName, localNames: localNames, desc: desc,
              type: type, components: components, ver: ver,
              dealerPubkey: dealerPubkey, home: home, waiters: waiters,
              protocols: protocols, codes: codes, services: services,
-             pricing: pricing)
+             pricing: pricing, params: params)
         return try jsonString(dict)
     }
 
@@ -337,7 +349,8 @@ public enum ServiceFeip {
         protocols: [String]? = nil,
         codes: [String]? = nil,
         services: [String]? = nil,
-        pricing: Pricing = .init()
+        pricing: Pricing = .init(),
+        params: String? = nil
     ) throws -> String {
         guard !stdName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw Failure.emptyStdName
@@ -346,7 +359,8 @@ public enum ServiceFeip {
         return try sized(envelope(opJson: publishOp(
             stdName: stdName, localNames: localNames, desc: desc, type: type,
             components: components, ver: ver, dealerPubkey: dealerPubkey, home: home, waiters: waiters,
-            protocols: protocols, codes: codes, services: services, pricing: pricing
+            protocols: protocols, codes: codes, services: services, pricing: pricing,
+            params: params
         )))
     }
 
@@ -365,7 +379,8 @@ public enum ServiceFeip {
         protocols: [String]? = nil,
         codes: [String]? = nil,
         services: [String]? = nil,
-        pricing: Pricing = .init()
+        pricing: Pricing = .init(),
+        params: String? = nil
     ) throws -> String {
         guard !stdName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw Failure.emptyStdName
@@ -375,7 +390,7 @@ public enum ServiceFeip {
             sid: sid, stdName: stdName, localNames: localNames, desc: desc,
             type: type, components: components, ver: ver, dealerPubkey: dealerPubkey, home: home,
             waiters: waiters, protocols: protocols, codes: codes,
-            services: services, pricing: pricing
+            services: services, pricing: pricing, params: params
         )))
     }
 
@@ -423,23 +438,26 @@ public enum ServiceFeip {
         protocols: [String]? = nil,
         codes: [String]? = nil,
         services: [String]? = nil,
-        pricing: Pricing = .init()
+        pricing: Pricing = .init(),
+        params: String? = nil
     ) -> Int {
         let probe = desc.isEmpty ? "x" : desc
+        // Bad params text is the sheet's to report; count the rest without it.
+        let countedParams = (try? parseParams(params)) == nil ? nil : params
         let op: String?
         if let sid, !sid.isEmpty {
             op = try? updateOp(
                 sid: sid, stdName: stdName, localNames: localNames, desc: probe,
                 type: type, components: components, ver: ver, dealerPubkey: dealerPubkey, home: home,
                 waiters: waiters, protocols: protocols, codes: codes,
-                services: services, pricing: pricing
+                services: services, pricing: pricing, params: countedParams
             )
         } else {
             op = try? publishOp(
                 stdName: stdName, localNames: localNames, desc: probe,
                 type: type, components: components, ver: ver, dealerPubkey: dealerPubkey, home: home,
                 waiters: waiters, protocols: protocols, codes: codes,
-                services: services, pricing: pricing
+                services: services, pricing: pricing, params: countedParams
             )
         }
         let json = op.map { envelope(opJson: $0) } ?? ""
@@ -484,8 +502,8 @@ public enum ServiceFeip {
         stdName: String?, localNames: [String: String]?, desc: String?,
         type: String?, components: [String]?, ver: String?,
         dealerPubkey: String?, home: [String: String]?, waiters: [String]?, protocols: [String]?,
-        codes: [String]?, services: [String]?, pricing: Pricing
-    ) {
+        codes: [String]?, services: [String]?, pricing: Pricing, params: String?
+    ) throws {
         func put(_ key: String, _ value: String?) {
             guard let value else { return }
             let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -518,6 +536,21 @@ public enum ServiceFeip {
         putList("codes", codes)
         putList("services", services)
         for (key, value) in pricing.wirePairs { dict[key] = value }
+        if let object = try parseParams(params) { dict["params"] = object }
+    }
+
+    /// `params` text → the JSON object to carve. Blank (or `{}`) is nil:
+    /// nothing is sent. Anything that is not a JSON object throws
+    /// ``Failure/badParams`` — the chain record expects an object, and a
+    /// bare string or list there is a record the swap hall cannot read.
+    public static func parseParams(_ text: String?) throws -> [String: Any]? {
+        guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !text.isEmpty else { return nil }
+        guard let object = try? JSONSerialization.jsonObject(with: Data(text.utf8)),
+              let dict = object as? [String: Any] else {
+            throw Failure.badParams
+        }
+        return dict.isEmpty ? nil : dict
     }
 
     /// The indexer derives the dealer's FID from this key, and a key it

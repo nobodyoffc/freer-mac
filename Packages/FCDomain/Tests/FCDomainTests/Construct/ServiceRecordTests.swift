@@ -296,10 +296,9 @@ final class ServiceRecordTests: XCTestCase {
         }
     }
 
-    /// The prices go next to `stdName`, not inside a `params` object —
-    /// Java moved them out of `params` and never moved them back, and
-    /// `params` is now always null.
-    func testPricingIsCarvedFlatAndParamsIsNeverSent() throws {
+    /// The prices go next to `stdName`, not inside a `params` object, and
+    /// a record that has no params sends none.
+    func testPricingIsCarvedFlatAndParamsIsNotSentWhenAbsent() throws {
         let op = try ServiceFeip.publishOp(
             stdName: "DOCK@ME",
             pricing: .init(
@@ -311,6 +310,59 @@ final class ServiceRecordTests: XCTestCase {
         XCTAssertTrue(op.contains(#""maxDataSize":"262144""#))
         XCTAssertFalse(op.contains(#""params""#))
         XCTAssertFalse(op.contains(#""pricing""#), "Pricing is a Swift grouping, not a wire key")
+    }
+
+    // MARK: - params (a swap's whole configuration)
+
+    private let swapParams = #"{"gAddr":"F9iekgZQX3HVzLUfoRL9SpEJg2YUwgswap","gTick":"fch","mTick":"doge","serviceFee":"0.002","swapFee":"0.008"}"#
+
+    /// An update resends the record, so an update that dropped params
+    /// wiped a swap's configuration off the chain.
+    func testUpdateCarriesParamsAsAJsonObject() throws {
+        let op = try ServiceFeip.updateOp(sid: "s", stdName: "CashSwap-FCH/DOGE",
+                                          type: "SWAP@No1_NrC7", params: swapParams)
+        let data = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(op.utf8)) as? [String: Any])
+        let params = try XCTUnwrap(data["params"] as? [String: Any], "params must be an object, not a string")
+        XCTAssertEqual(params["gTick"] as? String, "fch")
+        XCTAssertEqual(params["swapFee"] as? String, "0.008")
+        XCTAssertEqual(params["gAddr"] as? String, "F9iekgZQX3HVzLUfoRL9SpEJg2YUwgswap")
+    }
+
+    func testPublishCarriesParamsToo() throws {
+        let op = try ServiceFeip.publishOp(stdName: "S", params: swapParams)
+        XCTAssertTrue(op.contains(#""params":{"#))
+    }
+
+    func testParamsThatAreNotAnObjectAreRefused() {
+        for bad in ["[1,2]", "\"text\"", "{not json", "42"] {
+            XCTAssertThrowsError(try ServiceFeip.updateCarve(sid: "s", stdName: "S", params: bad), bad)
+        }
+        XCTAssertNoThrow(try ServiceFeip.updateCarve(sid: "s", stdName: "S", params: "  "))
+        XCTAssertFalse(try ServiceFeip.updateOp(sid: "s", stdName: "S", params: "{}").contains("params"))
+    }
+
+    /// What the indexer returns is what an update resends.
+    func testParamsReadFromTheIndexerRoundTripIntoAnUpdate() throws {
+        let wire = #"{"id":"s1","stdName":"CashSwap-FCH/DOGE","type":"SWAP@No1_NrC7","params":"# + swapParams + "}"
+        let service = try JSONDecoder().decode(Service.self, from: Data(wire.utf8))
+        let text = try XCTUnwrap(service.params)
+        XCTAssertEqual(try XCTUnwrap(ServiceFeip.parseParams(text))["mTick"] as? String, "doge")
+
+        // The local cache stores params as text and must read it back.
+        let cached = try JSONDecoder().decode(Service.self, from: JSONEncoder().encode(service))
+        XCTAssertEqual(cached.params, service.params)
+
+        let op = try ServiceFeip.updateOp(sid: service.sid, stdName: "CashSwap-FCH/DOGE", params: cached.params)
+        let data = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(op.utf8)) as? [String: Any])
+        let resent = try XCTUnwrap(data["params"] as? [String: Any])
+        let original = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(swapParams.utf8)) as? [String: Any])
+        XCTAssertEqual(NSDictionary(dictionary: resent), NSDictionary(dictionary: original))
+    }
+
+    func testARecordWithNoParamsReadsAsNone() throws {
+        for wire in [#"{"id":"s"}"#, #"{"id":"s","params":null}"#, #"{"id":"s","params":{}}"#] {
+            XCTAssertNil(try JSONDecoder().decode(Service.self, from: Data(wire.utf8)).params, wire)
+        }
     }
 
     func testEveryPricingFieldReachesTheWire() throws {

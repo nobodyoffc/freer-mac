@@ -117,6 +117,15 @@ public struct Service: Codable, Equatable, Sendable, Identifiable {
     public var maxDataSize: String?
     public var dataExpiresInDays: String?
 
+    // MARK: - type-specific configuration
+
+    /// The service type's own settings as compact JSON object text, or
+    /// nil when the record has none. A swap (`SWAP@No1_NrC7`) keeps its
+    /// whole setup here — ticks, dealer addresses, fees, confirmations —
+    /// and is unusable without it. Kept opaque, so an update resends
+    /// exactly what was read; see ``ServiceFeip``.
+    public var params: String?
+
     // MARK: - ownership and chain state
 
     /// The FID that published it, and the only one that can `update`,
@@ -168,6 +177,7 @@ public struct Service: Codable, Equatable, Sendable, Identifiable {
         case minPayment, pricePerRequest, sessionDays
         case consumeViaShare, orderViaShare, currency, minCredit
         case maxDataSize, dataExpiresInDays
+        case params
         case owner, birthTime, birthHeight
         case lastTxId, lastTime, lastHeight
         case tCdd, tRate, active, closed, closeStatement
@@ -202,6 +212,7 @@ public struct Service: Codable, Equatable, Sendable, Identifiable {
         minCredit: String? = nil,
         maxDataSize: String? = nil,
         dataExpiresInDays: String? = nil,
+        params: String? = nil,
         owner: String? = nil,
         birthTime: Int64? = nil,
         birthHeight: Int64? = nil,
@@ -244,6 +255,7 @@ public struct Service: Codable, Equatable, Sendable, Identifiable {
         self.minCredit = minCredit
         self.maxDataSize = maxDataSize
         self.dataExpiresInDays = dataExpiresInDays
+        self.params = params
         self.owner = owner
         self.birthTime = birthTime
         self.birthHeight = birthHeight
@@ -292,6 +304,7 @@ public struct Service: Codable, Equatable, Sendable, Identifiable {
         minCredit = try Self.looseString(c, .minCredit)
         maxDataSize = try Self.looseString(c, .maxDataSize)
         dataExpiresInDays = try Self.looseString(c, .dataExpiresInDays)
+        params = Self.paramsText(c)
         owner = try c.decodeIfPresent(String.self, forKey: .owner)
         birthTime = try c.decodeIfPresent(Int64.self, forKey: .birthTime)
         birthHeight = try c.decodeIfPresent(Int64.self, forKey: .birthHeight)
@@ -318,6 +331,61 @@ public struct Service: Codable, Equatable, Sendable, Identifiable {
         if let i = try? c.decodeIfPresent(Int64.self, forKey: key) { return String(i) }
         if let d = try? c.decodeIfPresent(Double.self, forKey: key) { return String(d) }
         return nil
+    }
+
+    /// `params` as compact JSON text. The indexer sends a JSON object; the
+    /// local cache stores the text. Anything else — null, an empty
+    /// object, a value that is not an object — reads as no params.
+    private static func paramsText(_ c: KeyedDecodingContainer<CodingKeys>) -> String? {
+        if let text = try? c.decodeIfPresent(String.self, forKey: .params) {
+            return (try? ServiceFeip.parseParams(text)) == nil ? nil : text
+        }
+        guard let value = try? c.decodeIfPresent(JSONAny.self, forKey: .params),
+              let object = value.value as? [String: Any], !object.isEmpty,
+              let data = try? JSONSerialization.data(
+                  withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes]),
+              let text = String(data: data, encoding: .utf8)
+        else { return nil }
+        return text
+    }
+
+    /// Any JSON value, decoded into Foundation types for
+    /// `JSONSerialization`. Numbers stay `Decimal` so a value such as
+    /// `0.008` is not resent as `0.0080000000000000002`.
+    private struct JSONAny: Decodable {
+        let value: Any
+
+        init(from decoder: Decoder) throws {
+            if var array = try? decoder.unkeyedContainer() {
+                var items: [Any] = []
+                while !array.isAtEnd { items.append(try array.decode(JSONAny.self).value) }
+                value = items
+                return
+            }
+            if let object = try? decoder.container(keyedBy: AnyKey.self) {
+                var dict: [String: Any] = [:]
+                for key in object.allKeys {
+                    dict[key.stringValue] = try object.decode(JSONAny.self, forKey: key).value
+                }
+                value = dict
+                return
+            }
+            let single = try decoder.singleValueContainer()
+            if single.decodeNil() { value = NSNull() }
+            else if let b = try? single.decode(Bool.self) { value = b }
+            else if let s = try? single.decode(String.self) { value = s }
+            else if let d = try? single.decode(Decimal.self) { value = NSDecimalNumber(decimal: d) }
+            else {
+                throw DecodingError.dataCorruptedError(in: single, debugDescription: "Unsupported JSON value")
+            }
+        }
+    }
+
+    private struct AnyKey: CodingKey {
+        let stringValue: String
+        let intValue: Int? = nil
+        init?(stringValue: String) { self.stringValue = stringValue }
+        init?(intValue: Int) { return nil }
     }
 
     /// A list field that may have arrived as a bare string — the shape
@@ -524,13 +592,15 @@ public struct Service: Codable, Equatable, Sendable, Identifiable {
         protocols: [String]? = nil,
         codes: [String]? = nil,
         services: [String]? = nil,
-        pricing: ServiceFeip.Pricing = .init()
+        pricing: ServiceFeip.Pricing = .init(),
+        params: String? = nil
     ) -> String {
         let detail = (try? ServiceFeip.publishOp(
             stdName: stdName, localNames: localNames, desc: desc, type: type,
             components: components, ver: ver, dealerPubkey: dealerPubkey,
             home: home, waiters: waiters,
-            protocols: protocols, codes: codes, services: services, pricing: pricing
+            protocols: protocols, codes: codes, services: services, pricing: pricing,
+            params: params
         )) ?? "\(stdName ?? "")\u{1F}\(type ?? "")\u{1F}\(ver ?? "")"
         return Hex.encode(Hash.doubleSha256(Data(detail.utf8)))
     }
@@ -552,6 +622,7 @@ public struct Service: Codable, Equatable, Sendable, Identifiable {
         codes: [String]? = nil,
         services: [String]? = nil,
         pricing: ServiceFeip.Pricing = .init(),
+        params: String? = nil,
         owner: String
     ) -> Service {
         // Trimmed as well as emptied, because ``ServiceFeip`` trims when
@@ -574,6 +645,8 @@ public struct Service: Codable, Equatable, Sendable, Identifiable {
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .flatMap { $0.isEmpty ? nil : $0 }
         let clean = pricing.pruned
+        let cleanParams = (try? ServiceFeip.parseParams(params)) == nil
+            ? nil : params?.trimmingCharacters(in: .whitespacesAndNewlines)
         var draft = Service(
             stdName: stdName,
             localNames: cleanLocalNames,
@@ -588,6 +661,7 @@ public struct Service: Codable, Equatable, Sendable, Identifiable {
             protocols: cleanProtocols,
             codes: cleanCodes,
             services: cleanServices,
+            params: cleanParams,
             owner: owner,
             closed: false,
             onChain: false,
@@ -595,7 +669,7 @@ public struct Service: Codable, Equatable, Sendable, Identifiable {
                 stdName: stdName, localNames: cleanLocalNames, desc: desc,
                 type: type, components: cleanComponents, ver: ver,
                 dealerPubkey: cleanDealerPubkey, home: cleanHome, waiters: cleanWaiters, protocols: cleanProtocols,
-                codes: cleanCodes, services: cleanServices, pricing: clean
+                codes: cleanCodes, services: cleanServices, pricing: clean, params: cleanParams
             )
         )
         draft.applyPricing(clean)

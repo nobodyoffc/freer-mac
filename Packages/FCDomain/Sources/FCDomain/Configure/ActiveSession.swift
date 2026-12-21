@@ -4707,18 +4707,20 @@ public final class ActiveSession {
         codes: [String]? = nil,
         services serviceIds: [String]? = nil,
         pricing: ServiceFeip.Pricing = .init(),
+        params: String? = nil,
         draftId: String? = nil,
         feePerByte: Int64 = 1,
         timeoutMs: Int = 10_000
     ) async throws -> Service {
         let priv = try livePrikey()
         // Throws before anything is broadcast when the registration is
-        // too big for an OP_RETURN.
+        // too big for an OP_RETURN, or params is not a JSON object.
         let feipJson = try ServiceFeip.publishCarve(
             stdName: stdName, localNames: localNames, desc: desc, type: type,
             components: components, ver: ver, dealerPubkey: dealerPubkey,
             home: home, waiters: waiters,
-            protocols: protocols, codes: codes, services: serviceIds, pricing: pricing
+            protocols: protocols, codes: codes, services: serviceIds, pricing: pricing,
+            params: params
         )
         let result = try await wallet.carve(
             fromAddress: liveFid, privkey: priv,
@@ -4758,6 +4760,7 @@ public final class ActiveSession {
             protocols: cleanList(protocols),
             codes: cleanList(codes),
             services: cleanList(serviceIds),
+            params: (try? ServiceFeip.parseParams(params)) == nil ? nil : clean(params),
             owner: liveFid,
             birthTime: now,
             lastTxId: txid,
@@ -4785,6 +4788,10 @@ public final class ActiveSession {
     /// resolving that SID stops finding it. The edit form loads the
     /// current record and submits all of it.
     ///
+    /// **That includes `params`.** A swap's whole configuration lives
+    /// there; pass the record's ``Service/params`` back unless the user
+    /// changed it.
+    ///
     /// The SID does not change: `update` names the record by `sid` and
     /// the chain keeps the original publish txid as its id. Only
     /// ``Service/lastTxId`` moves.
@@ -4804,6 +4811,7 @@ public final class ActiveSession {
         codes: [String]? = nil,
         services serviceIds: [String]? = nil,
         pricing: ServiceFeip.Pricing = .init(),
+        params: String? = nil,
         feePerByte: Int64 = 1,
         timeoutMs: Int = 10_000
     ) async throws -> String {
@@ -4813,7 +4821,7 @@ public final class ActiveSession {
             type: type, components: components, ver: ver,
             dealerPubkey: dealerPubkey, home: home,
             waiters: waiters, protocols: protocols, codes: codes,
-            services: serviceIds, pricing: pricing
+            services: serviceIds, pricing: pricing, params: params
         )
         let result = try await wallet.carve(
             fromAddress: liveFid, privkey: priv,
