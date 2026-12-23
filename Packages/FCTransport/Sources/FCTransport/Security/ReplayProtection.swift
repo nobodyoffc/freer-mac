@@ -186,6 +186,8 @@ private final class PacketWindow {
     /// Updates the recorded session epoch and resets the bitmap if the
     /// peer has restarted. Returns `true` iff a restart was detected.
     func detectAndHandleSessionEpochChange(newEpoch: Int64) -> Bool {
+        // Zero is the wire's "unknown", never a change.
+        if newEpoch == 0 { return false }
         if sessionEpoch == 0 {
             sessionEpoch = newEpoch
             return false

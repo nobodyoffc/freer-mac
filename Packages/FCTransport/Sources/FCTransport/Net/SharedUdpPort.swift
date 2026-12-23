@@ -54,7 +54,7 @@ public final class SharedUdpPort: @unchecked Sendable {
             self.remote = remote
             self.port = port
             var captured: AsyncStream<FudpConnection.Datagram>.Continuation!
-            datagrams = AsyncStream { captured = $0 }
+            datagrams = AsyncStream(bufferingPolicy: .bufferingOldest(FudpConnection.maxQueuedDatagrams)) { captured = $0 }
             continuation = captured
         }
 

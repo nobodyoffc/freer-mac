@@ -40,7 +40,7 @@ public final class TcpDatagramTransport: DatagramTransport, @unchecked Sendable 
     public init(host: String, port: UInt16, connectTimeoutMs: Int = TcpDatagramTransport.defaultConnectTimeoutMs) async throws {
         guard let nwPort = NWEndpoint.Port(rawValue: port) else { throw Failure.invalidPort(port) }
         var captured: AsyncStream<FudpConnection.Datagram>.Continuation!
-        datagrams = AsyncStream { captured = $0 }
+        datagrams = AsyncStream(bufferingPolicy: .bufferingOldest(FudpConnection.maxQueuedDatagrams)) { captured = $0 }
         continuation = captured
         let tcp = NWProtocolTCP.Options()
         tcp.noDelay = true

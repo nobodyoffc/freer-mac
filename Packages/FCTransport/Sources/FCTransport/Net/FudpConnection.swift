@@ -69,6 +69,11 @@ public final class FudpConnection: DatagramTransport, @unchecked Sendable {
     /// early after wake.
     public static let defaultConnectTimeoutMs = 5_000
 
+    /// Packets a transport holds for a client that has fallen behind.
+    /// Past this it drops new ones, as a full socket buffer would, and
+    /// the peer retransmits: a flood must not grow memory without limit.
+    static let maxQueuedDatagrams = 8_192
+
     public let datagrams: AsyncStream<Datagram>
 
     private let queue = DispatchQueue(label: "fudp.connection", qos: .userInitiated)
@@ -103,7 +108,7 @@ public final class FudpConnection: DatagramTransport, @unchecked Sendable {
         let endpoint = NWEndpoint.hostPort(host: NWEndpoint.Host(host), port: nwPort)
 
         var captured: AsyncStream<Datagram>.Continuation!
-        self.datagrams = AsyncStream { continuation in
+        self.datagrams = AsyncStream(bufferingPolicy: .bufferingOldest(FudpConnection.maxQueuedDatagrams)) { continuation in
             captured = continuation
         }
         self.continuation = captured

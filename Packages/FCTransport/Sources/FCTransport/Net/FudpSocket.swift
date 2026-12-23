@@ -72,7 +72,7 @@ public final class FudpSocket: @unchecked Sendable {
 
     public init() {
         var captured: AsyncStream<Datagram>.Continuation!
-        self.datagrams = AsyncStream { continuation in
+        self.datagrams = AsyncStream(bufferingPolicy: .bufferingOldest(FudpConnection.maxQueuedDatagrams)) { continuation in
             captured = continuation
         }
         self.datagramContinuation = captured

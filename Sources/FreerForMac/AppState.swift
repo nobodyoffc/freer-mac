@@ -1618,6 +1618,7 @@ final class AppState {
         // `bootstrapFromUrl` does before building its client. The
         // discovery is repeated on every reconnect because a server
         // that moved may also have re-keyed.
+        let homeServices = session.homeServices
         let connect: @Sendable (String) async throws -> any FapiCalling = { url in
             guard let endpoint = FudpUrl.hostPort(url) else {
                 throw DockConnectFailure.unusableUrl(url)
@@ -1626,6 +1627,13 @@ final class AppState {
                 let peerPubkey = try await FudpDiscovery.discoverPubkey(
                     host: endpoint.host, port: endpoint.port
                 )
+                // The HELLO reply is plaintext, so anyone on the path can
+                // answer it. Where the service record is known, the key
+                // must be the one it names.
+                let service = await homeServices.cachedService(url: url)
+                if case .mismatch(let expected) = HomeBase.verify(helloPubkey: peerPubkey, against: service) {
+                    throw DockConnectFailure.wrongKey(url: url, expected: expected)
+                }
                 return try await FudpClient(
                     host: endpoint.host,
                     port: endpoint.port,
@@ -2129,11 +2137,14 @@ struct BaseProbeFailure: Error, CustomStringConvertible {
 /// Why a DOCK we were asked to reach could not be connected to.
 enum DockConnectFailure: Error, CustomStringConvertible {
     case unusableUrl(String)
+    case wrongKey(url: String, expected: String)
 
     var description: String {
         switch self {
         case .unusableUrl(let url):
             return String(localized: "DOCK address '\(url)' does not name a host we can reach")
+        case .wrongKey(let url, let expected):
+            return String(localized: "The server at \(url) answered with a key its service record does not name (expected \(expected))")
         }
     }
 }

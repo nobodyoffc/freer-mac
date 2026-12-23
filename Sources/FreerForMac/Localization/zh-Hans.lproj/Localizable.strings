@@ -498,6 +498,7 @@
 "Your home BASE %@ has no service record with an address on the chain." = "你的 home BASE %@ 在链上没有带地址的服务记录。";
 "The server at %@ does not hold the key your home BASE's record names." = "位于 %@ 的服务器不持有你的 home BASE 记录所指定的密钥。";
 "Your home BASE %@ is not answering, so this Mac stays on %@." = "你的 home BASE %@ 没有响应，因此这台 Mac 继续使用 %@。";
+"The server at %@ answered with a key its service record does not name (expected %@)" = "位于 %@ 的服务器返回的密钥与其服务记录不符（应为 %@）";
 "The server at %@ answered with a key its service record does not name. This Mac did not switch to it." = "位于 %@ 的服务器返回的密钥与其服务记录不符。这台 Mac 没有切换过去。";
 "Your home BASE's service record names no dealer, so its key cannot be checked. This Mac did not switch to it." = "你的 home BASE 的服务记录没有指定掌柜，无法核对其密钥。这台 Mac 没有切换过去。";
 "Your home BASE %@ did not pass a health check (%@), so this Mac stays on %@." = "你的 home BASE %@ 未通过健康检查（%@），因此这台 Mac 继续使用 %@。";

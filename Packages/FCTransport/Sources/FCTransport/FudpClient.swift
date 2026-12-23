@@ -45,6 +45,8 @@ public final class FudpClient: @unchecked Sendable {
         /// The reply stopped making progress (stuck behind a lost packet)
         /// and was dropped.
         case replyStalled
+        /// The peer sent CONNECTION_CLOSE while this was in progress.
+        case closedByPeer(errorCode: UInt64, reason: String)
         case unexpectedSenderPubkey(got: Data, expected: Data)
         case underlying(Error)
 
@@ -56,6 +58,7 @@ public final class FudpClient: @unchecked Sendable {
             case .sendStalled(let why):                  return "FudpClient: send stalled — \(why)"
             case let .stoppedByPeer(streamId, code):     return "FudpClient: the peer dropped stream \(streamId) before it arrived in full (STOP_SENDING, error \(code))"
             case .replyStalled:                          return "FudpClient: the reply stopped making progress and was dropped"
+            case let .closedByPeer(code, reason):        return "FudpClient: the peer closed the connection (error \(code)) \(reason)"
             case let .unexpectedSenderPubkey(got, exp):  return "FudpClient: peer pubkey mismatch (\(got.prefix(4).hex)…  vs \(exp.prefix(4).hex)…)"
             case .underlying(let e):                     return "FudpClient: \(e)"
             }
@@ -173,6 +176,11 @@ public final class FudpClient: @unchecked Sendable {
     /// without it a captured packet verifies exactly as well the second
     /// time as the first.
     private let replay = ReplayProtection.withDefaults()
+
+    /// Newest timestamp accepted from the peer (pump-task-confined).
+    private var newestPeerTimestamp: Int64 = 0
+    /// CONNECTION_CLOSE frames taken: a send running across one ends.
+    private var peerCloseCount = 0
 
     /// `Max Remote Streams` from FUDP2V1's flow-control table.
     private static let maxConcurrentInboundStreams = 100
@@ -439,7 +447,7 @@ public final class FudpClient: @unchecked Sendable {
         guard !frames.isEmpty else { return }
         var outcome = DatagramResult.sent
         do {
-            try await sendPacket(frameBytes: await withPendingAck(frames), trackedFrames: [], hasDatagram: true)
+            try await sendPacket(frameBytes: await withPendingAck(frames), trackedFrames: [])
         } catch {
             log("datagram packet not sent: \(error)")
             outcome = .bufferFull
@@ -705,6 +713,7 @@ public final class FudpClient: @unchecked Sendable {
 
         var offset: UInt64 = 0
         var sent: Int64 = 0
+        let closesBefore = withStateLock { peerCloseCount }
 
         // **An empty payload is a payload.** Nothing to chunk means the
         // loop below breaks on its first turn and falls through to the
@@ -767,6 +776,9 @@ public final class FudpClient: @unchecked Sendable {
                 }
             }
 
+            guard withStateLock({ peerCloseCount }) == closesBefore else {
+                throw Failure.closedByPeer(errorCode: 0, reason: "while stream \(streamId) was being sent")
+            }
             let frame = StreamFrame(streamId: streamId, offset: offset, data: chunk, fin: isLast)
             offset += UInt64(chunk.count)
             try await sendDataPacket(streamFrames: [frame])
@@ -1013,74 +1025,69 @@ public final class FudpClient: @unchecked Sendable {
         }
         log("payload ts=\(parsed.timestamp ?? -1) epoch=\(parsed.sessionEpoch ?? -1) frames=\(parsed.frames.count)")
 
-        connection.touch()
-
-        // **The peer's connection id is a routing key, not a gate.**
-        // FUDP1V1 makes it primary for resolving a packet to a
-        // connection and requires that a *changed* id be read as the
-        // peer having rebuilt its connection — fresh packet numbers,
-        // fresh stream ids — and so as a reason to reset our receive
-        // state. Rejecting the packet instead is what the path-migration
-        // revision was written to stop: it turned a mid-transfer NAT
-        // rebind into every subsequent request timing out.
-        if connection.observeRemoteConnectionId(header.connectionId) {
-            log("peer rebuilt its connection (remote connId now \(header.connectionId)) — resetting connection state")
-            resetStateForPeerRestart()
+        // **Nothing below may change state until the packet is known to be
+        // new** (FUDP4V1). A captured packet decrypts as well the second
+        // time as the first, and a changed connection id or epoch resets
+        // this connection, so acting on either before the replay check
+        // let anyone who had recorded one packet reset it at will.
+        let boundId = connection.remoteConnectionId
+        guard let timestamp = parsed.timestamp else {
+            handleUnstampedPacket(header: header, frames: parsed.frames, boundId: boundId)
+            return
         }
 
-        // FUDP4V1: the epoch rides in the plaintext only until the peer
-        // has seen it acknowledged, after which the flag is cleared to
-        // save eight bytes a packet. A packet without it is not a peer
-        // claiming epoch zero — zero is the wire's "unknown" — so the
-        // established value stands in. Feeding the replay window a
-        // literal zero would read as an epoch change and reset the
-        // window on every packet after the flag goes away, which is the
-        // `incomingEpoch = conn.getSessionEpoch()` fallback in both
-        // reference implementations.
-        var incomingEpoch = parsed.sessionEpoch ?? 0
-        if incomingEpoch == 0 { incomingEpoch = connection.peerSessionEpoch }
-        if let epoch = parsed.sessionEpoch { connection.observePeerEpoch(epoch) }
+        // FUDP1V1: a changed connection id means the peer rebuilt its
+        // connection, never that the packet should be rejected. FUDP4V1:
+        // a changed epoch means it restarted; an absent epoch, or zero,
+        // is "unknown" and never a change.
+        let epoch = parsed.sessionEpoch ?? 0
+        let knownEpoch = connection.peerSessionEpoch
+        let rebuilt = boundId != nil && boundId != header.connectionId
+        let restarted = epoch != 0 && knownEpoch != 0 && epoch != knownEpoch
+        // Left over from a connection the peer has since replaced: late,
+        // or replayed after its window was evicted or reset.
+        if rebuilt || restarted, timestamp < newestPeerTimestamp {
+            log("dropping packet \(header.packetNumber) from an earlier peer connection")
+            return
+        }
 
-        switch replay.checkAndRecord(
-            connectionId: connection.connectionId,
+        // Windows are kept by the peer's connection id and outlive a
+        // rebuild, so the old connection's packets stay recognisable.
+        let verdict = replay.checkAndRecord(
+            connectionId: header.connectionId,
             packetNumber: header.packetNumber,
-            timestamp: parsed.timestamp ?? ReplayProtection.currentTimeMillis(),
-            sessionEpoch: incomingEpoch
-        ) {
-        case .ok:
+            timestamp: timestamp,
+            sessionEpoch: epoch
+        )
+        switch verdict {
+        case .ok, .peerRestart:
             break
-        case .peerRestart:
-            // The window has already reset itself; ours has to follow,
-            // or the restarted peer's stream ids are dropped by
-            // tombstones its previous life left behind (FUDP2V1
-            // §Stream Retirement).
-            log("peer restart detected (epoch \(incomingEpoch)) — resetting connection state")
-            resetStateForPeerRestart()
-            if let epoch = parsed.sessionEpoch { connection.observePeerEpoch(epoch) }
         case .invalidTimestamp:
-            // **Drop it; do not tear the connection down.** Both
-            // reference implementations answer this with a
-            // CONNECTION_CLOSE, and that hands anyone who can capture
-            // one genuine packet a connection reset they can replay at
-            // will: the packet authenticates because it is real, and
-            // sixty seconds later its timestamp is out of tolerance by
-            // arithmetic. FUDP4V1 allows the quieter reading — "other
-            // implementations MAY drop silently" — and a packet we will
-            // not act on is not grounds for ending a working session.
-            log("dropping packet with out-of-tolerance timestamp \(parsed.timestamp ?? -1)")
+            // Drop it without tearing the connection down: a packet we
+            // will not act on is no grounds for ending a working session.
+            log("dropping packet with out-of-tolerance timestamp \(timestamp)")
             return
         case .duplicate:
-            // **Drop it silently, and do not ACK it.** FUDP4V1 is
-            // explicit ("SHOULD NOT send any response to duplicate
-            // packets") and the reason holds on inspection: a packet
-            // number is allocated fresh on every send in all three
-            // implementations, retransmissions included, so a repeated
-            // number is never the peer retrying — it is a duplicated
-            // datagram or a replay. Answering it feeds an attacker-
-            // chosen packet number back into the ACK generator, whose
-            // retention prune assumes receive times ascend with packet
-            // numbers.
+            // Drop it silently, and do not ACK it (FUDP4V1). A packet
+            // number is fresh on every send, retransmissions included,
+            // so a repeat is a duplicated datagram or a replay.
             log("dropping replayed packet \(header.packetNumber)")
+            return
+        }
+
+        connection.touch()
+        newestPeerTimestamp = max(newestPeerTimestamp, timestamp)
+        if rebuilt || restarted || verdict == .peerRestart {
+            log("peer rebuilt its connection or restarted (connId \(header.connectionId), epoch \(epoch)) — resetting connection state")
+            resetStateForPeerRestart()
+        }
+        _ = connection.observeRemoteConnectionId(header.connectionId)
+        if epoch != 0 { connection.observePeerEpoch(epoch) }
+
+        // A CLOSE ends everything in flight, and is not acknowledged:
+        // the peer has dropped the connection the ACK would be for.
+        for case let .connectionClose(code, reason) in parsed.frames {
+            onPeerClose(code: code, reason: reason)
             return
         }
 
@@ -1106,24 +1113,11 @@ public final class FudpClient: @unchecked Sendable {
         for frame in parsed.frames {
             switch frame {
             case .ack(let ack):
-                // The peer has responded → it has seen our epoch.
-                connection.markOurEpochConfirmed()
-                // The field is a 64-bit unsigned on the wire and a
-                // signed packet number here; a peer naming anything
-                // above Int64.max used to trap on the conversion. We
-                // never sent such a number, so it acknowledges nothing.
-                if let largest = Int64(exactly: ack.largestAcknowledged) {
-                    connection.recordPeerAck(largestAcked: largest)
-                } else {
-                    log("ignoring ACK for out-of-range packet number \(ack.largestAcknowledged)")
-                }
-                transfer.processAckFrame(ack)
+                handleAckFrame(ack)
             case .stream(let sf):
                 handleStreamFrame(sf)
-            case .connectionClose(let code, let reason):
-                // Acknowledged like any other frame; the transport's
-                // liveness, not this frame, decides when we rebuild.
-                log("peer sent CONNECTION_CLOSE code=\(code) reason=\(reason)")
+            case .connectionClose:
+                break // handled above
             case .stopSending(let frame):
                 onStopSending(frame)
             case .padding, .datagram, .maxData, .maxStreamData, .maxStreams:
@@ -1144,6 +1138,66 @@ public final class FudpClient: @unchecked Sendable {
             // ranges have holes only where packets were lost; elicits none.
             transfer.ackGenerator.onNonElicitingPacketReceived(header.packetNumber)
         }
+    }
+
+    private func handleAckFrame(_ ack: AckFrame) {
+        // The peer has responded → it has seen our epoch.
+        connection.markOurEpochConfirmed()
+        // The field is a 64-bit unsigned on the wire and a signed packet
+        // number here; a peer naming anything above Int64.max used to
+        // trap on the conversion. We never sent such a number, so it
+        // acknowledges nothing.
+        if let largest = Int64(exactly: ack.largestAcknowledged) {
+            connection.recordPeerAck(largestAcked: largest)
+        } else {
+            log("ignoring ACK for out-of-range packet number \(ack.largestAcknowledged)")
+        }
+        transfer.processAckFrame(ack)
+    }
+
+    /// A packet without a timestamp. Every sender must stamp its packets;
+    /// older ones leave ACK-only packets bare. Such a packet has no age
+    /// limit, so it may acknowledge and nothing else: it never binds or
+    /// resets the connection.
+    private func handleUnstampedPacket(header: PacketHeader, frames: [ParsedFrame], boundId: Int64?) {
+        var acks: [AckFrame] = []
+        for frame in frames {
+            switch frame {
+            case .ack(let ack): acks.append(ack)
+            case .padding: break
+            default:
+                log("dropping unstamped packet \(header.packetNumber): only ACKs may omit the timestamp")
+                return
+            }
+        }
+        if let boundId {
+            guard boundId == header.connectionId,
+                  replay.checkAndRecord(connectionId: boundId, packetNumber: header.packetNumber,
+                                        timestamp: ReplayProtection.currentTimeMillis(), sessionEpoch: 0) == .ok
+            else {
+                log("dropping stale unstamped ACK \(header.packetNumber)")
+                return
+            }
+            transfer.ackGenerator.onNonElicitingPacketReceived(header.packetNumber)
+        }
+        connection.touch()
+        acks.forEach(handleAckFrame)
+    }
+
+    /// The peer closed the connection: no reply to anything outstanding
+    /// will come, so every waiter fails now instead of timing out. The
+    /// client stays usable — the next send opens a new connection there.
+    private func onPeerClose(code: UInt64, reason: String) {
+        log("peer sent CONNECTION_CLOSE code=\(code) reason=\(reason)")
+        withStateLock {
+            peerCloseCount += 1
+            for id in pendingRequests.keys {
+                failedRequests[id] = .closedByPeer(errorCode: code, reason: reason)
+            }
+            pendingRequests.removeAll()
+            pendingRequestOrder.removeAll()
+        }
+        resetStateForPeerRestart()
     }
 
     private func handleStreamFrame(_ sf: StreamFrame) {
@@ -1402,7 +1456,7 @@ public final class FudpClient: @unchecked Sendable {
         }
         guard !frames.isEmpty else { return }
         do {
-            try await sendPacket(frameBytes: frames.map { $0.encode() }, trackedFrames: [], hasDatagram: true)
+            try await sendPacket(frameBytes: frames.map { $0.encode() }, trackedFrames: [])
             withStateLock { _stopSendingSent += 1 }
             log("sent STOP_SENDING for stream(s) \(frames.map(\.streamId))")
         } catch {
@@ -1438,7 +1492,8 @@ public final class FudpClient: @unchecked Sendable {
         peerStoppedStreams.removeAll()
         stateLock.unlock()
         for buffer in orphaned { buffer.cleanup() }
-        replay.removeConnection(connection.connectionId)
+        // The replay windows stay: forgetting them here let packets of
+        // the previous connection be played back into this one.
 
         // **The send side has to forget too.** A restarted peer counts
         // its packets from zero again, and an ACK generator still
@@ -1583,7 +1638,6 @@ public final class FudpClient: @unchecked Sendable {
         try await sendPacket(
             frameBytes: await withPendingAck(streamFrames.map { $0.encode() }),
             trackedFrames: streamFrames,
-            hasDatagram: false,
             retransmitCount: retransmitCount
         )
     }
@@ -1603,7 +1657,7 @@ public final class FudpClient: @unchecked Sendable {
             return [ackBytes] + frameBytes
         }
         do {
-            try await sendPacket(frameBytes: [ackBytes], trackedFrames: [], hasDatagram: false)
+            try await sendPacket(frameBytes: [ackBytes], trackedFrames: [])
         } catch {
             log("failed to send ACK: \(error)")
         }
@@ -1617,13 +1671,10 @@ public final class FudpClient: @unchecked Sendable {
     private func sendPacket(
         frameBytes: [Data],
         trackedFrames: [StreamFrame],
-        hasDatagram: Bool,
         retransmitCount: Int = 0
     ) async throws {
         let ackEliciting = !trackedFrames.isEmpty
-        // E1: ACK-only packets skip the timestamp. DATAGRAM packets carry
-        // application data, so they keep it (replay protection).
-        let packet = try sealPacket(frameBytes: frameBytes, includeTimestamp: ackEliciting || hasDatagram)
+        let packet = try sealPacket(frameBytes: frameBytes)
 
         if packet.bytes.count > maxPacketSize {
             // Every sender budgets to maxFrameBytes, so this is a bug in
@@ -1652,11 +1703,11 @@ public final class FudpClient: @unchecked Sendable {
         try await transport.send(packet.bytes)
     }
 
-    /// Send an ACK-only packet (not ack-eliciting, no timestamp — E1).
+    /// Send an ACK-only packet (not ack-eliciting).
     private func sendAckOnly() async {
         guard let ack = transfer.ackGenerator.generateAckFrame(maxBytes: maxFrameBytes) else { return }
         do {
-            try await sendPacket(frameBytes: [ack.encode()], trackedFrames: [], hasDatagram: false)
+            try await sendPacket(frameBytes: [ack.encode()], trackedFrames: [])
         } catch {
             log("failed to send ACK: \(error)")
         }
@@ -1667,16 +1718,14 @@ public final class FudpClient: @unchecked Sendable {
     /// the wire. Stamped like a datagram packet, so only the frames can
     /// make the receiver drop it.
     func sendFramesForTest(_ frameBytes: [Data]) async throws {
-        try await sendPacket(frameBytes: frameBytes, trackedFrames: [], hasDatagram: true)
+        try await sendPacket(frameBytes: frameBytes, trackedFrames: [])
     }
 
-    private func sealPacket(
-        frameBytes: [Data],
-        includeTimestamp: Bool
-    ) throws -> (number: Int64, bytes: Data) {
+    /// Every packet is stamped, ACK-only ones too (FUDP4V1): without a
+    /// timestamp a captured packet could be replayed for ever.
+    private func sealPacket(frameBytes: [Data]) throws -> (number: Int64, bytes: Data) {
         let pktNum = connection.nextPacketNumber()
-        var flags: PacketHeader.Flags = []
-        if includeTimestamp { flags.insert(.hasTimestamp) }
+        var flags: PacketHeader.Flags = [.hasTimestamp]
         let includeEpoch = !connection.ourEpochConfirmed
         if includeEpoch { flags.insert(.hasEpoch) }
         let header = PacketHeader(
@@ -1686,7 +1735,7 @@ public final class FudpClient: @unchecked Sendable {
             packetNumber: pktNum
         )
         let plaintext = FudpPayload.assemble(
-            includeTimestamp: includeTimestamp,
+            includeTimestamp: true,
             timestamp: ReplayProtection.currentTimeMillis(),
             includeEpoch: includeEpoch,
             sessionEpoch: sessionEpoch,

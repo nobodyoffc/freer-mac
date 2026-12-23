@@ -160,6 +160,9 @@ public final class TransferMachinery: @unchecked Sendable {
 
     public func resetForRestart() {
         sentPackets.resetForRestart()
+        // The packets just forgotten can no longer be acknowledged; left
+        // in flight they would hold the window shut for good.
+        congestion.reset()
         ackGenerator.resetForRestart()
     }
 }
