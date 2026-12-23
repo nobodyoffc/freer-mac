@@ -325,7 +325,9 @@ final class CallCenter {
         // A direct path shows each side's IP to the other: only with a contact,
         // and never with Always relay on (§6.1, Decision 8).
         let isContact = ((try? active?.contacts.get(fid: c.peerFid)) ?? nil) != nil
+        let homeServices = active?.homeServices
         return MacCallSession(call: c, signaller: signaller!, myFid: active?.liveFid ?? "",
+                              service: { await homeServices?.service(sid: $0) },
                               allowDirect: isContact && !alwaysRelay, onState: { [weak self] state in
             Task { @MainActor in self?.sessionState(state, for: c) }
         }, onUnverified: { [weak self] fid in
@@ -443,7 +445,7 @@ final class CallCenter {
         guard !HomeServiceResolver.isUrl(value), let sid = HomeServiceResolver.extractSid(value) else {
             return (url, nil, nil)
         }
-        let service = await session.homeServices.cachedService(sid: sid)
+        let service = await session.homeServices.service(sid: sid)
         if service?.closed == true || service?.active == false { return nil }
         return (url, sid, service?.dealerPubkey)
     }

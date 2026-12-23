@@ -37,6 +37,7 @@ final class MacCallSession: CallRelayLink.Events, CallMedia.Listener, CallDirect
     private let onPath: @Sendable (Bool) -> Void
     /// Try a direct path (§6.2 step 6): only with a contact, and never with Always relay on (Decision 8).
     private let allowDirect: Bool
+    private let service: CallRelayLink.ServiceLookup
     private let lock = NSLock()
     private var port: SharedUdpPort?
     private var direct: CallDirectPath?
@@ -53,13 +54,14 @@ final class MacCallSession: CallRelayLink.Events, CallMedia.Listener, CallDirect
     private let ssrc = UInt32.random(in: 0...UInt32.max)
     private var over = false
 
-    init(call: CallSignaller.Call, signaller: CallSignaller, myFid: String, allowDirect: Bool,
+    init(call: CallSignaller.Call, signaller: CallSignaller, myFid: String, service: @escaping CallRelayLink.ServiceLookup, allowDirect: Bool,
          onState: @escaping @Sendable (State) -> Void, onUnverified: @escaping @Sendable (String) -> Void,
          onPath: @escaping @Sendable (Bool) -> Void) {
         self.call = call
         self.signaller = signaller
         self.myFid = myFid
         self.allowDirect = allowDirect
+        self.service = service
         self.onState = onState
         self.onUnverified = onUnverified
         self.onPath = onPath
@@ -137,7 +139,7 @@ final class MacCallSession: CallRelayLink.Events, CallMedia.Listener, CallDirect
         // One port for the relay and the peer: the address the relay sees is where the peer can reach us (§6.1).
         let shared = allowDirect ? try? SharedUdpPort() : nil
         lock.withLock { port = shared }
-        try await l.connect(url: url, pubkeyHex: call.relayPubkey, sid: call.relaySid, over: shared)
+        try await l.connect(url: url, pubkeyHex: call.relayPubkey, sid: call.relaySid, over: shared, service: service)
     }
 
     private func createRetrying() async throws {

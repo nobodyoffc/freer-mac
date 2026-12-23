@@ -295,6 +295,16 @@ public actor HomeServiceResolver {
         return found
     }
 
+    /// The service record for `sid`, fetched if we do not hold it: an address
+    /// can be known without its record, from ``seed(urlsBySid:)``. Nil if there
+    /// is none or it could not be read.
+    public func service(sid: String, timeoutMs: Int = 5_000) async -> Service? {
+        if let cached = serviceBySid[sid] { return cached }
+        guard let service = try? await directory.serviceById(sid, timeoutMs: timeoutMs) else { return nil }
+        serviceBySid[sid] = service
+        return service
+    }
+
     /// A service record we have already fetched, if any.
     public func cachedService(sid: String) -> Service? {
         serviceBySid[sid]

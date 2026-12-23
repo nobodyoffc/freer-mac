@@ -66,6 +66,7 @@ final class MacMeetingSession: CallRelayLink.Events, CallMedia.Listener, @unchec
     private let keys: Keys
     private weak var listener: Listener?
     private let creating: Bool
+    private let service: CallRelayLink.ServiceLookup
     private let tPriv: Data
     private let myDelegation: Delegation?
     let ssrc = UInt32.random(in: 1...UInt32.max)
@@ -104,12 +105,14 @@ final class MacMeetingSession: CallRelayLink.Events, CallMedia.Listener, @unchec
 
     /// - Parameter creating: this device starts the meeting: `call.create` before
     ///   joining, with the newest key set of `meeting`
-    init(meeting: MeetingBoard.Meeting, myFid: String, fidPriv: Data, creating: Bool, keys: Keys, listener: Listener) {
+    init(meeting: MeetingBoard.Meeting, myFid: String, fidPriv: Data, creating: Bool, keys: Keys,
+         service: @escaping CallRelayLink.ServiceLookup, listener: Listener) {
         self.meeting = meeting
         self.myFid = myFid
         self.keys = keys
         self.listener = listener
         self.creating = creating
+        self.service = service
         // Until a roster says otherwise: the relay names the host in each (§7.2).
         self._hostFid = creating ? myFid : meeting.hostFid
         self.tPriv = Data((0..<32).map { _ in UInt8.random(in: 0...255) })
@@ -228,7 +231,7 @@ final class MacMeetingSession: CallRelayLink.Events, CallMedia.Listener, @unchec
         let l = CallRelayLink(tPriv: tPriv, callId: meeting.meetingId, delegation: myDelegation, events: self)
         lock.withLock { link = l }
         step("connecting to \(meeting.relay.url)")
-        try await l.connect(url: meeting.relay.url, pubkeyHex: meeting.relay.pubkey, sid: meeting.relay.sid)
+        try await l.connect(url: meeting.relay.url, pubkeyHex: meeting.relay.pubkey, sid: meeting.relay.sid, service: service)
         step("connected to the relay")
     }
 

@@ -307,7 +307,8 @@ final class MeetingCenter {
         Task { [weak self] in
             try? await Task.sleep(nanoseconds: MeetingCenter.confirmEndAfterNs)
             guard let self, let b = self.board, let m = b.get(meetingId), !m.ended else { return }
-            if await MeetingCenter.probeOpen(m) == false, b.markEnded(meetingId, durationMs: 0) {
+            let service = self.serviceLookup()
+            if await MeetingCenter.probeOpen(m, service: service) == false, b.markEnded(meetingId, durationMs: 0) {
                 if self.ringing?.meetingId == meetingId { self.stopRinging() }
                 self.cardsRevision += 1
             }
@@ -341,8 +342,9 @@ final class MeetingCenter {
         let now = Date()
         if let t = lastRecheck[meetingId], now.timeIntervalSince(t) < MeetingCenter.recheckEvery { return }
         lastRecheck[meetingId] = now
+        let service = serviceLookup()
         Task { [weak self] in
-            if await MeetingCenter.probeOpen(m) == false, b.markEnded(meetingId, durationMs: 0) {
+            if await MeetingCenter.probeOpen(m, service: service) == false, b.markEnded(meetingId, durationMs: 0) {
                 guard let self else { return }
                 if self.ringing?.meetingId == meetingId { self.stopRinging() }
                 self.cardsRevision += 1
@@ -350,8 +352,14 @@ final class MeetingCenter {
         }
     }
 
+    /// On-chain service records, to check a relay's key against.
+    private func serviceLookup() -> CallRelayLink.ServiceLookup {
+        let homeServices = active?.homeServices
+        return { await homeServices?.service(sid: $0) }
+    }
+
     /// `call.info` on a throwaway key (§7.2): open, or nil if the relay could not be asked.
-    private static func probeOpen(_ m: MeetingBoard.Meeting) async -> Bool? {
+    private static func probeOpen(_ m: MeetingBoard.Meeting, service: @escaping CallRelayLink.ServiceLookup) async -> Bool? {
         final class Deaf: CallRelayLink.Events {
             func frame(_ datagram: Data) {}
             func attestation(_ bytes: Data) {}
@@ -361,7 +369,7 @@ final class MeetingCenter {
         let l = CallRelayLink(tPriv: random(32), callId: m.meetingId, delegation: nil, events: deaf)
         defer { l.close() }
         do {
-            try await l.connect(url: m.relay.url, pubkeyHex: m.relay.pubkey, sid: m.relay.sid)
+            try await l.connect(url: m.relay.url, pubkeyHex: m.relay.pubkey, sid: m.relay.sid, service: service)
             return try await l.info()["open"] as? Bool == true
         } catch {
             return nil
@@ -400,7 +408,7 @@ final class MeetingCenter {
             })
         let events = SessionEvents(center: self, meetingId: m.meetingId, creating: creating)
         let ms = MacMeetingSession(meeting: m, myFid: s.liveFid, fidPriv: fidPriv, creating: creating, keys: keys,
-                                   listener: events)
+                                   service: serviceLookup(), listener: events)
         sessionEvents = events
         session = ms
         visible = true
@@ -525,7 +533,7 @@ final class MeetingCenter {
         guard !HomeServiceResolver.isUrl(value), let sid = HomeServiceResolver.extractSid(value) else {
             return (url, nil, nil)
         }
-        let service = await s.homeServices.cachedService(sid: sid)
+        let service = await s.homeServices.service(sid: sid)
         if service?.closed == true || service?.active == false { return nil }
         return (url, service?.dealerPubkey, sid)
     }

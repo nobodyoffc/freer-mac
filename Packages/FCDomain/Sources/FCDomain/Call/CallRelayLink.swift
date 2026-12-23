@@ -70,8 +70,13 @@ public final class CallRelayLink: @unchecked Sendable {
     private static let udpSilent = LockedDates()
     static let tcpFirstSeconds: TimeInterval = 30 * 60
 
+    /// Looks up a service's on-chain record by its id.
+    public typealias ServiceLookup = @Sendable (String) async -> Service?
+
     /// Reach the relay: with its key when an INVITE or card carried it,
-    /// otherwise by a HELLO. The service id is sent when known; the relay
+    /// otherwise by a HELLO. A HELLO's answer is plaintext, so anyone on the
+    /// path can give it: when `service` finds the record of `sid`, a key the
+    /// record does not name is refused. The service id is sent when known; the relay
     /// routes by method, so it may be left out. With `port`, the connection
     /// leaves from that shared port, so a direct path can use the address
     /// the relay sees (§6.1).
@@ -79,7 +84,8 @@ public final class CallRelayLink: @unchecked Sendable {
     /// A connection counts once a request comes back. If nothing does over
     /// UDP, as on networks that let UDP out and drop every reply (§11.1), it
     /// tries FUDP over TCP to the same relay: port 443, then the relay's own.
-    public func connect(url: String, pubkeyHex: String?, sid: String?, over port: SharedUdpPort? = nil) async throws {
+    public func connect(url: String, pubkeyHex: String?, sid: String?, over port: SharedUdpPort? = nil,
+                        service: ServiceLookup? = nil) async throws {
         guard let (host, portNumber) = FudpUrl.hostPort(url) else { throw Refused(code: 400, message: "not a fudp:// url: \(url)") }
         sharedPort = port
         let given = pubkeyHex.flatMap(Hex.decodeOrNil).flatMap { $0.count == 33 ? $0 : nil }
@@ -87,8 +93,19 @@ public final class CallRelayLink: @unchecked Sendable {
         let tcpFirst = CallRelayLink.udpBlockedForTesting
             || CallRelayLink.udpSilent.within(url, seconds: CallRelayLink.tcpFirstSeconds)
         var pub = given
+        var wrongKey = false
+        func discovered(_ key: Data?) async -> Data? {
+            guard let key, let sid, let service else { return key }
+            if case .mismatch = HomeBase.verify(helloPubkey: key, against: await service(sid)) {
+                wrongKey = true
+                return nil
+            }
+            return key
+        }
         if !tcpFirst {
-            if pub == nil { pub = try? await FudpDiscovery.discoverPubkey(host: host, port: portNumber, timeoutMs: 3_000) }
+            if pub == nil { 
+                pub = await discovered(try? await FudpDiscovery.discoverPubkey(host: host, port: portNumber, timeoutMs: 3_000))
+            }
             if let pub, let client = try? await udpClient(host: host, port: portNumber, pub: pub, shared: port) {
                 if await answers(client, sid: sid) {
                     adopt(client, pub: pub, sid: sid)
@@ -102,7 +119,7 @@ public final class CallRelayLink: @unchecked Sendable {
         for tcpPort in await CallRelayLink.openTcpPorts(host: host, ports: CallRelayLink.tcpPorts(portNumber)) {
             var key = given ?? pub
             if key == nil, let probe = try? await TcpDatagramTransport(host: host, port: tcpPort) {
-                key = try? await FudpDiscovery.discoverPubkey(over: probe)
+                key = await discovered(try? await FudpDiscovery.discoverPubkey(over: probe))
                 probe.close()
             }
             guard let key, let transport = try? await TcpDatagramTransport(host: host, port: tcpPort),
@@ -120,7 +137,10 @@ public final class CallRelayLink: @unchecked Sendable {
         if tcpFirst && !CallRelayLink.udpBlockedForTesting {
             // TCP failed too: perhaps this is another network now, where UDP works.
             CallRelayLink.udpSilent.clear(url)
-            return try await connect(url: url, pubkeyHex: pubkeyHex, sid: sid, over: port)
+            return try await connect(url: url, pubkeyHex: pubkeyHex, sid: sid, over: port, service: service)
+        }
+        if wrongKey {
+            throw Refused(code: 0, message: String(localized: "the server at \(url) answered with a key its service record does not name"))
         }
         throw Refused(code: 408, message: "relay unreachable over UDP or TCP: \(url)")
     }

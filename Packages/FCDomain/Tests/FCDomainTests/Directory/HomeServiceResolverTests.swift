@@ -108,6 +108,20 @@ final class HomeServiceResolverTests: XCTestCase {
         XCTAssertEqual(mock.recorded.count, 2, "and the cache can be dropped")
     }
 
+    /// A seeded address comes without its record, which names the key the
+    /// server must hold: asking for the record fetches it, once.
+    func testTheRecordBehindASeededAddressIsFetched() async {
+        stageServices([dockSid: "https://dock.example"])
+        await resolver.seed(urlsBySid: [dockSid: "https://dock.example"])
+        let cached = await resolver.cachedService(sid: dockSid)
+        XCTAssertNil(cached)
+        let first = await resolver.service(sid: dockSid)
+        let second = await resolver.service(sid: dockSid)
+        XCTAssertEqual(first?.apiUrl, "https://dock.example")
+        XCTAssertNotNil(second)
+        XCTAssertEqual(mock.recorded.count, 1)
+    }
+
     /// Not resolving is an ordinary outcome — a peer may simply not run
     /// the service being asked about — so it is nil rather than a throw,
     /// and it is not cached as a negative.
