@@ -353,6 +353,21 @@ final class CoinSelectorTests: XCTestCase {
         XCTAssertEqual(plan.estimatedSize, 185)
     }
 
+    /// Exactly 546 is relayed, so it is kept; one satoshi less is dust.
+    func testChangeOfExactlyTheDustLimitIsKept() throws {
+        let fee = Int64(CoinSelector.sizeFor(nIn: 1, nOut: 2))
+        XCTAssertEqual(try CoinSelector.fixed(cashes: [cash(1_000 + fee + 546)], amount: 1_000).change, 546)
+        XCTAssertFalse(try CoinSelector.fixed(cashes: [cash(1_000 + fee + 545)], amount: 1_000).hasChange)
+
+        let carveFee = Int64(CoinSelector.sizeFor(nIn: 1, nOut: 1) + CoinSelector.opReturnOutputBytes(100))
+        XCTAssertEqual(
+            try CoinSelector.fixedForCarve(cashes: [cash(carveFee + 546)], opReturnByteCount: 100).change, 546
+        )
+        XCTAssertFalse(
+            try CoinSelector.fixedForCarve(cashes: [cash(carveFee + 545)], opReturnByteCount: 100).hasChange
+        )
+    }
+
     func testFixedThrowsWhenTheChosenInputsCantCoverIt() {
         XCTAssertThrowsError(try CoinSelector.fixed(cashes: [cash(1_000)], amount: 1_000)) { err in
             guard case CoinSelector.Failure.insufficientFunds = err else {

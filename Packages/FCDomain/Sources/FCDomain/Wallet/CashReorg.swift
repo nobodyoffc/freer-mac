@@ -152,9 +152,9 @@ public enum CashReorg {
             let fee = Int64(size) * feePerByte
             let available = total - fee
             let denomination = available / Int64(count)
-            guard denomination > CoinSelector.dustThresholdSats else {
+            guard denomination >= CoinSelector.dustThresholdSats else {
                 throw Failure.insufficientFunds(
-                    needed: (CoinSelector.dustThresholdSats + 1) * Int64(count) + fee,
+                    needed: CoinSelector.dustThresholdSats * Int64(count) + fee,
                     have: total
                 )
             }
@@ -220,9 +220,9 @@ public enum CashReorg {
         let size = CoinSelector.sizeFor(nIn: nIn, nOut: 1)
         let fee = Int64(size) * feePerByte
         let value = total - fee
-        guard value > CoinSelector.dustThresholdSats else {
+        guard value >= CoinSelector.dustThresholdSats else {
             throw Failure.insufficientFunds(
-                needed: fee + CoinSelector.dustThresholdSats + 1, have: total
+                needed: fee + CoinSelector.dustThresholdSats, have: total
             )
         }
         return Plan(
@@ -249,7 +249,7 @@ public enum CashReorg {
         let withChangeSize = CoinSelector.sizeFor(nIn: nIn, nOut: bills.count + 1)
         let withChangeFee = Int64(withChangeSize) * feePerByte
         let change = total - billsTotal - withChangeFee
-        if change > CoinSelector.dustThresholdSats {
+        if change >= CoinSelector.dustThresholdSats {
             return Plan(
                 inputs: inputs, outputs: bills + [change],
                 fee: withChangeFee, estimatedSize: withChangeSize, hasChange: true

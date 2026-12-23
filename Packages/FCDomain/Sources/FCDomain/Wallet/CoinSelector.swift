@@ -17,7 +17,7 @@ public enum CoinSelector {
 
     /// P2PKH dust threshold. A change output worth less than this
     /// is dropped — the leftover dust becomes additional miner fee.
-    /// 546 sat is the bitcoinj/Bitcoin Core relay default.
+    /// 546 sat is the bitcoinj/Bitcoin Core relay default: exactly 546 is relayed.
     public static let dustThresholdSats: Int64 = 546
 
     public static let txOverheadBytes = 10
@@ -138,7 +138,7 @@ public enum CoinSelector {
     /// covered; a value surplus can't substitute for missing CoinDays.
     ///
     /// Mirrors the Android path `getValidCashes(0, cd, 0, msgSize, …)`
-    /// → `TxHandler.calcFee`: change > dust gets its own output,
+    /// → `TxHandler.calcFee`: change of at least the dust limit gets its own output,
     /// otherwise the remainder burns as extra fee.
     ///
     /// `payOutputCount` is how many outputs `payAmount` is split across
@@ -187,8 +187,8 @@ public enum CoinSelector {
     /// Every cash in `cashes` is spent, in the order given: nothing is
     /// selected and nothing is dropped, because the input set *is* the
     /// user's instruction. All that's left to compute is the fee and
-    /// whether the remainder is worth a change output. A remainder at
-    /// or below the dust threshold burns as extra fee, exactly as in
+    /// whether the remainder is worth a change output. A remainder
+    /// below the dust threshold burns as extra fee, exactly as in
     /// ``select(cashes:amount:feePerByte:)`` — the recipient still
     /// receives `amount` either way.
     public static func fixed(
@@ -255,13 +255,13 @@ public enum CoinSelector {
         let withChangeSize = sizeFor(nIn: nIn, nOut: payOutputs + 1) + opReturnLen
         let withChangeFee = Int64(withChangeSize) * feePerByte
         let change = sum - payAmount - withChangeFee
-        if change > dustThresholdSats {
+        if change >= dustThresholdSats {
             return Plan(
                 selected: cashes, change: change,
                 fee: withChangeFee, estimatedSize: withChangeSize
             )
         }
-        // Without change: the dust-or-less remainder burns as fee.
+        // Without change: the dust remainder burns as fee.
         // The recipient still receives exactly `payAmount`.
         let noChangeSize = sizeFor(nIn: nIn, nOut: payOutputs) + opReturnLen
         let noChangeFee = Int64(noChangeSize) * feePerByte

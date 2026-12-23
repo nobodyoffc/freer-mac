@@ -34,7 +34,7 @@ public enum TxFee {
     public static let changeP2shOutputBytes: Int64 = 32
 
     /// Below this, a change output is not worth creating and the
-    /// remainder is left to the miner. Android's
+    /// remainder is left to the miner; exactly this much is kept. Android's
     /// `Constants.DustInSatoshi` — note it is 1000, not the 546 that
     /// ``CoinSelector/dustThresholdSats`` uses for the simple path.
     public static let dustSatoshi: Int64 = 1000
@@ -243,12 +243,12 @@ public enum TxFee {
               let potentialChange = remainder(totalInputValue, totalOutputValue, feeWithoutChange)
         else { return .unpriceable }
 
-        if potentialChange > dustSatoshi {
+        if potentialChange >= dustSatoshi {
             let sizeWithChange = sizeWithoutChange + changeSize
             guard let feeWithChange = product(feeRateLong, sizeWithChange),
                   let changeLeft = remainder(totalInputValue, totalOutputValue, feeWithChange)
             else { return .unpriceable }
-            if changeLeft > dustSatoshi {
+            if changeLeft >= dustSatoshi {
                 return Result(
                     fee: feeWithChange, opReturn: opReturnBytes, p2shOutputs: p2shOutputs,
                     willHaveChange: true, estimatedSize: sizeWithChange

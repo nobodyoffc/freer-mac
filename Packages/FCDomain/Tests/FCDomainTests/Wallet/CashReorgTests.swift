@@ -184,6 +184,22 @@ final class CashReorgTests: XCTestCase {
         XCTAssertEqual(plan.totalIn - plan.totalOut, plan.fee)
     }
 
+    /// Exactly 546 is relayed, so every shape accepts it; 545 is dust.
+    func testABillOfExactlyTheDustLimitIsKept() throws {
+        let one = Int64(size(1, 1)), two = Int64(size(1, 2)), three = Int64(size(1, 3))
+        XCTAssertEqual(try CashReorg.plan(inputs: [cash(one + 546)], shape: .consolidate).outputs, [546])
+        XCTAssertThrowsError(try CashReorg.plan(inputs: [cash(one + 545)], shape: .consolidate))
+        XCTAssertEqual(try CashReorg.plan(inputs: [cash(two + 546 * 2)], shape: .byCount(2)).outputs, [546, 546])
+        XCTAssertThrowsError(try CashReorg.plan(inputs: [cash(two + 546 * 2 - 1)], shape: .byCount(2)))
+        XCTAssertEqual(
+            try CashReorg.plan(inputs: [cash(400_000 + three + 546)], shape: .exact(count: 2, amount: 200_000)).outputs,
+            [200_000, 200_000, 546]
+        )
+        XCTAssertFalse(
+            try CashReorg.plan(inputs: [cash(400_000 + three + 545)], shape: .exact(count: 2, amount: 200_000)).hasChange
+        )
+    }
+
     func testExactThrowsWhenTheBillsDontFit() {
         let inputs = [cash(150_000)]
         XCTAssertThrowsError(
