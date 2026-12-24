@@ -40,6 +40,7 @@ struct GettingStartedCard: View {
     /// A row the user opened by hand. Nil means "the current step".
     @State private var expanded: OnboardingStep?
 
+    @State private var confirmingHide = false
     @State private var addingGuide = false
     @State private var carving: IdentityCarveSheet.Kind?
 
@@ -54,6 +55,17 @@ struct GettingStartedCard: View {
         ))
     }
 
+    /// The rows to draw; none means no card.
+    private func visibleItems(_ ob: Onboarding) -> [Onboarding.Item] {
+        // At launch a master on the chain is only known from the cached row,
+        // and a hidden card must not flash the backup step until it is
+        // confirmed.
+        if appState.onboardingHidden, appState.knownLiveFidInfo == nil,
+           let master = appState.liveFidInfo?.master?.trimmingCharacters(in: .whitespaces),
+           !master.isEmpty { return [] }
+        return ob.visibleItems(started: appState.onboardingStarted, hidden: appState.onboardingHidden)
+    }
+
     var body: some View {
         // Once finished it stays finished, and nothing below runs: at launch
         // the chain has not answered, every chain-backed step reads unknown,
@@ -65,11 +77,12 @@ struct GettingStartedCard: View {
 
     @ViewBuilder private var checklist: some View {
         let ob = onboarding
+        let items = visibleItems(ob)
         Group {
             // Watch-only identities cannot carve, back up or write anything,
             // so every step would be a button that fails.
-            if session.canSign && ob.shouldShow(started: appState.onboardingStarted) {
-                card(ob)
+            if session.canSign && !items.isEmpty {
+                card(ob, items: items)
                     .onAppear { noteProgress(ob) }
                     .task(id: ob.status(of: .firstFch) == .open) { await watchForFirstFch(ob) }
             }
@@ -107,24 +120,35 @@ struct GettingStartedCard: View {
 
     // MARK: - card
 
-    private func card(_ ob: Onboarding) -> some View {
+    private func card(_ ob: Onboarding, items: [Onboarding.Item]) -> some View {
+        // Hidden down to the backup step: no count of the others, and
+        // nothing more to hide.
+        let hidden = appState.onboardingHidden
         let settled = ob.items.filter(\.status.isSettled).count
-        let open = expanded.flatMap { step in ob.items.first { $0.step == step } } ?? ob.current
+        let open = hidden ? items.first
+            : expanded.flatMap { step in items.first { $0.step == step } } ?? ob.current
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: "flag.checkered")
                     .foregroundStyle(.teal)
                 Text("Getting started").font(.headline)
                 Spacer()
-                Text("\(settled) of \(ob.items.count) done")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                if !hidden {
+                    Text("\(settled) of \(ob.items.count) done")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                    Button("Hide") { confirmingHide = true }
+                        .buttonStyle(.borderless)
+                        .font(.callout)
+                }
             }
-            ProgressView(value: Double(settled), total: Double(max(ob.items.count, 1)))
-                .tint(.teal)
+            if !hidden {
+                ProgressView(value: Double(settled), total: Double(max(ob.items.count, 1)))
+                    .tint(.teal)
+            }
 
             VStack(alignment: .leading, spacing: 2) {
-                ForEach(ob.items) { item in
+                ForEach(items) { item in
                     row(item, isOpen: item.step == open?.step, ob: ob)
                 }
             }
@@ -133,6 +157,19 @@ struct GettingStartedCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.teal.opacity(0.08))
         .clipShape(RoundedRectangle(cornerRadius: 12))
+        .alert("Hide this list?", isPresented: $confirmingHide) {
+            Button("Cancel", role: .cancel) {}
+            Button("Hide") {
+                expanded = nil
+                appState.setOnboardingHidden(true)
+            }
+        } message: {
+            if ob.status(of: .backupPrikey)?.isSettled == true {
+                Text("You can bring it back from Settings.")
+            } else {
+                Text("You can bring it back from Settings. The prikey backup stays until it's done.")
+            }
+        }
     }
 
     private func row(_ item: Onboarding.Item, isOpen: Bool, ob: Onboarding) -> some View {

@@ -150,6 +150,7 @@ final class AppState {
     private(set) var onboardingSkipped: Set<OnboardingStep> = []
     private(set) var onboardingStarted = false
     private(set) var onboardingCompleted = false
+    private(set) var onboardingHidden = false
 
     private(set) var liveFidInfo: LiveFidInfo?
     private(set) var liveFidInfoLoading = false
@@ -968,6 +969,7 @@ final class AppState {
         onboardingSkipped = []
         onboardingStarted = false
         onboardingCompleted = false
+        onboardingHidden = false
         clearLiveFidInfo()
         followingUnread = [:]
         followingSyncing = false
@@ -1203,6 +1205,7 @@ final class AppState {
             self.onboardingSkipped = session.onboardingSkipped
             self.onboardingStarted = session.onboardingStarted
             self.onboardingCompleted = session.onboardingCompleted
+            self.onboardingHidden = session.onboardingHidden
             // Replay records older than any DOCK can still serve are dead weight.
             _ = try? session.seenMessages.prune()
             // Every identity opens on Overview. The pane is app state, so
@@ -1252,6 +1255,7 @@ final class AppState {
         onboardingSkipped = []
         onboardingStarted = false
         onboardingCompleted = false
+        onboardingHidden = false
         clearLiveFidInfo()
         applyTheme(.system)
         route = .chooseMain
@@ -2049,6 +2053,23 @@ final class AppState {
         } catch {
             lastError = String(describing: error)
         }
+    }
+
+    /// Put the unfinished checklist away, or bring it back.
+    func setOnboardingHidden(_ hidden: Bool) {
+        guard let session = activeSession else { return }
+        do {
+            try session.setOnboardingHidden(hidden)
+            onboardingHidden = hidden
+        } catch {
+            lastError = String(describing: error)
+        }
+    }
+
+    /// Whether Settings should offer the checklist back: put away, not finished.
+    var canUnhideOnboarding: Bool {
+        guard let session = activeSession, session.canSign else { return false }
+        return onboardingHidden && !onboardingCompleted
     }
 
     func markOnboardingCompleted() {

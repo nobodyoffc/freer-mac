@@ -235,7 +235,42 @@ final class OnboardingTests: XCTestCase {
         XCTAssertTrue(ob.shouldShow(started: true))
     }
 
+    // MARK: - hiding it
+
+    func testHidingKeepsOnlyAnOpenBackup() {
+        let ob = Onboarding(OnboardingFacts(prikeyBackedUp: false, chain: funded()))
+        XCTAssertEqual(ob.visibleItems(started: true, hidden: false).map(\.step), ob.items.map(\.step))
+        XCTAssertEqual(ob.visibleItems(started: true, hidden: true).map(\.step), [.backupPrikey])
+    }
+
+    func testHidingKeepsABackupStillWaitingForTheChain() {
+        let ob = Onboarding(OnboardingFacts(
+            prikeyBackedUp: false, chain: funded(),
+            pending: [.backupPrikey: OnboardingPending(txid: "tx1", overdue: false)]
+        ))
+        XCTAssertEqual(ob.visibleItems(started: true, hidden: true).map(\.step), [.backupPrikey])
+    }
+
+    func testHidingABackedUpListLeavesNothing() {
+        let own = Onboarding(OnboardingFacts(prikeyBackedUp: true, chain: funded()))
+        XCTAssertTrue(own.visibleItems(started: true, hidden: true).isEmpty)
+        var info = funded()
+        info.master = "FMaster"
+        let sealed = Onboarding(OnboardingFacts(prikeyBackedUp: false, chain: info))
+        XCTAssertTrue(sealed.visibleItems(started: true, hidden: true).isEmpty, "a master is a backup")
+    }
+
     // MARK: - persistence
+
+    func testHiddenDefaultsToFalseAndCanBeTakenBack() {
+        var setting = Setting(mainFid: "FMain")
+        XCTAssertFalse(setting.onboardingHidden)
+        setting.onboardingHidden = true
+        XCTAssertEqual(setting.settingMap[Setting.onboardingHiddenKey], .bool(true))
+        XCTAssertTrue(setting.onboardingHidden)
+        setting.onboardingHidden = false
+        XCTAssertFalse(setting.onboardingHidden)
+    }
 
     func testSkippedRoundTripsThroughTheSettingAndDropsUnknownNames() {
         var setting = Setting(mainFid: "FMain")

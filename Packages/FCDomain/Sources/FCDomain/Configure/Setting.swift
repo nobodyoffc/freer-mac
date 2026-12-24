@@ -80,6 +80,7 @@ public struct Setting: Codable, Equatable, Sendable {
     public static let onboardingSkippedKey = "onboardingSkipped"
     public static let onboardingStartedKey = "onboardingStarted"
     public static let onboardingCompletedKey = "onboardingCompleted"
+    public static let onboardingHiddenKey = "onboardingHidden"
 
     /// Getting-started steps the user chose to leave undone, stored as their
     /// raw names joined by commas. A name this build does not know is dropped
@@ -119,6 +120,17 @@ public struct Setting: Codable, Equatable, Sendable {
             return false
         }
         set { settingMap[Setting.onboardingCompletedKey] = .bool(newValue) }
+    }
+
+    /// Whether the user put the checklist away with steps still undone.
+    /// Unlike completed it can be taken back from Settings, and it never
+    /// hides an open backup: see ``Onboarding/visibleItems(started:hidden:)``.
+    public var onboardingHidden: Bool {
+        get {
+            if case .bool(let hidden) = settingMap[Setting.onboardingHiddenKey] { return hidden }
+            return false
+        }
+        set { settingMap[Setting.onboardingHiddenKey] = .bool(newValue) }
     }
 }
 

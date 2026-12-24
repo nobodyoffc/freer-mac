@@ -114,6 +114,17 @@ struct SettingsView: View {
             // this Mac reaches it.
             IdentitySettingsSection(session: session)
             ServersSettingsSection(session: session) { baseOnThisMac }
+            // Only there while an unfinished list is put away.
+            if appState.canUnhideOnboarding {
+                Section("Getting started") {
+                    Button {
+                        appState.setOnboardingHidden(false)
+                        appState.selectedPane = .overview
+                    } label: {
+                        Label("Show the getting-started list", systemImage: "flag.checkered")
+                    }
+                }
+            }
 
             Section("Appearance") {
                 LabeledField(String(localized: "Theme")) {

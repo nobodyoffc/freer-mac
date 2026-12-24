@@ -279,6 +279,17 @@ public struct Onboarding: Equatable, Sendable {
         return started && !isComplete
     }
 
+    /// The rows to draw, empty for no card at all.
+    ///
+    /// A checklist the user has `hidden` still shows the backup until it is
+    /// settled: losing the prikey is the one thing here that cannot be put
+    /// right later.
+    public func visibleItems(started: Bool, hidden: Bool) -> [Item] {
+        guard shouldShow(started: started) else { return [] }
+        guard hidden else { return items }
+        return items.filter { $0.step == .backupPrikey && !$0.status.isSettled }
+    }
+
     /// FEIP0's CDD rule against this FID's record, or nil when it is met or
     /// does not apply at this height.
     public static func coinDayWait(_ info: LiveFidInfo) -> OnboardingWait? {

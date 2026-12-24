@@ -2428,6 +2428,10 @@
 "Add to contacts" = "加为联系人";
 "Browse squares" = "浏览广场";
 "Skip" = "跳过";
+"Hide this list?" = "隐藏此列表？";
+"You can bring it back from Settings." = "可在“设置”中重新打开。";
+"You can bring it back from Settings. The prikey backup stays until it's done." = "可在“设置”中重新打开。私钥备份会保留到完成为止。";
+"Show the getting-started list" = "显示新手入门列表";
 "This identity has no prikey, so there is nothing to seal a request with." = "此身份没有私钥，没有可用于加密请求的密钥。";
 "Get your first FCH" = "获得第一笔FCH";
 "Register a CID" = "注册CID";

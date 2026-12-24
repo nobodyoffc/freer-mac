@@ -359,6 +359,7 @@ public final class ActiveSession {
     public var onboardingSkipped: Set<OnboardingStep> { setting.onboardingSkipped }
     public var onboardingStarted: Bool { setting.onboardingStarted }
     public var onboardingCompleted: Bool { setting.onboardingCompleted }
+    public var onboardingHidden: Bool { setting.onboardingHidden }
 
     /// Leave a skippable step undone for good. Required steps cannot be
     /// skipped; asking to is a no-op rather than an error, since the only
@@ -378,6 +379,12 @@ public final class ActiveSession {
     public func markOnboardingCompleted() throws {
         guard !setting.onboardingCompleted else { return }
         setting.onboardingCompleted = true
+        try saveSetting()
+    }
+
+    public func setOnboardingHidden(_ hidden: Bool) throws {
+        guard setting.onboardingHidden != hidden else { return }
+        setting.onboardingHidden = hidden
         try saveSetting()
     }
 
