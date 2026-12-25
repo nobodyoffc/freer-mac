@@ -3,8 +3,8 @@
 Small turn-based games played live in a Square. The first is **Gomoku**. Two
 members play; every other member can watch, chat and show support for a side.
 
-Status: **step 1 of §8 (rules engine and vectors) done 2026-12-25; no app uses
-it yet.** The same file is kept in both repositories —
+Status: **steps 1 (rules engine and vectors) and 2 (Android) of §8 built
+2026-12-25; not yet tried between real devices.** The same file is kept in both repositories —
 `FreerForMac/GAME_SPEC.md` and `Freer/docs/GAME_SPEC.md` — so change both
 together.
 
@@ -64,7 +64,8 @@ Every rule below that says "first", "before" or "after" uses the DOCK item's **`
 
 Two consequences for the apps:
 
-- `createTime` must be kept with the message as a local field, not on the wire. Android's `DockItemRouter` drops it today.
+- `createTime` must be kept with the message as a local field, not on the wire.
+- **A `GAME` message counts only when fetched from the Square's own DOCK.** A copy from another DOCK, or sent directly, is dropped, and dropped before the replay check remembers it, so the real one is still taken in.
 - The `dock.put` reply has no `createTime`, so a player learns the time of their own move by fetching it back. `GAME` must be handled before the check that skips one's own messages.
 
 The DOCK operator could reorder messages or lie about the time. With nothing at stake, that is accepted. The operator cannot forge a move.
@@ -92,7 +93,7 @@ The last move message of each player together prove all the moves, even after ol
 1. `LIVE` allows 2 minutes a move, `SLOW` 24 hours. It counts from the item before: the item that completed the previous move, or the `ACCEPT`.
 2. A late move still counts if it is stored before a valid `CLAIM`.
 3. A `CLAIM` is valid if its `n` matches the position and it is stored after the time ran out. Any other claim is ignored.
-4. The app offers *Claim win* 10 seconds after its own estimate of the deadline, to allow for clock differences.
+4. The app estimates the DOCK's clock from the items it fetches: an item is stored before it arrives, and its own are stored after it sent them. It believes the phone's clock until these prove it wrong. It offers *Claim win* 10 seconds after the deadline by that estimate.
 5. A game with no move, resignation or claim for 7 days is abandoned, with no winner. Later messages for it are ignored.
 
 **Support**
