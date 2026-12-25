@@ -213,6 +213,7 @@ public struct Conversation: Codable, Equatable, Sendable, Identifiable {
         case .forward:  return "[Forwarded] " + (message.content ?? "")
         case .voice:    return "[Voice]"
         case .call:     return "[Call]"
+        case .game:     return "[Game]"
         case .roomInfo, .roomLeave, .roomAccept, .roomDisband, .roomRemoved:
             return ""
         }
@@ -254,7 +255,8 @@ public extension ContentType {
     /// hold a conversation at the top of the list by doing nothing.
     var isDisplayable: Bool {
         switch self {
-        case .text, .hat, .stream, .voice, .forward:
+        // Of games only a new challenge is ever filed.
+        case .text, .hat, .stream, .voice, .forward, .game:
             return true
         case .symkey, .members, .history, .request, .response, .typing, .receipt,
              .presence, .reaction, .edit, .delete, .roomInfo, .roomLeave,

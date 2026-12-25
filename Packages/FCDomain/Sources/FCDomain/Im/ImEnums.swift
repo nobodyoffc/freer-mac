@@ -109,6 +109,11 @@ public enum ContentType: String, JavaOrdinalEnum, Codable, Sendable {
     /// so it has Android's ordinal, 21. Routed to the call code by
     /// ``CallInbox``; shown only as a call record or a meeting card.
     case call = "CALL"
+    /// A move or other act in a Square game (GAME_SPEC §3), ordinal 22 on
+    /// Android too. Counts only from the Square's own DOCK. Handled by
+    /// ``GameBoard`` before anything here sees it; only a game's CHALLENGE
+    /// is filed, as its card.
+    case game = "GAME"
 }
 
 /// What a `REQUEST` is asking for.

@@ -60,6 +60,7 @@ public enum MessageAmend {
     /// Whether `fid` may still edit or withdraw `original` at `nowMs`.
     public static func canAmend(_ original: ImMessage, as fid: String, nowMs: Int64) -> Bool {
         guard original.isOutgoing(from: fid), !original.isWithdrawn, !isAmend(original),
+              original.contentType != .game,
               original.hasFudpId, let ts = original.timestamp
         else { return false }
         if original.status == .pending || original.status == .failed { return false }
@@ -96,6 +97,7 @@ public enum MessageAmend {
     /// same thread, signed within the window.
     public static func isValid(_ op: ImMessage, for original: ImMessage) -> Bool {
         guard isAmend(op), !isAmend(original),
+              original.contentType != .game, // no undo (GAME_SPEC §3)
               let id = original.id, id == op.requestId,
               let author = original.senderId, author == op.senderId,
               op.type == original.type,

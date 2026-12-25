@@ -1,0 +1,4406 @@
+{
+ "about": "GAME_SPEC §5. The same file in Freer (FC-AJDK test resources) and FreerForMac (FCDomainTests Resources). Items are deliberately out of order; `now` is when the state is looked at.",
+ "cases": [
+  {
+   "name": "open challenge",
+   "now": 1766600000000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000003",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000003",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "OPEN",
+     "black": null,
+     "white": null,
+     "moves": "",
+     "lastTime": 1766600000000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "lapses just after 10 minutes",
+   "now": 1766600600001,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000004",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000004",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "LAPSED",
+     "black": null,
+     "white": null,
+     "moves": "",
+     "lastTime": 1766600000000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "still open at 10 minutes",
+   "now": 1766600600000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000005",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000005",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "OPEN",
+     "black": null,
+     "white": null,
+     "moves": "",
+     "lastTime": 1766600000000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "slow challenge open for a day",
+   "now": 1766686400000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000006",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000006",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"SLOW\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "OPEN",
+     "black": null,
+     "white": null,
+     "moves": "",
+     "lastTime": 1766600000000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "accepter is black by default",
+   "now": 1766600001000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "challenger can be black",
+   "now": 1766600001000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000008",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000008",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000007",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000007",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\",\"black\":\"CHALLENGER\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "white": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "two accepts: the first stored wins",
+   "now": 1766600002000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000000b",
+     "time": 1766600001500,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000000b",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000009",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000009",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000000a",
+     "time": 1766600002000,
+     "sender": "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts",
+     "messageId": "000000000000000a",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001500,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "same millisecond: the lower dock id wins",
+   "now": 1766600001000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000000c",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000000c",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0a",
+     "time": 1766600001000,
+     "sender": "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts",
+     "messageId": "000000000000000e",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0b",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000000d",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "challenger cannot accept",
+   "now": 1766600001000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000000f",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000000f",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000010",
+     "time": 1766600001000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000010",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "OPEN",
+     "black": null,
+     "white": null,
+     "moves": "",
+     "lastTime": 1766600000000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "accept after lapse is ignored",
+   "now": 1766600600001,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000011",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000011",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000012",
+     "time": 1766600600001,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000012",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "LAPSED",
+     "black": null,
+     "white": null,
+     "moves": "",
+     "lastTime": 1766600000000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "accept at the last moment",
+   "now": 1766600600000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000014",
+     "time": 1766600600000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000014",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000013",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000013",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600600000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "only the named FID can accept",
+   "now": 1766600002000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000017",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000017",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000016",
+     "time": 1766600001000,
+     "sender": "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts",
+     "messageId": "0000000000000016",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000015",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000015",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\",\"to\":\"F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600002000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "empty to means anyone",
+   "now": 1766600001000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000019",
+     "time": 1766600001000,
+     "sender": "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts",
+     "messageId": "0000000000000019",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000018",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000018",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\",\"to\":\"\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "challenge to oneself is invalid",
+   "now": 1766600000000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000001a",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000001a",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\",\"to\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK\"}"
+    }
+   ],
+   "games": []
+  },
+  {
+   "name": "cancel",
+   "now": 1766600001000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000001b",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000001b",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000001d",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000001d",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000001c",
+     "time": 1766600000500,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000001c",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CANCEL\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "CANCELLED",
+     "black": null,
+     "white": null,
+     "moves": "",
+     "lastTime": 1766600000000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "only the challenger cancels",
+   "now": 1766600001000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000001f",
+     "time": 1766600000500,
+     "sender": "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts",
+     "messageId": "000000000000001f",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CANCEL\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000001e",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000001e",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000020",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000020",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "cancel after accept is ignored",
+   "now": 1766600002000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000021",
+     "time": 1766600002000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000021",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CANCEL\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "forged gameId is ignored",
+   "now": 1766600000000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000022",
+     "time": 1766600000000,
+     "sender": "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts",
+     "messageId": "0000000000000022",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": []
+  },
+  {
+   "name": "gameId used twice: the first stands",
+   "now": 1766600002000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000025",
+     "time": 1766600002000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000025",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"SLOW\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000023",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000023",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000024",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000024",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "newer challenge replaces the open one",
+   "now": 1766600001000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000027",
+     "time": 1766600000500,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000027",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a2\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000026",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000026",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000028",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000028",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "REPLACED",
+     "black": null,
+     "white": null,
+     "moves": "",
+     "lastTime": 1766600000000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    },
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a2",
+     "status": "OPEN",
+     "black": null,
+     "white": null,
+     "moves": "",
+     "lastTime": 1766600000500,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "newer challenge leaves a running game",
+   "now": 1766600002000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000029",
+     "time": 1766600002000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000029",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a2\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    },
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a2",
+     "status": "OPEN",
+     "black": null,
+     "white": null,
+     "moves": "",
+     "lastTime": 1766600002000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "challenges of two members coexist",
+   "now": 1766600000500,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000002b",
+     "time": 1766600000500,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000002b",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW.00000000000000b1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000002a",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000002a",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "OPEN",
+     "black": null,
+     "white": null,
+     "moves": "",
+     "lastTime": 1766600000000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    },
+    {
+     "id": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW.00000000000000b1",
+     "status": "OPEN",
+     "black": null,
+     "white": null,
+     "moves": "",
+     "lastTime": 1766600000500,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "messages before the challenge count for nothing",
+   "now": 1766600000000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000002d",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000002d",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000002c",
+     "time": 1766599999995,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000002c",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "OPEN",
+     "black": null,
+     "white": null,
+     "moves": "",
+     "lastTime": 1766600000000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "moves with no challenge show no game",
+   "now": 1766600000005,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000002e",
+     "time": 1766600000005,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000002e",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    }
+   ],
+   "games": []
+  },
+  {
+   "name": "unreadable content is ignored",
+   "now": 1766600001030,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000048",
+     "time": 1766600001024,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000048",
+     "content": "{\"game\":\"gomoku\",\"v\":1.0,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000037",
+     "time": 1766600001007,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000037",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEK41KQJAR45FLDRIZTUDTUKDKI7MMCJWK.00000000000000A1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000043",
+     "time": 1766600001019,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000043",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"z\":\"a\tb\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000038",
+     "time": 1766600001008,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000038",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000031",
+     "time": 1766600001001,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000031",
+     "content": "null"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000034",
+     "time": 1766600001004,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000034",
+     "content": "not json"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000045",
+     "time": 1766600001021,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000045",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"z\":1.}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000030",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000030",
+     "content": ""
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000049",
+     "time": 1766600001025,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000049",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"z\":[1,]}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000047",
+     "time": 1766600001023,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000047",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"z\":01}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000033",
+     "time": 1766600001003,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000033",
+     "content": "{"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000042",
+     "time": 1766600001018,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000042",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"op\":\"ACCEPT\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000004c",
+     "time": 1766600001028,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000004c",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":5}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000032",
+     "time": 1766600001002,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000032",
+     "content": "[]"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000039",
+     "time": 1766600001009,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000039",
+     "content": "{\"game\":\"gomoku\",\"v\":\"1\",\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000041",
+     "time": 1766600001017,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000041",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}\n"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000003a",
+     "time": 1766600001010,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000003a",
+     "content": "{\"game\":\"gomoku\",\"v\":true,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000004a",
+     "time": 1766600001026,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000004a",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"\\u006fp\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000040",
+     "time": 1766600001016,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000040",
+     "content": " {\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000003e",
+     "time": 1766600001014,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000003e",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":\"3\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000003d",
+     "time": 1766600001013,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000003d",
+     "content": "{'game':'gomoku','v':1,'op':'ACCEPT','gameId':'FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1'}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000036",
+     "time": 1766600001006,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000036",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DANCE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000003f",
+     "time": 1766600001015,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000003f",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000004e",
+     "time": 1766600001030,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000004e",
+     "content": "{\"game\":\"gomoku\",\"v\":2,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000046",
+     "time": 1766600001022,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000046",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"z\":-}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000003c",
+     "time": 1766600001012,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000003c",
+     "content": "{\"game\":\"gomoku\",\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000035",
+     "time": 1766600001005,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000035",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}x"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000044",
+     "time": 1766600001020,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000044",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"z\":TRUE}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000003b",
+     "time": 1766600001011,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000003b",
+     "content": "{\"game\":\"gomoku\",\"v\":1.5,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000004b",
+     "time": 1766600001027,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000004b",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"z\":[[[[[[[[]]]]]]]]}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000004d",
+     "time": 1766600001029,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000004d",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"pad\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000002f",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000002f",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "OPEN",
+     "black": null,
+     "white": null,
+     "moves": "",
+     "lastTime": 1766600000000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "unknown extra fields and nulls are fine",
+   "now": 1766600001000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000004f",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000004f",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000050",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000050",
+     "content": "{\"extra\":{\"a\":[1]},\"n\":null,\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "challenge with an unknown clock is ignored",
+   "now": 1766600000000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000051",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000051",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"BLITZ\"}"
+    }
+   ],
+   "games": []
+  },
+  {
+   "name": "challenge with an unknown black is ignored",
+   "now": 1766600000000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000052",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000052",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\",\"black\":\"RANDOM\"}"
+    }
+   ],
+   "games": []
+  },
+  {
+   "name": "newer rules version is unsupported",
+   "now": 1766600001000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000054",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000054",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000053",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000053",
+     "content": "{\"game\":\"gomoku\",\"v\":2,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":7}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "UNSUPPORTED",
+     "black": null,
+     "white": null,
+     "moves": "",
+     "lastTime": 1766600000000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "another game is unsupported",
+   "now": 1766600000000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000055",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000055",
+     "content": "{\"game\":\"go\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "UNSUPPORTED",
+     "black": null,
+     "white": null,
+     "moves": "",
+     "lastTime": 1766600000000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "moves alternate",
+   "now": 1766600004000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000057",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000057",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hhhi\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000058",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000058",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hhhiih\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000056",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000056",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "hhhiih",
+     "lastTime": 1766600004000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "black moves first",
+   "now": 1766600002000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000059",
+     "time": 1766600002000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000059",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "no playing twice",
+   "now": 1766600003000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000005a",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000005a",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000005b",
+     "time": 1766600003000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000005b",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hhii\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "hh",
+     "lastTime": 1766600002000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "a spectator cannot move",
+   "now": 1766600002000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000005c",
+     "time": 1766600002000,
+     "sender": "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts",
+     "messageId": "000000000000005c",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "occupied point",
+   "now": 1766600003000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000005d",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000005d",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000005e",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000005e",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hhhh\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "hh",
+     "lastTime": 1766600002000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "off the board",
+   "now": 1766600002003,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000060",
+     "time": 1766600002001,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000060",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"Hh\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000062",
+     "time": 1766600002003,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000062",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000061",
+     "time": 1766600002002,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000061",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"h\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000005f",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000005f",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hp\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "no undo: the first move stands",
+   "now": 1766600003500,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000063",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000063",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000064",
+     "time": 1766600002500,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000064",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ii\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000065",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000065",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"iihh\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000066",
+     "time": 1766600003500,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000066",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hhii\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "hhii",
+     "lastTime": 1766600003500,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "history cannot be rewritten",
+   "now": 1766600005000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000006a",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000006a",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hhhjihii\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000069",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000069",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hhhiih\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000068",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000068",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hhhi\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000067",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000067",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "hhhiih",
+     "lastTime": 1766600004000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "a move stored again later is a replay",
+   "now": 1766600009000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000006d",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000006d",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hhhi\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000006c",
+     "time": 1766600009000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "ab",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000006b",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "ab",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "hhhi",
+     "lastTime": 1766600003000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "same message id from two senders",
+   "now": 1766600003000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000071",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "ab",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hhhi\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000006e",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000006e",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000070",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000070",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000006f",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "ab",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "hhhi",
+     "lastTime": 1766600003000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "five across",
+   "now": 1766600010000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000007a",
+     "time": 1766600010000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000007a",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehcafheaghgahh\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000076",
+     "time": 1766600006000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000076",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehcafh\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000075",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000075",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehca\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000072",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000072",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dh\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000074",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000074",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaeh\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000077",
+     "time": 1766600007000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000077",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehcafhea\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000079",
+     "time": 1766600009000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000079",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehcafheaghga\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000078",
+     "time": 1766600008000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000078",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehcafheagh\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000073",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000073",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaa\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ENDED",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "dhaaehcafheaghgahh",
+     "lastTime": 1766600010000,
+     "end": "FIVE",
+     "winner": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "line": "dhehfhghhh",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "five down",
+   "now": 1766600010000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000007c",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000007c",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hdaa\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000082",
+     "time": 1766600009000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000082",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hdaahecahfeahgga\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000007b",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000007b",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hd\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000007d",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000007d",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hdaahe\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000007e",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000007e",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hdaaheca\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000080",
+     "time": 1766600007000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000080",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hdaahecahfea\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000007f",
+     "time": 1766600006000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000007f",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hdaahecahf\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000081",
+     "time": 1766600008000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000081",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hdaahecahfeahg\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000083",
+     "time": 1766600010000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000083",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hdaahecahfeahggahh\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ENDED",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "hdaahecahfeahggahh",
+     "lastTime": 1766600010000,
+     "end": "FIVE",
+     "winner": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "line": "hdhehfhghh",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "five diagonal",
+   "now": 1766600010000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000008b",
+     "time": 1766600009000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000008b",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ddaaeecaffeaggga\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000084",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000084",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dd\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000008a",
+     "time": 1766600008000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000008a",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ddaaeecaffeagg\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000085",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000085",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ddaa\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000008c",
+     "time": 1766600010000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000008c",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ddaaeecaffeagggahh\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000086",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000086",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ddaaee\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000087",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000087",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ddaaeeca\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000089",
+     "time": 1766600007000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000089",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ddaaeecaffea\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000088",
+     "time": 1766600006000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000088",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ddaaeecaff\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ENDED",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "ddaaeecaffeagggahh",
+     "lastTime": 1766600010000,
+     "end": "FIVE",
+     "winner": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "line": "ddeeffgghh",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "five on the other diagonal",
+   "now": 1766600010000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000095",
+     "time": 1766600010000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000095",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dlaaekcafjeagigahh\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000092",
+     "time": 1766600007000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000092",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dlaaekcafjea\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000008d",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000008d",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dl\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000093",
+     "time": 1766600008000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000093",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dlaaekcafjeagi\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000008f",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000008f",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dlaaek\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000008e",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000008e",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dlaa\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000094",
+     "time": 1766600009000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000094",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dlaaekcafjeagiga\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000090",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000090",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dlaaekca\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000091",
+     "time": 1766600006000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000091",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dlaaekcafj\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ENDED",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "dlaaekcafjeagigahh",
+     "lastTime": 1766600010000,
+     "end": "FIVE",
+     "winner": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "line": "dlekfjgihh",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "five in the corner",
+   "now": 1766600010000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000009b",
+     "time": 1766600007000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000009b",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"koaalocamoea\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000097",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000097",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"koaa\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000099",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000099",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"koaaloca\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000009e",
+     "time": 1766600010000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000009e",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"koaalocamoeanogaoo\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000098",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000098",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"koaalo\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000009a",
+     "time": 1766600006000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000009a",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"koaalocamo\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000096",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000096",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ko\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000009d",
+     "time": 1766600009000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000009d",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"koaalocamoeanoga\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000009c",
+     "time": 1766600008000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000009c",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"koaalocamoeano\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ENDED",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "koaalocamoeanogaoo",
+     "lastTime": 1766600010000,
+     "end": "FIVE",
+     "winner": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "line": "kolomonooo",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "six in a row wins",
+   "now": 1766600012000,
+   "items": [
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000a2",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000a2",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehca\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000a3",
+     "time": 1766600006000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000a3",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehcafh\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000a7",
+     "time": 1766600010000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000a7",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehcafheahhgaih\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000a9",
+     "time": 1766600012000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000a9",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehcafheahhgaihiagh\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000a5",
+     "time": 1766600008000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000a5",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehcafheahh\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000a6",
+     "time": 1766600009000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000a6",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehcafheahhga\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000009f",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000009f",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dh\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000a0",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000a0",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaa\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000a1",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000a1",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaeh\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000a8",
+     "time": 1766600011000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000a8",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehcafheahhgaihia\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000a4",
+     "time": 1766600007000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000a4",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehcafhea\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ENDED",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "dhaaehcafheahhgaihiagh",
+     "lastTime": 1766600012000,
+     "end": "FIVE",
+     "winner": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "line": "dhehfhghhhih",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "four and a wrap round the edge is no win",
+   "now": 1766600010000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000ab",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000ab",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ohaa\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000ad",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000ad",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ohaaahca\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000ae",
+     "time": 1766600006000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000ae",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ohaaahcabh\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000b0",
+     "time": 1766600008000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000b0",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ohaaahcabheach\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000b2",
+     "time": 1766600010000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000b2",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ohaaahcabheachgadh\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000af",
+     "time": 1766600007000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000af",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ohaaahcabhea\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000ac",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000ac",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ohaaah\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000b1",
+     "time": 1766600009000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000b1",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ohaaahcabheachga\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000aa",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000aa",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"oh\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "ohaaahcabheachgadh",
+     "lastTime": 1766600010000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "white wins",
+   "now": 1766600011000,
+   "items": [
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000b6",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000b6",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aahhcaih\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000b9",
+     "time": 1766600008000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000b9",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aahhcaiheajhga\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000bb",
+     "time": 1766600010000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000bb",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aahhcaiheajhgakhia\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000ba",
+     "time": 1766600009000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000ba",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aahhcaiheajhgakh\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000b7",
+     "time": 1766600006000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000b7",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aahhcaihea\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000b3",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000b3",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aa\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000b4",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000b4",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aahh\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000b5",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000b5",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aahhca\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000bc",
+     "time": 1766600011000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000bc",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aahhcaiheajhgakhialh\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000b8",
+     "time": 1766600007000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000b8",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aahhcaiheajh\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ENDED",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "aahhcaiheajhgakhialh",
+     "lastTime": 1766600011000,
+     "end": "FIVE",
+     "winner": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "line": "hhihjhkhlh",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "nothing counts after a win",
+   "now": 1766600013000,
+   "items": [
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000c8",
+     "time": 1766600013000,
+     "sender": "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts",
+     "messageId": "00000000000000c8",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"SUPPORT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"side\":\"WHITE\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000bd",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000bd",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dh\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000c0",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000c0",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehca\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000c7",
+     "time": 1766600012000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000c7",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"RESIGN\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000c5",
+     "time": 1766600010000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000c5",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehcafheaghgahh\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000c2",
+     "time": 1766600007000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000c2",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehcafhea\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000c1",
+     "time": 1766600006000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000c1",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehcafh\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000c4",
+     "time": 1766600009000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000c4",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehcafheaghga\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000be",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000be",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaa\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000c3",
+     "time": 1766600008000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000c3",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehcafheagh\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000c6",
+     "time": 1766600011000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000c6",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehcafheaghgahhii\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000bf",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000bf",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaeh\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ENDED",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "dhaaehcafheaghgahh",
+     "lastTime": 1766600010000,
+     "end": "FIVE",
+     "winner": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "line": "dhehfhghhh",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "full board is a draw",
+   "now": 1766600003000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000c9",
+     "time": 1766600002000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000c9",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aacabadaeagafahaiakajalamaoanaabcbbbdbebgbfbhbibkbjblbmbobnbacccbcdcecgcfchcickcjclcmcocncadcdbdddedgdfdhdidkdjdldmdodndaecebedeeegefeheiekejelemeoeneafcfbfdfefgfffhfifkfjflfmfofnfagcgbgdgegggfghgigkgjglgmgogngahchbhdhehghfhhhihkhjhlhmhohnhaicibidieigifihiiikijilimioiniajcjbjdjejgjfjhjijkjjjljmjojnjakckbkdkekgkfkhkikkkjklkmkoknkalclbldlelglflhlilkljlllmlolnlamcmbmdmemgmfmhmimkmjmlmmmomnmancnbndnengnfnhninknjnlnmnonnnaocobodoeogofohoiokojolomooo\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000ca",
+     "time": 1766600003000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000ca",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aacabadaeagafahaiakajalamaoanaabcbbbdbebgbfbhbibkbjblbmbobnbacccbcdcecgcfchcickcjclcmcocncadcdbdddedgdfdhdidkdjdldmdodndaecebedeeegefeheiekejelemeoeneafcfbfdfefgfffhfifkfjflfmfofnfagcgbgdgegggfghgigkgjglgmgogngahchbhdhehghfhhhihkhjhlhmhohnhaicibidieigifihiiikijilimioiniajcjbjdjejgjfjhjijkjjjljmjojnjakckbkdkekgkfkhkikkkjklkmkoknkalclbldlelglflhlilkljlllmlolnlamcmbmdmemgmfmhmimkmjmlmmmomnmancnbndnengnfnhninknjnlnmnonnnaocobodoeogofohoiokojolomooono\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ENDED",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "aacabadaeagafahaiakajalamaoanaabcbbbdbebgbfbhbibkbjblbmbobnbacccbcdcecgcfchcickcjclcmcocncadcdbdddedgdfdhdidkdjdldmdodndaecebedeeegefeheiekejelemeoeneafcfbfdfefgfffhfifkfjflfmfofnfagcgbgdgegggfghgigkgjglgmgogngahchbhdhehghfhhhihkhjhlhmhohnhaicibidieigifihiiikijilimioiniajcjbjdjejgjfjhjijkjjjljmjojnjakckbkdkekgkfkhkikkkjklkmkoknkalclbldlelglflhlilkljlllmlolnlamcmbmdmemgmfmhmimkmjmlmmmomnmancnbndnengnfnhninknjnlnmnonnnaocobodoeogofohoiokojolomooono",
+     "lastTime": 1766600003000,
+     "end": "FULL",
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "gap: a lone list is held",
+   "now": 1766600005000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000cc",
+     "time": 1766600005000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000cc",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hhhiihiijh\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000cb",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000cb",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "hh",
+     "lastTime": 1766600002000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": true
+    }
+   ]
+  },
+  {
+   "name": "gap: the other player's list proves it",
+   "now": 1766600006000,
+   "items": [
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000ce",
+     "time": 1766600005000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000ce",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hhhiihiijh\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000cd",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000cd",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000cf",
+     "time": 1766600006000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000cf",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hhhiihiijhji\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "hhhiihiijhji",
+     "lastTime": 1766600006000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "gap: the shorter list may come second",
+   "now": 1766600006000,
+   "items": [
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000d0",
+     "time": 1766600005000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000d0",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hhhiihiijh\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000d1",
+     "time": 1766600006000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000d1",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hhhiihii\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "hhhiihiijh",
+     "lastTime": 1766600006000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "gap: invented moves do nothing",
+   "now": 1766600003000,
+   "items": [
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000d2",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000d2",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000d3",
+     "time": 1766600002500,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000d3",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehcafheaghgahh\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000d4",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000d4",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hhhi\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "hhhi",
+     "lastTime": 1766600003000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "gap: invented win is held, not believed",
+   "now": 1766600002500,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000d5",
+     "time": 1766600002500,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000d5",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehcafheaghgahh\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": true
+    }
+   ]
+  },
+  {
+   "name": "gap: a win proven by both",
+   "now": 1766600002600,
+   "items": [
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000d7",
+     "time": 1766600002600,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000d7",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehcafheaghgahh\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000d6",
+     "time": 1766600002500,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000d6",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"dhaaehcafheaghga\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ENDED",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "dhaaehcafheaghgahh",
+     "lastTime": 1766600002600,
+     "end": "FIVE",
+     "winner": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "line": "dhehfhghhh",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "gap: missing move arriving late releases the held one",
+   "now": 1766600005000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000da",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000da",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hhhi\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000d8",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000d8",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000d9",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000d9",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hhhiih\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "hhhiih",
+     "lastTime": 1766600005000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "gap: only the 8 newest held lists are kept",
+   "now": 1766600003000,
+   "items": [
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000e7",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000e7",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabaaoca\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000e3",
+     "time": 1766600002008,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000e3",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabaio\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000e5",
+     "time": 1766600002010,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000e5",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabako\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000dd",
+     "time": 1766600002002,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000dd",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabaco\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000de",
+     "time": 1766600002003,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000de",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabado\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000df",
+     "time": 1766600002004,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000df",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabaeo\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000db",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000db",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabaao\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000e0",
+     "time": 1766600002005,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000e0",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabafo\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000e4",
+     "time": 1766600002009,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000e4",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabajo\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000dc",
+     "time": 1766600002001,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000dc",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aababo\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000e2",
+     "time": 1766600002007,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000e2",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabaho\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000e6",
+     "time": 1766600002011,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000e6",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabalo\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000e1",
+     "time": 1766600002006,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000e1",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabago\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": true
+    }
+   ]
+  },
+  {
+   "name": "gap: an 8th newest held list is still there",
+   "now": 1766600003000,
+   "items": [
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000f1",
+     "time": 1766600002009,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000f1",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabajo\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000f3",
+     "time": 1766600002011,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000f3",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabalo\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000ea",
+     "time": 1766600002002,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000ea",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabaco\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000e8",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000e8",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabaao\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000ee",
+     "time": 1766600002006,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000ee",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabago\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000f4",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000f4",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabaeoca\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000ed",
+     "time": 1766600002005,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000ed",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabafo\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000f2",
+     "time": 1766600002010,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000f2",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabako\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000ec",
+     "time": 1766600002004,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000ec",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabaeo\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000f0",
+     "time": 1766600002008,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000f0",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabaio\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000ef",
+     "time": 1766600002007,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000ef",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabaho\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000e9",
+     "time": 1766600002001,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000e9",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aababo\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000eb",
+     "time": 1766600002003,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000eb",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"aabado\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "aabaeoca",
+     "lastTime": 1766600003000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "resign",
+   "now": 1766600003000,
+   "items": [
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000f6",
+     "time": 1766600003000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000f6",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"RESIGN\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000f5",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000f5",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ENDED",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "hh",
+     "lastTime": 1766600003000,
+     "end": "RESIGN",
+     "winner": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "a spectator cannot resign for a player",
+   "now": 1766600003000,
+   "items": [
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000f7",
+     "time": 1766600003000,
+     "sender": "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts",
+     "messageId": "00000000000000f7",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"RESIGN\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "claim after the time",
+   "now": 1766600122001,
+   "items": [
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000f8",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000f8",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000f9",
+     "time": 1766600122001,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000f9",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CLAIM\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":1}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ENDED",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "hh",
+     "lastTime": 1766600122001,
+     "end": "TIMEOUT",
+     "winner": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "claim at the exact limit is too early",
+   "now": 1766600122000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000fa",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000fa",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000fb",
+     "time": 1766600122000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000fb",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CLAIM\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":1}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "hh",
+     "lastTime": 1766600002000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "claim when nobody moved",
+   "now": 1766600121001,
+   "items": [
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000fc",
+     "time": 1766600121001,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "00000000000000fc",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CLAIM\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ENDED",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600121001,
+     "end": "TIMEOUT",
+     "winner": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "the late player cannot claim",
+   "now": 1766600121001,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000fd",
+     "time": 1766600121001,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000fd",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CLAIM\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "claim with the wrong count",
+   "now": 1766600122004,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000101",
+     "time": 1766600122003,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000101",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CLAIM\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":226}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000fe",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000fe",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000100",
+     "time": 1766600122002,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000100",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CLAIM\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "00000000000000000000000000000000000000000000000000000000000000ff",
+     "time": 1766600122001,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "00000000000000ff",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CLAIM\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000102",
+     "time": 1766600122004,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000102",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CLAIM\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":-1}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "hh",
+     "lastTime": 1766600002000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "a spectator cannot claim",
+   "now": 1766600121001,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000103",
+     "time": 1766600121001,
+     "sender": "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts",
+     "messageId": "0000000000000103",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CLAIM\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "late move before the claim counts",
+   "now": 1766600182001,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000104",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000104",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000105",
+     "time": 1766600182000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000105",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hhhi\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000106",
+     "time": 1766600182001,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000106",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CLAIM\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":1}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "hhhi",
+     "lastTime": 1766600182000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "move after the claim does not",
+   "now": 1766600182001,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000108",
+     "time": 1766600182000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000108",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CLAIM\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":1}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000107",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000107",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000109",
+     "time": 1766600182001,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000109",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hhhi\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ENDED",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "hh",
+     "lastTime": 1766600182000,
+     "end": "TIMEOUT",
+     "winner": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "slow clock allows a day",
+   "now": 1766686401000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000010a",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000010a",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"SLOW\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000010c",
+     "time": 1766686401000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000010c",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CLAIM\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000010b",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000010b",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "slow clock runs out",
+   "now": 1766686401001,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000010a",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000010a",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"SLOW\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000010b",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000010b",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000010d",
+     "time": 1766686401001,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000010d",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CLAIM\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ENDED",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766686401001,
+     "end": "TIMEOUT",
+     "winner": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "abandoned after a week",
+   "now": 1767204801001,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ABANDONED",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "not yet abandoned",
+   "now": 1767204801000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "nothing counts once abandoned",
+   "now": 1767204801003,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000110",
+     "time": 1767204801003,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000110",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"RESIGN\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000010f",
+     "time": 1767204801002,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000010f",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CLAIM\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000010e",
+     "time": 1767204801001,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000010e",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ABANDONED",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "support each side",
+   "now": 1766600002002,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000111",
+     "time": 1766600002000,
+     "sender": "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts",
+     "messageId": "0000000000000111",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"SUPPORT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"side\":\"BLACK\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000112",
+     "time": 1766600002001,
+     "sender": "FPL44YJRwPdd2ipziFvqq6y2tw4VnVvpAv",
+     "messageId": "0000000000000112",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"SUPPORT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"side\":\"WHITE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000113",
+     "time": 1766600002002,
+     "sender": "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts",
+     "messageId": "0000000000000113",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"SUPPORT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"side\":\"BLACK\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [
+      "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts"
+     ],
+     "whiteSupporters": [
+      "FPL44YJRwPdd2ipziFvqq6y2tw4VnVvpAv"
+     ],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "changing sides",
+   "now": 1766600002002,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000116",
+     "time": 1766600002002,
+     "sender": "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts",
+     "messageId": "0000000000000116",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"SUPPORT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"side\":\"WHITE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000115",
+     "time": 1766600002001,
+     "sender": "FPL44YJRwPdd2ipziFvqq6y2tw4VnVvpAv",
+     "messageId": "0000000000000115",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"SUPPORT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"side\":\"WHITE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000114",
+     "time": 1766600002000,
+     "sender": "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts",
+     "messageId": "0000000000000114",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"SUPPORT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"side\":\"BLACK\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [
+      "FPL44YJRwPdd2ipziFvqq6y2tw4VnVvpAv",
+      "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts"
+     ],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "players cannot support",
+   "now": 1766600002003,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000117",
+     "time": 1766600002000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000117",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"SUPPORT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"side\":\"BLACK\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000011a",
+     "time": 1766600002003,
+     "sender": "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts",
+     "messageId": "000000000000011a",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"SUPPORT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"side\":\"RED\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000119",
+     "time": 1766600002002,
+     "sender": "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts",
+     "messageId": "0000000000000119",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"SUPPORT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"side\":\"black\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000118",
+     "time": 1766600002001,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000118",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"SUPPORT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"side\":\"BLACK\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "support before the accept is ignored",
+   "now": 1766600001000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000011b",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000011b",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000011c",
+     "time": 1766600000500,
+     "sender": "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts",
+     "messageId": "000000000000011c",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"SUPPORT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"side\":\"BLACK\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000011d",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000011d",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "blackSupporters": [],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "support does not extend the clock",
+   "now": 1766600121001,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000000002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000011f",
+     "time": 1766600121001,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000011f",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CLAIM\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000011e",
+     "time": 1766600061000,
+     "sender": "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts",
+     "messageId": "000000000000011e",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"SUPPORT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"side\":\"BLACK\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000000001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000000001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ENDED",
+     "black": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "white": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600121001,
+     "end": "TIMEOUT",
+     "winner": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "line": "",
+     "blackSupporters": [
+      "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts"
+     ],
+     "whiteSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "no games",
+   "now": 1766600000000,
+   "items": [],
+   "games": []
+  }
+ ]
+}

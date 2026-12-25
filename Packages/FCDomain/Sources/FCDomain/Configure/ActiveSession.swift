@@ -763,9 +763,14 @@ public final class ActiveSession {
                     rotations: keyRotations, symkeys: symkeys, timeoutMs: 10_000
                 )
                 return (result?.merged ?? 0) > 0
-            }
+            },
+            games: gameHooks
         )
     }
+
+    /// Every Square's games on this device (GAME_SPEC). Long-lived: it knows
+    /// what of ours is on its way.
+    public lazy var gameBoard = GameBoard(kv: storage)
 
     /// Who is in a square, for keeping only members' messages. Long-lived,
     /// unlike the courier, so a square read from the chain is remembered

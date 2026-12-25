@@ -79,6 +79,30 @@ public struct MessageCourier {
     /// ``SignalRouter/Outcome/recheckMembership``.
     private let refreshMembership: (@Sendable (_ entityId: String) async -> Bool)?
 
+    /// What a Square's games need from this loop (GAME_SPEC §4). Nil drops
+    /// every `GAME` message, which is what a courier without games wants.
+    public struct GameHooks {
+        /// A `GAME` message its Square's own DOCK stored at `storedAt`, from a
+        /// member, seen for the first time. A throw leaves it on the DOCK.
+        public var take: @Sendable (_ message: ImMessage, _ dockId: String, _ storedAt: Int64) throws -> Void
+        /// Days the DOCK should keep one of ours, or nil for its default.
+        public var keepDays: @Sendable (ImMessage) -> Int?
+        /// A message of ours, of any kind, was given up.
+        public var failed: @Sendable (_ messageId: String) -> Void
+
+        public init(
+            take: @escaping @Sendable (_ message: ImMessage, _ dockId: String, _ storedAt: Int64) throws -> Void,
+            keepDays: @escaping @Sendable (ImMessage) -> Int?,
+            failed: @escaping @Sendable (_ messageId: String) -> Void
+        ) {
+            self.take = take
+            self.keepDays = keepDays
+            self.failed = failed
+        }
+    }
+
+    private let games: GameHooks?
+
     /// ``outbox`` and ``messages`` must be over the same
     /// ``EncryptedKVStore``: a delivery writes to both in one
     /// transaction. Every session builds them from its one store.
@@ -98,8 +122,10 @@ public struct MessageCourier {
         seen: SeenMessagesStore? = nil,
         keyAsks: KeyAsksStore? = nil,
         learnSigner: (@Sendable (_ fid: String, _ pubkey: Data) -> Void)? = nil,
-        refreshMembership: (@Sendable (_ entityId: String) async -> Bool)? = nil
+        refreshMembership: (@Sendable (_ entityId: String) async -> Bool)? = nil,
+        games: GameHooks? = nil
     ) {
+        self.games = games
         self.learnSigner = learnSigner
         self.refreshMembership = refreshMembership
         self.prikeyFor = prikeyFor
@@ -534,6 +560,7 @@ public struct MessageCourier {
             )
         }
 
+        let keepDays = queued.message.contentType == .game ? games?.keepDays(queued.message) : nil
         var lastError: String?
         for route in plan {
             switch route {
@@ -561,7 +588,7 @@ public struct MessageCourier {
                     let item = try await DockService(fapi: client).put(
                         envelope, recipients: [targetId],
                         // No forwarding: this connection *is* the target.
-                        targetDockUrl: nil, ownDockUrl: nil, timeoutMs: timeoutMs
+                        targetDockUrl: nil, ownDockUrl: nil, maxDays: keepDays, timeoutMs: timeoutMs
                     )
                     return await succeed(queued, route: route, dockId: item.id, dockUrl: route.dockUrl, targetId: targetId, now: now)
                 } catch let failure as DockService.Failure where failure.paymentRequiredMessage != nil {
@@ -592,7 +619,7 @@ public struct MessageCourier {
                 }
                 if let item = try? await dock.put(
                     envelope, recipients: [targetId], targetDockUrl: recipientDockUrl,
-                    ownDockUrl: ownDockUrl, timeoutMs: timeoutMs
+                    ownDockUrl: ownDockUrl, maxDays: keepDays, timeoutMs: timeoutMs
                 ) {
                     return await succeed(queued, route: route, dockId: item.id, dockUrl: route.dockUrl, targetId: targetId, now: now)
                 }
@@ -715,6 +742,7 @@ public struct MessageCourier {
         let outcome = (try? outbox.record(result, for: id, error: error, now: now)) ?? .unknown
         if let status = outcome.messageStatus {
             _ = try? messages.mutate(messageId: id, in: conversationId) { $0.status = status }
+            if status == .failed { games?.failed(id) }
         }
         return outcome
     }
@@ -968,6 +996,29 @@ public struct MessageCourier {
                     continue
                 }
 
+                // The line beside a game's challenge is for apps that do not
+                // know games (GAME_SPEC §3).
+                if GameBoard.isNotice(named) {
+                    other += 1
+                    continue
+                }
+                // A game runs on its Square's DOCK's clock (GAME_SPEC §4), so
+                // a copy put on another DOCK counts for nothing. Dropped
+                // before the replay check remembers it: the real one must
+                // still be taken in.
+                if named.contentType == .game {
+                    let home = named.type == .square
+                        ? await registry.dockUrl(forTarget: named.targetId ?? "", type: .square) : nil
+                    guard games != nil, let home, FudpUrl.sameEndpoint(home, dockUrl) else {
+                        SystemLog.shared.info(
+                            SystemSource.messages, "Dropped a game message from another DOCK",
+                            detail: "From \(named.senderId?.middleElided() ?? "nobody") at \(dockUrl ?? "?")"
+                        )
+                        other += 1
+                        continue
+                    }
+                }
+
                 // Step 4: a replay verifies as well as the original did.
                 let seenKey = named.senderId.flatMap { sender in named.id.map { (sender, $0) } }
                 if let (sender, messageId) = seenKey, let seen,
@@ -998,6 +1049,16 @@ public struct MessageCourier {
                 // page from the cursor we have not moved.
                 let received: ChatService.Received
                 do {
+                    if named.contentType == .game {
+                        if let games, let dockId = item.id, let storedAt = item.createTime {
+                            try games.take(named, dockId, storedAt)
+                        }
+                        filed += 1
+                        if let (sender, messageId) = seenKey {
+                            try? seen?.markSeen(sender: sender, id: messageId, now: now)
+                        }
+                        continue
+                    }
                     received = try chat.receive(named, as: liveFid, privkey: privkey, now: now)
                 } catch {
                     SystemLog.shared.error(
