@@ -40,6 +40,7 @@ struct FreerForMacApp: App {
                     }
                 }
                 .background(OpenWindowCapture(appDelegate: appDelegate))
+                .background(FullScreenTitleRow())
         }
         .windowResizability(.contentSize)
         // Available for calls: Freer stays in the menu bar with its window closed (§11.2).
