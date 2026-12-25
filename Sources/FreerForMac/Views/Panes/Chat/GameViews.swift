@@ -25,7 +25,8 @@ enum GameText {
         switch game?.clock {
         case .live: return String(localized: "Gomoku · Live")
         case .slow: return String(localized: "Gomoku · Slow")
-        case nil: return String(localized: "Gomoku")
+        // A game this version does not know, so not to be called Gomoku.
+        case nil: return game == nil ? String(localized: "Gomoku") : String(localized: "Game")
         }
     }
 
@@ -320,6 +321,160 @@ struct GameCardView: View {
             if session.gameBoard.pending(gameId) != nil { return String(localized: "Sending…") }
         }
         return GameText.status(game, me: session.liveFid, now: now, names: names)
+    }
+}
+
+// MARK: - a Square's games
+
+/// A Square's games: start one, or go to one being played there (GAME_SPEC §2).
+struct GamesSheet: View {
+    let session: ActiveSession
+    let names: ChatNameBook
+    let squareId: String
+    let squareName: String
+    let onStart: (GameContent.Clock) -> Void
+    let onOpen: (GameRef) -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        #if os(macOS)
+        VStack(alignment: .leading, spacing: 12) {
+            list
+            HStack {
+                Spacer()
+                Button("Close", action: onClose).keyboardShortcut(.cancelAction)
+            }
+        }
+        .padding(16)
+        .frame(width: 420, height: 480)
+        #else
+        list
+            .padding(12)
+            .sheetFrame(width: 420, height: 480)
+            .bottomBar(back: onClose)
+        #endif
+    }
+
+    private var list: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Games").font(.headline)
+                if session.canPlayGames(in: squareId) { start }
+                Text("Now in \(squareName)").font(.caption).foregroundStyle(.secondary)
+                TimelineView(.periodic(from: .now, by: 1)) { _ in running }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var start: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Start a game").font(.caption).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 8) {
+                Label("Gomoku", systemImage: "checkerboard.rectangle").font(.callout.bold())
+                Text("Five in a row wins. Whoever accepts plays black, and everyone here can watch.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button { onStart(.live) } label: { Text("Live: 2 minutes a move").frame(maxWidth: .infinity) }
+                Button { onStart(.slow) } label: { Text("Slow: 24 hours a move").frame(maxWidth: .infinity) }
+            }
+            .buttonStyle(.borderedProminent)
+            .modifier(GameBox())
+        }
+        .padding(.bottom, 10)
+    }
+
+    @ViewBuilder
+    private var running: some View {
+        let board = session.gameBoard
+        let device = deviceNow()
+        let now = board.dockTime(in: squareId, now: device)
+        let games = board.running(in: squareId, now: device)
+        VStack(alignment: .leading, spacing: 8) {
+            if games.isEmpty { Text("No game is being played here now.").font(.callout) }
+            ForEach(games) { game in
+                Button { onOpen(GameRef(squareId: squareId, gameId: game.id)) } label: { row(game, now: now) }
+                    .buttonStyle(.plain)
+            }
+        }
+        .task(id: games.map { $0.id + ($0.white ?? "") }) {
+            names.resolve(games.flatMap { [$0.challenger, $0.black, $0.white, $0.to].compactMap { $0 } }, session: session)
+        }
+    }
+
+    private func row(_ game: SquareGames.Game, now: Int64) -> some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(GameText.title(game)).font(.callout.bold())
+                if game.black != nil {
+                    let black = GameText.name(game.black, me: session.liveFid, names: names)
+                    let white = GameText.name(game.white, me: session.liveFid, names: names)
+                    Text("\(black) vs \(white)").font(.callout)
+                }
+                Text(GameText.status(game, me: session.liveFid, now: now, names: names))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .multilineTextAlignment(.leading)
+            Spacer()
+            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+        }
+        .modifier(GameBox())
+        .contentShape(Rectangle())
+    }
+}
+
+private struct GameBox: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.gray.opacity(0.4)))
+    }
+}
+
+/// The chat pane's two game sheets: a Square's games, and one game.
+struct GameSheets: ViewModifier {
+    let session: ActiveSession
+    let names: ChatNameBook
+    /// The Square whose games page is open.
+    @Binding var gamesIn: Conversation?
+    /// The game whose window is open.
+    @Binding var openGame: GameRef?
+    let onStart: (GameContent.Clock, Conversation) -> Void
+    /// A game's window was closed.
+    let onClosed: () -> Void
+
+    /// Picked on the games page; opens once that sheet is gone.
+    @State private var next: GameRef?
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: $openGame, onDismiss: onClosed) { game in
+                GameSheet(session: session, names: names, game: game, onClose: { openGame = nil })
+            }
+            .sheet(item: $gamesIn, onDismiss: openNext) { square in
+                GamesSheet(
+                    session: session, names: names,
+                    squareId: square.targetId, squareName: ChatFormat.title(of: square),
+                    onStart: { clock in
+                        gamesIn = nil
+                        onStart(clock, square)
+                    },
+                    onOpen: { game in
+                        next = game
+                        gamesIn = nil
+                    },
+                    onClose: { gamesIn = nil }
+                )
+            }
+    }
+
+    private func openNext() {
+        guard let game = next else { return }
+        next = nil
+        openGame = game
     }
 }
 

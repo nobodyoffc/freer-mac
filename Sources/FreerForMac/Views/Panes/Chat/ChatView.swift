@@ -122,6 +122,8 @@ struct ChatView: View {
     @State private var forwarding: Forwarding?
     /// The Square game whose window is open.
     @State private var openGame: GameRef?
+    /// The Square whose games page is open.
+    @State private var gamesIn: Conversation?
     /// Games that wait for us to move, for the Squares list.
     @State private var myMoves: [(square: Conversation, game: SquareGames.Game)] = []
     @State private var showNewChat = false
@@ -467,9 +469,10 @@ struct ChatView: View {
             reload()
             openSelected()
         }
-        .sheet(item: $openGame, onDismiss: { openSelected() }) { game in
-            GameSheet(session: session, names: names, game: game, onClose: { openGame = nil })
-        }
+        .modifier(GameSheets(
+            session: session, names: names, gamesIn: $gamesIn, openGame: $openGame,
+            onStart: startGame, onClosed: openSelected
+        ))
         .sheet(item: $forwarding) { request in
             ForwardSheet(
                 session: session,
@@ -1959,18 +1962,13 @@ struct ChatView: View {
                 .help("Start a voice meeting")
                 .disabled(busy)
             )
-        case .square where session.canPlayGames(in: conversation.targetId):
+        case .square where session.canTalk(in: conversation.targetId):
             return AnyView(
-                Menu {
-                    Button("Live: 2 minutes a move") { startGame(.live, in: conversation) }
-                    Button("Slow: 24 hours a move") { startGame(.slow, in: conversation) }
-                } label: {
+                Button { gamesIn = conversation } label: {
                     Image(systemName: "checkerboard.rectangle")
                 }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .help("Start a Gomoku game")
+                .buttonStyle(.borderless)
+                .help("Games")
             )
         default:
             return nil

@@ -19,7 +19,7 @@ together.
 
 ## 2. What the user sees
 
-- **Start:** *Gomoku* in the Square's attachment menu. Choose the clock, then post the challenge.
+- **Games page:** *Games* in the Square's attachment menu (a button beside the message box on the Mac). It lists the games this app can start, each with its clocks: one tap posts the challenge. Below are the games being played in this Square, then the challenges still open, the latest active first; a tap opens one. A new game gets an entry here, not one of its own in the menu.
 - **Card:** one card per game, updated in place. It shows the board, both avatars and CIDs, whose move it is, the time left and the supporters of each side. Moves and support are never chat rows.
 - **Board screen:** tap the card for the full board with the Square's chat below it. Spectators can tap a side to support it.
 - **Placing a stone:** tap to preview, then confirm, since there is no undo. The stone looks "sending" until the DOCK has returned it (§4).
@@ -54,7 +54,7 @@ A new `ContentType`, **`GAME`, ordinal 22**, appended after `CALL` on every plat
 - `EDIT` and `DELETE` never apply to a `GAME` message.
 - A message is ignored if its content is over 2048 bytes of UTF-8 or not valid JSON, or if a field listed here has the wrong type or an unknown value. An empty `to` counts as absent; a `to` naming the challenger is invalid.
 - Content is also refused if it has a control character, a backslash, a trailing comma, the same field name twice (at any level), more than 8 levels of nesting, a number that is not a whole number from 0 of up to 15 digits, or anything before `{` or after `}`. JSON libraries disagree about these, and a hostile member could otherwise show different games to different apps.
-- An unknown `op` is ignored. For an unknown `game` or `v`, a `CHALLENGE` shows a card saying "Update Freer to see this game".
+- An unknown `op` is ignored. For an unknown `game` or `v`, a `CHALLENGE` shows a card saying "Update Freer to see this game", without naming a game. A new game must therefore keep the content rules above and the fields `game`, `v`, `op` and `gameId`.
 
 **Older apps** silently drop unknown content types. With each `CHALLENGE` the app therefore also posts a `TEXT` whose `threadId` is the `gameId`: "I opened a Gomoku game. Update Freer to play or watch." Apps that know `GAME` hide that text. Remove this once most users have updated.
 

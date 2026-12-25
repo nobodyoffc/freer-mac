@@ -117,6 +117,19 @@ public final class GameBoard: @unchecked Sendable {
         }
     }
 
+    /// The games of a Square being played, then those waiting for a player; the latest active first.
+    public func running(in squareId: String, now: Int64) -> [SquareGames.Game] {
+        locked {
+            load(squareId)
+            guard let square = squares[squareId] else { return [] }
+            let dockNow = square.clock.at(now)
+            let games = square.items.keys.compactMap { work($0, squareId) }
+                .sorted { ($1.lastTime, $0.id) < ($0.lastTime, $1.id) }
+            return games.filter { $0.status(at: dockNow) == .playing }
+                + games.filter { $0.status(at: dockNow) == .open }
+        }
+    }
+
     /// The Square's DOCK's time when this device's clock says `now`.
     public func dockTime(in squareId: String, now: Int64) -> Int64 {
         locked { squares[squareId]?.clock.at(now) ?? now }

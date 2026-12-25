@@ -214,6 +214,40 @@ final class GameFlowTests: XCTestCase {
         XCTAssertEqual(board.game(two, in: squareId)?.status, .open)
     }
 
+    func testRunningListsGamesInPlayThenOpenOnes() throws {
+        let board = GameBoard(kv: try EncryptedKVStore(databasePath: baseDir.appendingPathComponent("r.db").path,
+                                                       vaultKey: Data(repeating: 7, count: 32)))
+        let a = "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK", b = "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW"
+        let g1 = a + ".00000000000000a1", g2 = a + ".00000000000000a2", g3 = b + ".00000000000000b1"
+        func note(_ t: Int64, _ sender: String, _ json: String) throws {
+            _ = try board.note(.init(dockId: "d\(t)", time: t, sender: sender, messageId: "m\(t)", content: json),
+                               in: squareId, now: t)
+        }
+        func ids(_ now: Int64) -> [String] { board.running(in: squareId, now: now).map(\.id) }
+        try note(1, a, GameContent.challenge(g1, clock: .live))
+        try note(2, b, GameContent.accept(g1))
+        try note(3, a, GameContent.challenge(g2, clock: .live))
+        try note(4, b, GameContent.challenge(g3, clock: .slow))
+        XCTAssertEqual(ids(5), [g1, g3, g2])
+        try note(6, a, GameContent.accept(g3))
+        XCTAssertEqual(ids(7), [g3, g1, g2], "the latest active first")
+        try note(8, b, GameContent.resign(g1))
+        XCTAssertEqual(ids(9), [g3, g2])
+        XCTAssertEqual(ids(3 + GameContent.Clock.live.acceptMs + 1), [g3], "nobody accepted in time")
+    }
+
+    /// What a later Freer adds must still show here as a card asking for an update.
+    func testAGameNotKnownHereStillOpensACard() throws {
+        let board = GameBoard(kv: try EncryptedKVStore(databasePath: baseDir.appendingPathComponent("u.db").path,
+                                                       vaultKey: Data(repeating: 7, count: 32)))
+        let a = "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK", id = a + ".00000000000000a1"
+        let chess = GameContent.challenge(id, clock: .live).replacingOccurrences(of: "gomoku", with: "chess")
+        XCTAssertEqual(try board.note(.init(dockId: "d", time: 1, sender: a, messageId: "m", content: chess),
+                                      in: squareId, now: 1), .opened)
+        XCTAssertEqual(board.game(id, in: squareId)?.status, .unsupported)
+        XCTAssertTrue(board.running(in: squareId, now: 2).isEmpty)
+    }
+
     func testTheDockClockIsOursUntilItemsSayOtherwise() {
         var clock = DockClock()
         XCTAssertEqual(clock.at(1000), 1000)

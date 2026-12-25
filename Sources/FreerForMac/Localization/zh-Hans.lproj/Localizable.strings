@@ -4357,7 +4357,13 @@
 "Gomoku" = "五子棋";
 "Gomoku · Live" = "五子棋 · 快棋";
 "Gomoku · Slow" = "五子棋 · 慢棋";
-"Start a Gomoku game" = "开一局五子棋";
+"Games" = "游戏";
+"Game" = "对局";
+"Start a game" = "开一局";
+"Five in a row wins. Whoever accepts plays black, and everyone here can watch." = "五子连珠即胜。应战者执黑先行，广场里人人可观战。";
+"Now in %@" = "“%@”中正在进行";
+"%@ vs %@" = "%1$@ 对 %2$@";
+"No game is being played here now." = "这里暂时没有进行中的对局。";
 "Live: 2 minutes a move" = "快棋：每步 2 分钟";
 "Slow: 24 hours a move" = "慢棋：每步 24 小时";
 "Your move in a game" = "对局轮到你走了";
