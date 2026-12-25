@@ -196,14 +196,14 @@ final class P2shRef {
         //    would be left cannot pay for its own change output.
         RawTxInfo noChange = baseInfo();
         noChange.getInputs().add(inputCash(1_000_000L, 0, null, null));
-        noChange.getOutputs().add(new Cash(SAMPLE_FID, 0.00999));
+        noChange.getOutputs().add(new Cash(SAMPLE_FID, 0.009995));
         cases.add(feeCase("one-in-one-out-no-change", noChange));
 
         // 2b. Right at the boundary: enough left to clear dust before
         //     the change output is priced, not enough after.
         RawTxInfo boundary = baseInfo();
         boundary.getInputs().add(inputCash(1_000_000L, 0, null, null));
-        boundary.getOutputs().add(new Cash(SAMPLE_FID, 0.009988));
+        boundary.getOutputs().add(new Cash(SAMPLE_FID, 0.0099925));
         cases.add(feeCase("change-boundary", boundary));
 
         // 3. Several inputs and outputs.

@@ -162,6 +162,7 @@ final class TxFeeTests: XCTestCase {
 
     /// Android keeps change of exactly `dustSatoshi`; one less is dust.
     func testChangeOfExactlyTheDustLimitIsKept() throws {
+        XCTAssertEqual(TxFee.dustSatoshi, 546)
         let c = try XCTUnwrap(try vectors().calcFee.first { $0.label == "one-in-one-out-with-change" })
         var raw = try info(from: c)
         let fee = try XCTUnwrap(TxFee.calc(raw).fee)

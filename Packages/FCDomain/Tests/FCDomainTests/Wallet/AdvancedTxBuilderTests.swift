@@ -61,9 +61,9 @@ final class AdvancedTxBuilderTests: XCTestCase {
     }
 
     func testChangeBelowDustIsLeftToTheMiner() throws {
-        // 1 000 000 in, 998 800 out: what is left cannot pay for its
+        // 1 000 000 in, 999 250 out: what is left cannot pay for its
         // own output, so there is no change and the fee absorbs it.
-        let info = base([input(1_000_000)], [.output(to: other, amount: 998_800)])
+        let info = base([input(1_000_000)], [.output(to: other, amount: 999_250)])
         let built = try AdvancedTxBuilder.build(info, inputCashes: [])
         XCTAssertFalse(built.hasChange)
         XCTAssertEqual(built.transaction.outputs.count, 1)

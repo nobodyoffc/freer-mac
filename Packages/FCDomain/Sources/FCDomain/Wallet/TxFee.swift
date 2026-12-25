@@ -34,10 +34,11 @@ public enum TxFee {
     public static let changeP2shOutputBytes: Int64 = 32
 
     /// Below this, a change output is not worth creating and the
-    /// remainder is left to the miner; exactly this much is kept. Android's
-    /// `Constants.DustInSatoshi` — note it is 1000, not the 546 that
-    /// ``CoinSelector/dustThresholdSats`` uses for the simple path.
-    public static let dustSatoshi: Int64 = 1000
+    /// remainder is left to the miner; exactly this much is kept. The
+    /// same 546 as the simple path, and as Safe for Android's
+    /// `TxChain.minOutput`: an FCH output of 546 was relayed and mined in
+    /// block 3,580,473 (tx 1d3b5434…af59).
+    public static let dustSatoshi: Int64 = CoinSelector.dustThresholdSats
 
     /// BCH-Schnorr P2PKH input, the same 141 bytes ``CoinSelector`` uses.
     public static let p2pkhInputBytes: Int64 = 141
