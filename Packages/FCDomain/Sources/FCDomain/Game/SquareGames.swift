@@ -13,7 +13,7 @@ public enum SquareGames {
 
     /// One GAME message as the Square's DOCK stored it. The caller has
     /// verified its signature and that the sender is a member of the Square.
-    public struct Item: Equatable, Sendable {
+    public struct Item: Codable, Equatable, Sendable {
         public var dockId: String
         /// The DOCK's `createTime`, not the sender's timestamp.
         public var time: Int64

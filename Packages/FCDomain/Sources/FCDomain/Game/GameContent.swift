@@ -195,7 +195,7 @@ public struct GameContent: Equatable, Sendable {
     }
 
     /// A base58 FID, a dot and 16 lowercase hex digits.
-    private static func isGameId(_ id: String) -> Bool {
+    public static func isGameId(_ id: String) -> Bool {
         let parts = id.utf8.split(separator: UInt8(ascii: "."), omittingEmptySubsequences: false)
         let base58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz".utf8
         return parts.count == 2 && (1...64).contains(parts[0].count) && parts[1].count == 16

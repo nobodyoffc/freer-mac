@@ -148,7 +148,8 @@
         "ROOM_ACCEPT",
         "ROOM_DISBAND",
         "ROOM_REMOVED",
-        "CALL"
+        "CALL",
+        "GAME"
       ],
       "RequestType": [
         "HAT",

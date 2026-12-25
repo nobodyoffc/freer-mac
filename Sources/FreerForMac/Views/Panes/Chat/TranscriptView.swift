@@ -78,6 +78,8 @@ struct TranscriptView: View {
     /// Where the new part of this thread began when it was opened. The
     /// pane reads it before it marks the thread read.
     var newMark: NewMessagesMark? = nil
+    /// Open a Square game. The pane owns the sheet.
+    var onOpenGame: (GameRef) -> Void = { _ in }
 
     /// The empty row pinned under the last bubble. Scrolling to a bubble
     /// would stop at the top of a tall one; scrolling here always lands
@@ -769,6 +771,8 @@ struct TranscriptView: View {
                   let signal = message.content.flatMap(MeetingSignal.fromJson) {
             // A meeting's card (VOICE_SPEC §3.3): join it from here while it runs.
             MeetingCardView(signal: signal)
+        } else if message.contentType == .game {
+            GameCardView(session: session, challenge: message, names: names, onOpen: onOpenGame)
         } else if message.contentType == .call {
             // A call record, not something anybody said (VOICE_SPEC §10).
             Label(CallText.describe(message.content), systemImage: "phone")

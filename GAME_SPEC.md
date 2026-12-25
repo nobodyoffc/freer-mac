@@ -3,8 +3,8 @@
 Small turn-based games played live in a Square. The first is **Gomoku**. Two
 members play; every other member can watch, chat and show support for a side.
 
-Status: **steps 1 (rules engine and vectors) and 2 (Android) of §8 built
-2026-12-25; not yet tried between real devices.** The same file is kept in both repositories —
+Status: **steps 1 (rules engine and vectors), 2 (Android) and 3 (Mac and iOS) of
+§8 built 2026-12-25; not yet tried between real devices.** The same file is kept in both repositories —
 `FreerForMac/GAME_SPEC.md` and `Freer/docs/GAME_SPEC.md` — so change both
 together.
 
@@ -115,6 +115,8 @@ The last move message of each player together prove all the moves, even after ol
 - **Rules engine:** a pure function from one Square's items to its games, with no UI, network or clock. Java: `FC-AJDK/.../game/` (`Gomoku`, `GameContent`, `SquareGames`). Swift: `Packages/FCDomain/.../Game/`, the same three. The caller drops non-members' messages first.
 - **Shared test vectors** (`gameVectors.json`, the same file in both repositories) are the main safeguard. They cover wins in every direction, six in a row, a full board, two accepts, conflicting moves, gaps, replays, late moves, early claims, changed support and a forged `gameId`.
 - **Avatars** are the existing FID avatars, unchanged. Black and white stones stay plain, because an avatar is unreadable at that size.
+- Apps: Android `app/…/freer/game/`; Mac and iOS share `FCDomain/Game/` (`GameBoard`, `ActiveSession+Games`) and hold the same `GameViews.swift`.
+- When the app gives up sending an act, the game's screen says so until the player acts again.
 
 ## 8. Steps
 
