@@ -5,12 +5,17 @@ import FCCore
 /// PID and DID of every member under `## <TYPE> List`. The root's own DID
 /// then fixes the text of the whole family.
 public struct FamilyRow: Equatable, Sendable {
+    /// The state of the member's record on chain, not of its document.
+    public enum Status: String, Sendable { case active, stopped, closed }
+
     public var ver: String
+    public var status: Status
     public var pid: String
     public var did: String
 
-    public init(ver: String, pid: String, did: String) {
+    public init(ver: String, status: Status = .active, pid: String, did: String) {
         self.ver = ver
+        self.status = status
         self.pid = pid
         self.did = did
     }
@@ -30,7 +35,6 @@ public enum FamilyFailure: Error, Equatable, CustomStringConvertible {
     case malformed(String)
     case noRow(String)
     case notAMember(String)
-    case stopped(String)
     case unusable(String)
     case notCarved(String)
 
@@ -39,7 +43,6 @@ public enum FamilyFailure: Error, Equatable, CustomStringConvertible {
         case .malformed(let why): return String(localized: "its member list cannot be read: \(why)")
         case .noRow(let ref): return String(localized: "its member list has no row for \(ref); add one")
         case .notAMember(let ref): return String(localized: "its member list names \(ref), which is neither on chain nor in these repos; remove the row")
-        case .stopped(let ref): return String(localized: "its member list names \(ref), which is stopped on chain; remove the row or recover it first")
         case .unusable(let ref): return String(localized: "\(ref) has no settled PID and DID to list yet; resolve it first")
         case .notCarved(let ref): return String(localized: "\(ref) has no PID to list: its own carve did not go out")
         }
@@ -51,20 +54,27 @@ extension ProtocolDoc {
     struct MemberTable {
         var rows: Range<Int>
         var columns: Int
-        var sn: Int, ver: Int, pid: Int, did: Int
+        var sn: Int, ver: Int, status: Int, pid: Int, did: Int
     }
 
     /// The member table of a root that pins its family; nil when the list
-    /// has no `PID` and `DID` columns, or there is no list.
-    static func memberTable(_ lines: [String], type: String) -> MemberTable? {
+    /// has no `PID` and `DID` columns, or there is no list. Throws when it
+    /// has those but lacks another column it needs.
+    static func memberTable(_ lines: [String], type: String) throws -> MemberTable? {
         guard let body = section(lines, heading: "\(type) List"),
               let table = firstTableRange(Array(lines[body])) else { return nil }
         let start = body.lowerBound + table.lowerBound, end = body.lowerBound + table.upperBound
         guard let header = cells(lines[start])?.map({ $0.trimmingCharacters(in: .whitespaces) }),
-              let sn = header.firstIndex(of: "SN"), header.contains("Name"),
-              let ver = header.firstIndex(of: "Ver"),
               let pid = header.firstIndex(of: "PID"), let did = header.firstIndex(of: "DID") else { return nil }
-        return MemberTable(rows: min(start + 2, end)..<end, columns: header.count, sn: sn, ver: ver, pid: pid, did: did)
+        func column(_ name: String) throws -> Int {
+            guard let i = header.firstIndex(of: name) else {
+                throw FamilyFailure.malformed(String(localized: "it has no \(name) column"))
+            }
+            return i
+        }
+        _ = try column("Name")
+        return MemberTable(rows: min(start + 2, end)..<end, columns: header.count, sn: try column("SN"),
+                           ver: try column("Ver"), status: try column("Status"), pid: pid, did: did)
     }
 
     /// The cells of a pipe-table line that starts and ends with a pipe. An
@@ -86,21 +96,24 @@ extension ProtocolDoc {
         return (text.components(separatedBy: newline), newline)
     }
 
-    /// Whether this data is a root that pins its family.
+    /// Whether this data is a root that pins its family, or means to: one
+    /// with a faulty table is reported when it is planned.
     static func listsMembers(_ data: Data, type: String, sn: String) -> Bool {
-        sn == "0" && memberTable(splitLines(data).lines, type: type) != nil
+        guard sn == "0" else { return false }
+        do { return try memberTable(splitLines(data).lines, type: type) != nil } catch { return true }
     }
 
-    /// The `sn` of each member row, in order, the root's own left out.
-    static func listedMembers(in data: Data, type: String) throws -> [String] {
+    /// The `sn` of each member row, in order, the root's own left out, with
+    /// the PID it names now, if any.
+    static func listedMembers(in data: Data, type: String) throws -> [(sn: String, pid: String)] {
         let lines = splitLines(data).lines
-        guard let table = memberTable(lines, type: type) else { throw FamilyFailure.malformed("no table") }
-        var out: [String] = [], last = -1
+        guard let table = try memberTable(lines, type: type) else { throw FamilyFailure.malformed("no table") }
+        var out: [(sn: String, pid: String)] = [], last = -1
         for i in table.rows {
             let sn = try serial(lines[i], table)
             guard sn > last else { throw FamilyFailure.malformed(String(localized: "SN \(String(sn)) is repeated or out of order")) }
             last = sn
-            if sn != 0 { out.append(String(sn)) }
+            if sn != 0 { out.append((String(sn), cells(lines[i])![table.pid].trimmingCharacters(in: .whitespaces))) }
         }
         return out
     }
@@ -113,12 +126,12 @@ extension ProtocolDoc {
         return sn
     }
 
-    /// The document with `Ver`, `PID` and `DID` written into every member
-    /// row, keyed by `sn`. The root's own row gets `ver` and no PID or DID.
+    /// The document with `Ver`, `Status`, `PID` and `DID` written into every
+    /// member row, keyed by `sn`. The root's own row gets no PID or DID.
     /// Everything else is left byte for byte.
     static func fillingMembers(_ members: [String: FamilyRow], rootVer: String, type: String, in data: Data) throws -> Data {
         var (lines, newline) = splitLines(data)
-        guard let table = memberTable(lines, type: type) else { throw FamilyFailure.malformed("no table") }
+        guard let table = try memberTable(lines, type: type) else { throw FamilyFailure.malformed("no table") }
         for i in table.rows {
             let sn = try serial(lines[i], table)
             let row: FamilyRow
@@ -131,6 +144,7 @@ extension ProtocolDoc {
             }
             var c = cells(lines[i])!
             c[table.ver] = row.ver
+            c[table.status] = row.status.rawValue
             c[table.pid] = row.pid
             c[table.did] = row.did
             lines[i] = "|" + c.joined(separator: "|") + "|"
@@ -174,23 +188,45 @@ extension ReleasePlan {
 }
 
 extension ReleasePlanner {
-    /// The members a root must list: the owner's active protocols of its
-    /// type, from the repos and, for those in no scanned repo, the chain.
-    static func family(of root: ProtocolDoc, items: [ProtocolPlanItem], chain: [ProtocolSpec],
+    /// The members a root lists: the owner's active protocols of its type,
+    /// from the repos and, for those in no scanned repo, the chain; and the
+    /// stopped and closed ones it has a row for, with that status.
+    /// - Parameter closed: the owner's closed records, which the plan
+    ///   otherwise leaves out.
+    static func family(of root: ProtocolDoc, items: [ProtocolPlanItem], chain: [ProtocolSpec], closed: [ProtocolSpec],
                        log: ReleaseRunLog) throws -> [FamilyMember] {
-        var members: [ProtocolRef: FamilyMember] = [:], stopped = Set<ProtocolRef>(), local = Set<ProtocolRef>()
+        var members: [ProtocolRef: FamilyMember] = [:], local = Set<ProtocolRef>()
+        var stopped: [ProtocolRef: [ProtocolSpec]] = [:]
 
-        func row(_ record: ProtocolSpec, _ ref: ProtocolRef) throws -> FamilyRow {
+        func refOf(_ record: ProtocolSpec) -> ProtocolRef {
+            ProtocolRef(type: record.type ?? "", sn: record.sn.flatMap { Int($0) }.map(String.init) ?? (record.sn ?? ""))
+        }
+        func row(_ record: ProtocolSpec, _ ref: ProtocolRef, _ status: FamilyRow.Status = .active) throws -> FamilyRow {
             guard let ver = record.ver, !ver.isEmpty, let did = record.did, !did.isEmpty else {
                 throw FamilyFailure.unusable(ref.description)
             }
-            return FamilyRow(ver: ver, pid: record.id, did: did)
+            return FamilyRow(ver: ver, status: status, pid: record.id, did: did)
+        }
+        let closedByRef = Dictionary(grouping: closed, by: refOf)
+        let listed = try ProtocolDoc.listedMembers(in: Data(contentsOf: root.url), type: root.type)
+        let listedPid = Dictionary(uniqueKeysWithValues: listed.map { (ProtocolRef(type: root.type, sn: $0.sn), $0.pid) })
+        /// The inactive record a row stands for: a stopped one before a
+        /// closed one, and of several the one the row already names.
+        func inactive(_ ref: ProtocolRef) throws -> FamilyRow? {
+            for (records, status) in [(stopped[ref] ?? [], FamilyRow.Status.stopped), (closedByRef[ref] ?? [], .closed)] {
+                if let named = records.first(where: { $0.id == listedPid[ref] }) { return try row(named, ref, status) }
+                if records.count > 1 { throw FamilyFailure.unusable(ref.description) }
+                if let only = records.first { return try row(only, ref, status) }
+            }
+            return nil
         }
 
         for item in items where item.doc.type == root.type && item.doc.sn != root.sn {
             let ref = item.doc.ref
+            // A document that names a closed record is that closed member's.
+            if case .invalid = item.action, closed.contains(where: { $0.id == item.doc.pid }) { continue }
             local.insert(ref)
-            if let record = item.record, record.active == false { stopped.insert(ref); continue }
+            if let record = item.record, record.active == false { stopped[ref] = [record]; continue }
             switch item.action {
             case .unchanged, .blocked:
                 guard let record = item.record else { throw FamilyFailure.unusable(ref.description) }
@@ -201,8 +237,10 @@ extension ReleasePlanner {
                 members[ref] = FamilyMember(ref: ref, planned: FamilyRow(ver: item.doc.ver, pid: id, did: item.carveDid),
                                             current: item.record.flatMap { try? row($0, ref) })
             case .publish:
+                // Published afresh after a close: until it goes out, the
+                // closed record is the member.
                 members[ref] = FamilyMember(ref: ref, planned: FamilyRow(ver: item.doc.ver, pid: ReleaseCarves.placeholderId,
-                                                                         did: item.carveDid), current: nil)
+                                                                         did: item.carveDid), current: try? inactive(ref))
             case .pending(let id, _, _, _):
                 // Edited after a publish that is still unconfirmed: what
                 // went out is not what is here, so wait for it to land.
@@ -216,22 +254,22 @@ extension ReleasePlanner {
             }
         }
         for record in chain where record.type == root.type {
-            let ref = ProtocolRef(type: root.type, sn: record.sn.flatMap { Int($0) }.map(String.init) ?? (record.sn ?? ""))
+            let ref = refOf(record)
             guard ref.sn != root.sn, !local.contains(ref) else { continue }
-            if record.active == false { stopped.insert(ref); continue }
+            if record.active == false { stopped[ref, default: []].append(record); continue }
             guard members[ref] == nil else { throw FamilyFailure.unusable(ref.description) }
             let now = try row(record, ref)
             members[ref] = FamilyMember(ref: ref, planned: now, current: now)
         }
 
-        let listed = try ProtocolDoc.listedMembers(in: Data(contentsOf: root.url), type: root.type)
-        for sn in listed {
+        for (sn, _) in listed {
             let ref = ProtocolRef(type: root.type, sn: sn)
             guard members[ref] == nil else { continue }
-            throw stopped.contains(ref) ? FamilyFailure.stopped(ref.description) : FamilyFailure.notAMember(ref.description)
+            guard let row = try inactive(ref) else { throw FamilyFailure.notAMember(ref.description) }
+            members[ref] = FamilyMember(ref: ref, planned: row, current: row)
         }
         let sorted = members.values.sorted { refOrder($0.ref, $1.ref) }
-        if let missing = sorted.first(where: { !listed.contains($0.ref.sn) }) {
+        if let missing = sorted.first(where: { listedPid[$0.ref] == nil }) {
             throw FamilyFailure.noRow(missing.ref.description)
         }
         return sorted
@@ -239,14 +277,15 @@ extension ReleasePlanner {
 
     /// Settles a pinned root once its members' actions are known: its DID
     /// is that of the document with the list filled in.
-    static func settleRoot(_ item: inout ProtocolPlanItem, items: [ProtocolPlanItem], chain: [ProtocolSpec], log: ReleaseRunLog) {
+    static func settleRoot(_ item: inout ProtocolPlanItem, items: [ProtocolPlanItem], chain: [ProtocolSpec],
+                           closed: [ProtocolSpec], log: ReleaseRunLog) {
         // Its own PID or key is in doubt; that is reported as it stands.
         switch item.action {
         case .invalid, .ambiguous: return
         default: break
         }
         do {
-            let members = try family(of: item.doc, items: items, chain: chain, log: log)
+            let members = try family(of: item.doc, items: items, chain: chain, closed: closed, log: log)
             item.members = members
             guard let record = item.record else {
                 item.action = .publish

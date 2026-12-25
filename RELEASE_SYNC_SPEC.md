@@ -51,14 +51,17 @@ Status: implemented on branch `release-sync`, 2026-10-08. Not carved yet.
    **The member list** (FVEP11 2.5). A root (`sn` 0) whose `## <TYPE> List`
    table has `PID` and `DID` columns pins its family. It is planned after its
    members and carved after them, whatever its place in the list:
-   - `Ver`, `PID` and `DID` are filled in from the members' records as they
+   - `Ver`, `Status`, `PID` and `DID` are filled in from the members' records as they
      stand when the root is carved: the new DID of a member carved in this
      run, the old one of a member whose update was skipped or failed. A member
      never published has no PID, so the root fails and nothing is written.
    - The members are the signer's active records of that type, those in no
-     scanned repo included. The table must have exactly their rows, by `SN`; a
-     missing, extra or stopped one is reported under Needs attention and fixed
-     by hand, since the other columns are the author's.
+     scanned repo included. Each must have a row, by `SN`; a missing or
+     unknown one is reported under Needs attention and fixed by hand, since
+     the other columns are the author's.
+   - A stopped or closed member keeps its row, with that `Status`. If it has
+     no row, none is asked for. Of several closed records with one `SN`, the
+     row keeps the one whose PID it names.
    - Selecting a member selects its root, and deselecting the root deselects
      its members. If the root is skipped in review or fails after a member
      went out, the run says so, and the next scan offers the root again.

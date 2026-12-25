@@ -17,9 +17,9 @@ final class ProtocolFamilyTests: XCTestCase {
     let rootPath = "Protocols/FEIP0V1_P0.md"
     var rootURL: URL { t.dir.appendingPathComponent(rootPath) }
 
-    static func table(_ rows: [(String, String, String, String)]) -> String {
-        "\n## FEIP List\n\nProse.\n\n|SN|Name|Ver|Description|PID|DID|\n|---|---|---|---|---|---|\n"
-            + rows.map { "|\($0.0)|[N](x.md)|\($0.1)|a \\| b|\($0.2)|\($0.3)|\n" }.joined()
+    static func table(_ rows: [(String, String, String, String)], status: String = "") -> String {
+        "\n## FEIP List\n\nProse.\n\n|SN|Name|Ver|Status|Description|PID|DID|\n|---|---|---|---|---|---|---|\n"
+            + rows.map { "|\($0.0)|[N](x.md)|\($0.1)|\(status)|a \\| b|\($0.2)|\($0.3)|\n" }.joined()
     }
 
     func writeRoot(_ sns: [String], pid: String = "") throws -> ProtocolDoc {
@@ -57,12 +57,12 @@ final class ProtocolFamilyTests: XCTestCase {
 
     func testFillingChangesOnlyTheGeneratedCells() throws {
         for newline in ["\n", "\r\n"] {
-            func md(_ rows: [(String, String, String, String)]) -> Data {
-                Data(Self.table(rows).replacingOccurrences(of: "\n", with: newline).utf8)
+            func md(_ rows: [(String, String, String, String)], _ status: String = "") -> Data {
+                Data(Self.table(rows, status: status).replacingOccurrences(of: "\n", with: newline).utf8)
             }
             let filled = try ProtocolDoc.fillingMembers(["2": .init(ver: "3", pid: "p", did: "d")], rootVer: "1", type: "FEIP",
                                                         in: md([("0", "9", "x", "y"), ("2", "", "", "")]))
-            XCTAssertEqual(filled, md([("0", "1", "", ""), ("2", "3", "p", "d")]))
+            XCTAssertEqual(filled, md([("0", "1", "", ""), ("2", "3", "p", "d")], "active"))
         }
     }
 
@@ -77,7 +77,7 @@ final class ProtocolFamilyTests: XCTestCase {
         let pid1 = String(format: "%064d", 1), pid0 = String(format: "%064d", 3)
         let did1 = docs[1].did, did2 = try ReleaseSyncFiles.didWithPid("p2", doc: docs[2])
         let text = try String(contentsOf: rootURL)
-        XCTAssertTrue(text.contains("|0|[N](x.md)|1|a \\| b|||\n|1|[N](x.md)|1|a \\| b|\(pid1)|\(did1)|\n|2|[N](x.md)|1|a \\| b|p2|\(did2)|\n"), text)
+        XCTAssertTrue(text.contains("|0|[N](x.md)|1|active|a \\| b|||\n|1|[N](x.md)|1|active|a \\| b|\(pid1)|\(did1)|\n|2|[N](x.md)|1|active|a \\| b|p2|\(did2)|\n"), text)
         XCTAssertTrue(text.contains("|PID||"), "a publish names no PID")
         let entries = ReleaseRunLog.load(log).entries
         XCTAssertEqual(entries[key("0")]?.did, try rootHash(), "the carved DID is the file's")
@@ -158,7 +158,7 @@ final class ProtocolFamilyTests: XCTestCase {
         XCTAssertEqual(try action([], [c1]), .invalid(FamilyFailure.noRow("FEIP1").description))
         XCTAssertEqual(try action(["1", "7"], [c0, c1]), blocked(.notAMember("FEIP7")))
         let stopped = t.spec("p7", sn: "7", did: "d7", active: false)
-        XCTAssertEqual(try action(["1", "7"], [c0, c1, stopped]), blocked(.stopped("FEIP7")))
+        XCTAssertEqual(try action(["1", "7"], [c0, c1, stopped]), .update(id: p0))
         XCTAssertEqual(try action(["1"], [c0, c1, stopped]), .update(id: p0))
         // On chain, in no scanned repo: still a member.
         let elsewhere = t.spec("p7", sn: "7", did: "d7")
@@ -166,6 +166,54 @@ final class ProtocolFamilyTests: XCTestCase {
         XCTAssertEqual(try action(["1", "7"], [c0, c1, elsewhere]), .update(id: p0))
         XCTAssertEqual(try action(["1", "7"], [c0, c1, elsewhere, t.spec("q7", sn: "7", did: "e")]), blocked(.unusable("FEIP7")))
         guard case .blocked = try action(["7", "1"], [c0, c1, elsewhere]) else { return XCTFail("out of order") }
+    }
+
+    func testStoppedAndClosedMembersKeepTheirRows() async throws {
+        let docs = [try writeRoot(["1", "2", "3", "4"]), try t.writeDoc(sn: "1"), try t.writeDoc(sn: "2")]
+        let three = String(repeating: "3", count: 64)
+        let chain = [t.spec(p0, sn: "0", did: "r"), t.spec("p1", sn: "1", did: docs[1].did),
+                     t.spec("p2", sn: "2", did: "old2", active: false),          // stopped, edited here since
+                     t.spec(three, sn: "3", did: "d3", active: false, closed: true),
+                     t.spec("p4", sn: "4", did: "d4", active: false)]            // stopped, in no repo
+        let p = plan(docs, chain)
+        XCTAssertEqual(root(p).action, .update(id: p0))
+        try await run(p, ["0"])
+        let text = try String(contentsOf: rootURL)
+        for row in ["|1|[N](x.md)|1|active|a \\| b|p1|\(docs[1].did)|", "|2|[N](x.md)|1|stopped|a \\| b|p2|old2|",
+                    "|3|[N](x.md)|1|closed|a \\| b|\(three)|d3|", "|4|[N](x.md)|1|stopped|a \\| b|p4|d4|"] {
+            XCTAssertTrue(text.contains(row), "\(row)\n\(text)")
+        }
+
+        // Stopping a member is itself a change of the list.
+        var carved = chain
+        carved[0] = t.spec(p0, sn: "0", did: try rootHash())
+        XCTAssertEqual(root(plan([try loadRoot(), docs[1], docs[2]], carved)).action, .unchanged(id: p0))
+        carved[1].active = false
+        XCTAssertEqual(root(plan([try loadRoot(), docs[1], docs[2]], carved)).action, .update(id: p0))
+
+        // The closed member's document is still in the repo, naming its record.
+        let doc3 = try t.writeDoc(sn: "3", pid: three)
+        XCTAssertEqual(root(plan([try loadRoot(), docs[1], docs[2], doc3], carved)).members?.first { $0.ref.sn == "3" }?.current?.status, .closed)
+    }
+
+    func testOfSeveralClosedRecordsTheRowKeepsItsOwn() throws {
+        let a = String(repeating: "c", count: 64), b = String(repeating: "d", count: 64)
+        let chain = [t.spec(p0, sn: "0", did: "r"), t.spec(a, sn: "1", did: "da", active: false, closed: true),
+                     t.spec(b, sn: "1", did: "db", active: false, closed: true)]
+        XCTAssertEqual(root(plan([try writeRoot(["1"])], chain)).action, .blocked(id: p0, reason: FamilyFailure.unusable("FEIP1").description))
+        let md = try String(contentsOf: rootURL).replacingOccurrences(of: "|1|[N](x.md)|||a \\| b|||", with: "|1|[N](x.md)|||a \\| b|\(b)||")
+        try Data(md.utf8).write(to: rootURL)
+        XCTAssertEqual(root(plan([try loadRoot()], chain)).members?.map(\.planned), [.init(ver: "1", status: .closed, pid: b, did: "db")])
+        // Never listed: no row is asked for.
+        XCTAssertEqual(root(plan([try writeRoot([])], chain)).action, .update(id: p0))
+    }
+
+    func testAPinnedTableWithoutAStatusColumnIsReported() throws {
+        _ = try writeRoot([])
+        let md = try String(contentsOf: rootURL).replacingOccurrences(of: "|Ver|Status|", with: "|Ver|State|")
+        try Data(md.utf8).write(to: rootURL)
+        guard case .invalid(let why) = root(plan([try loadRoot()])).action else { return XCTFail("invalid") }
+        XCTAssertTrue(why.contains("Status"), why)
     }
 }
 

@@ -222,7 +222,8 @@ public enum ReleasePlanner {
         // A closed record is gone for good: it is neither matched, nor
         // resolved as a reference, nor listed as an orphan, so a local
         // entity with its key is published afresh.
-        let closedIds = Set(chain.protocols.filter { $0.closed == true }.map(\.id))
+        let closedProtocols = chain.protocols.filter { $0.closed == true }
+        let closedIds = Set(closedProtocols.map(\.id))
         var chain = chain
         chain.protocols.removeAll { $0.closed == true }
         chain.codes.removeAll { $0.closed == true }
@@ -298,7 +299,8 @@ public enum ReleasePlanner {
         let roots = protocolItems.indices.filter { protocolItems[$0].doc.pinsFamily }
         for i in protocolItems.indices.filter({ !protocolItems[$0].doc.pinsFamily }) + roots {
             if protocolItems[i].doc.pinsFamily {
-                settleRoot(&protocolItems[i], items: protocolItems, chain: chain.protocols, log: log)
+                settleRoot(&protocolItems[i], items: protocolItems, chain: chain.protocols,
+                           closed: closedProtocols, log: log)
             }
             protocolItems[i].action = pending(protocolItems[i].action,
                                               key: choiceKey(protocol: protocolItems[i].doc.ref), did: protocolItems[i].carveDid)

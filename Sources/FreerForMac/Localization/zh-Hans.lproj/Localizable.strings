@@ -3173,7 +3173,7 @@
 "its member list cannot be read: %@" = "无法读取其成员列表：%@";
 "its member list has no row for %@; add one" = "其成员列表没有 %@ 的行；请添加";
 "its member list names %@, which is neither on chain nor in these repos; remove the row" = "其成员列表包含 %@，但它既不在链上也不在这些仓库中；请删除该行";
-"its member list names %@, which is stopped on chain; remove the row or recover it first" = "其成员列表包含 %@，但它在链上已停止；请删除该行或先恢复它";
+"it has no %@ column" = "它没有 %@ 列";
 "%@ has no settled PID and DID to list yet; resolve it first" = "%@ 尚无可列出的确定 PID 和 DID；请先处理它";
 "%@ has no PID to list: its own carve did not go out" = "%@ 没有可列出的 PID：它自己的上链未发出";
 "SN %@ is repeated or out of order" = "SN %@ 重复或顺序不对";
