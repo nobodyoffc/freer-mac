@@ -320,6 +320,21 @@ final class ReleaseSyncModel {
         return (nil, nil)
     }
 
+    /// A root that lists its members goes with any of them: selecting a
+    /// member selects it, and deselecting it deselects them.
+    func select(_ key: String, _ on: Bool) {
+        guard on else {
+            selected.remove(key)
+            if let root = plan?.protocols.first(where: { ReleasePlanner.choiceKey(protocol: $0.doc.ref) == key }),
+               let members = root.members {
+                selected.subtract(members.map { ReleasePlanner.choiceKey(protocol: $0.ref) })
+            }
+            return
+        }
+        selected.insert(key)
+        if let plan { selected = plan.addingRoots(to: selected) }
+    }
+
     func selectAll() {
         guard let plan else { return }
         selected = Set(carvable(plan).filter { carveJson($0.key, in: plan).error == nil }.map(\.key))
@@ -447,6 +462,10 @@ final class ReleaseSyncModel {
             var notes: [String] = []
             if !written.isEmpty {
                 notes.append(String(localized: "PIDs were written into \(String(written.count)) documents. Commit them: \(written.joined(separator: ", "))"))
+            }
+            let lists = events.compactMap { if case .membersWritten(let f) = $0 { return f }; return nil }
+            if !lists.isEmpty {
+                notes.append(String(localized: "Member lists were written into \(lists.joined(separator: ", ")). Commit them."))
             }
             if !manifests.isEmpty {
                 notes.append(String(localized: "Review edits were written into \(manifests.sorted().joined(separator: ", ")). Commit them too."))

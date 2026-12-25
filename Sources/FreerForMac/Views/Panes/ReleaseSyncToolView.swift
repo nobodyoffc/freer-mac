@@ -293,7 +293,7 @@ struct ReleaseSyncToolView: View {
         let built = model.carveJson(row.key, in: plan)
         let isOn = Binding(
             get: { model.selected.contains(row.key) },
-            set: { if $0 { model.selected.insert(row.key) } else { model.selected.remove(row.key) } })
+            set: { model.select(row.key, $0) })
         return VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
                 Toggle("", isOn: isOn).labelsHidden().disabled(built.error != nil || running)
@@ -490,6 +490,8 @@ private extension ReleaseRunEvent {
         case .waiting(let n): return String(localized: "waiting for a block: \(String(n)) carves unconfirmed")
         case .confirmCheckFailed(let why): return String(localized: "cannot check confirmations: \(why)")
         case .pidWritten(let f): return String(localized: "wrote PID into \(f)")
+        case .membersWritten(let f): return String(localized: "wrote the member list into \(f)")
+        case .rootOutdated(let r): return String(localized: "\(r) was not carved, so its member list on chain is out of date; scan again and carve it")
         case .manifestUpdated(let f): return String(localized: "wrote review edits into \(f)")
         case .offDisk(let k, let f, let why): return String(localized: "\(k): \(f) not put on DISK: \(why)")
         }
@@ -597,7 +599,7 @@ final class ReleaseReviewCoordinator: ObservableObject {
             isWaitingForBlock = true
             working = Working(title: String(localized: "Waiting for a block"),
                               step: String(localized: "The server cannot look the carves up, so the run cannot tell whether they confirmed. It keeps retrying every 30 seconds. \(why)"))
-        case .pidWritten, .manifestUpdated, .offDisk:
+        case .pidWritten, .membersWritten, .rootOutdated, .manifestUpdated, .offDisk:
             break
         }
     }

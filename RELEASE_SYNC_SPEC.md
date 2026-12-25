@@ -48,6 +48,22 @@ Status: implemented on branch `release-sync`, 2026-10-08. Not carved yet.
    DID is of a document that names its own id. The edited files are left in
    the working tree for the user to commit. A document whose only difference
    from the chain is that its PID row is still empty counts as unchanged.
+   **The member list** (FVEP11 2.5). A root (`sn` 0) whose `## <TYPE> List`
+   table has `PID` and `DID` columns pins its family. It is planned after its
+   members and carved after them, whatever its place in the list:
+   - `Ver`, `PID` and `DID` are filled in from the members' records as they
+     stand when the root is carved: the new DID of a member carved in this
+     run, the old one of a member whose update was skipped or failed. A member
+     never published has no PID, so the root fails and nothing is written.
+   - The members are the signer's active records of that type, those in no
+     scanned repo included. The table must have exactly their rows, by `SN`; a
+     missing, extra or stopped one is reported under Needs attention and fixed
+     by hand, since the other columns are the author's.
+   - Selecting a member selects its root, and deselecting the root deselects
+     its members. If the root is skipped in review or fails after a member
+     went out, the run says so, and the next scan offers the root again.
+   - The filled-in document is left in the working tree to commit. If it is
+     not committed, the root still compares as unchanged.
 7. **DISK.** Every `.md`, every code archive, every app's release asset and
    every work's file is first copied into the app's
    own file store and registered as a HAT in the signer's Files. An app asset,

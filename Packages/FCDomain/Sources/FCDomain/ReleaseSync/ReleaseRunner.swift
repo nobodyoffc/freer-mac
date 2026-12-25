@@ -277,6 +277,11 @@ public enum ReleaseRunEvent: Sendable, Equatable {
     /// and retries, but it may never go on until the server is fixed.
     case confirmCheckFailed(String)
     case pidWritten(file: String)
+    /// A root's member list was refreshed in its document.
+    case membersWritten(file: String)
+    /// A member went out and its root did not, so the root on chain is out
+    /// of date until it is carved.
+    case rootOutdated(root: String)
     /// Review edits written back to a repo's manifest.
     case manifestUpdated(file: String)
     /// A file that was not put on DISK, and why.
@@ -285,7 +290,8 @@ public enum ReleaseRunEvent: Sendable, Equatable {
 
 struct ReviewSkipped: Error {}
 
-/// Carries out a plan: protocols, then codes, then apps.
+/// Carries out a plan: protocols (a root that lists its members after
+/// them), then codes, then apps.
 public struct ReleaseRunner: Sendable {
     public let backend: any ReleaseSyncBackend
     public let logURL: URL
@@ -429,8 +435,14 @@ public struct ReleaseRunner: Sendable {
         // selected now: a code published last run and not parsed yet is
         // still `publish` in the plan, and an app picked alone this run
         // must reference it.
+        var sent: [ProtocolRef: FamilyRow] = [:]
         for item in plan.protocols where item.action.carves {
-            if let entry = alreadyCarved(ReleasePlanner.choiceKey(protocol: item.doc.ref), did: item.carveDid) {
+            let key = ReleasePlanner.choiceKey(protocol: item.doc.ref)
+            if let entry = alreadyCarved(key, did: item.carveDid) {
+                ids[.protocolInRun(item.doc.ref)] = entry.id
+                sent[item.doc.ref] = FamilyRow(ver: item.doc.ver, pid: entry.id, did: entry.did)
+            } else if item.members != nil, item.action == .publish, let entry = log.entries[key] {
+                // A root's DID is settled in the run, so the plan's may differ.
                 ids[.protocolInRun(item.doc.ref)] = entry.id
             }
         }
@@ -441,10 +453,47 @@ public struct ReleaseRunner: Sendable {
         }
 
         // MARK: protocols
-        for item in plan.protocols where item.action.carves {
+        var carvedNow = Set<ProtocolRef>()
+        for planned in plan.protocols.filter({ $0.members == nil }) + plan.protocols.filter({ $0.members != nil })
+        where planned.action.carves {
+            var item = planned
             let key = ReleasePlanner.choiceKey(protocol: item.doc.ref)
             let ref = IdRef.protocolInRun(item.doc.ref)
             guard selected.contains(key) else { continue }
+            var rootData: Data?
+            if let members = item.members {
+                do {
+                    // The scan's document, edited since, is not what was planned.
+                    guard ReleaseSyncFiles.did(try item.plannedRootData(members)) == item.carveDid else {
+                        throw RunFailure.didChanged(item.doc.relativePath)
+                    }
+                    // Each member as its record stands now: carved in this
+                    // run, or as it was if its carve did not go out.
+                    var rows: [String: FamilyRow] = [:]
+                    for member in members {
+                        guard let row = sent[member.ref] ?? member.current else {
+                            throw FamilyFailure.notCarved(member.ref.description)
+                        }
+                        rows[member.ref.sn] = row
+                    }
+                    let data = try ReleaseSyncFiles.rootData(item.doc, rows: rows, pid: item.action.targetId)
+                    item.carveDid = ReleaseSyncFiles.did(data)
+                    let asPublished = ReleaseSyncFiles.did(try ReleaseSyncFiles.rootData(item.doc, rows: rows, pid: nil))
+                    if let onChain = item.record?.did, onChain == item.carveDid || onChain == asPublished {
+                        events(.skipped(key: key, String(localized: "its member list did not change")))
+                        continue
+                    }
+                    rootData = data
+                } catch {
+                    events(.failed(key: key, String(describing: error)))
+                    continue
+                }
+                if item.action == .publish, let entry = log.entries[key] {
+                    ids[ref] = entry.id
+                    events(.skipped(key: key, "already carved in \(entry.txid.prefix(12))…"))
+                    continue
+                }
+            }
             if let entry = alreadyCarved(key, did: item.carveDid) {
                 ids[ref] = entry.id
                 events(.skipped(key: key, "already carved in \(entry.txid.prefix(12))…"))
@@ -459,7 +508,12 @@ public struct ReleaseRunner: Sendable {
                     }
                     carve = reviewed
                 }
-                if case .update(let pid) = item.action, item.doc.pid != pid {
+                if let rootData {
+                    if try Data(contentsOf: item.doc.url) != rootData {
+                        try rootData.write(to: item.doc.url, options: .atomic)
+                        events(.membersWritten(file: item.doc.relativePath))
+                    }
+                } else if case .update(let pid) = item.action, item.doc.pid != pid {
                     let did = try ReleaseSyncFiles.writePid(pid, doc: item.doc)
                     guard did == item.carveDid else { throw RunFailure.didChanged(item.doc.relativePath) }
                     events(.pidWritten(file: item.doc.relativePath))
@@ -478,6 +532,8 @@ public struct ReleaseRunner: Sendable {
                 let txid = try await backend.carveProtocol(carve)
                 let id = item.action.targetId ?? txid
                 ids[ref] = id
+                sent[item.doc.ref] = FamilyRow(ver: item.doc.ver, pid: id, did: item.carveDid)
+                carvedNow.insert(item.doc.ref)
                 try record(key, .protocol, id: id, txid: txid, did: item.carveDid)
             } catch is CancellationError {
                 throw CancellationError()
@@ -487,6 +543,12 @@ public struct ReleaseRunner: Sendable {
                 events(.skipped(key: key, "skipped in review"))
             } catch {
                 events(.failed(key: key, String(describing: error)))
+            }
+        }
+
+        for root in plan.protocols where root.doc.pinsFamily && !carvedNow.contains(root.doc.ref) {
+            if carvedNow.contains(where: { $0.type == root.doc.type }) {
+                events(.rootOutdated(root: root.doc.ref.description))
             }
         }
 

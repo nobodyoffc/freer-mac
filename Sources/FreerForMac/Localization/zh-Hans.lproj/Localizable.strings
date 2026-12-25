@@ -3166,6 +3166,17 @@
 "waiting for a block: %@ carves unconfirmed" = "正在等待出块：%@ 次上链未确认";
 "cannot check confirmations: %@" = "无法检查确认情况：%@";
 "wrote PID into %@" = "已将 PID 写入 %@";
+"wrote the member list into %@" = "已将成员列表写入 %@";
+"%@ was not carved, so its member list on chain is out of date; scan again and carve it" = "%@ 未上链，因此其链上的成员列表已过期；请重新扫描并将其上链";
+"Member lists were written into %@. Commit them." = "成员列表已写入 %@。请提交它们。";
+"its member list did not change" = "其成员列表没有变化";
+"its member list cannot be read: %@" = "无法读取其成员列表：%@";
+"its member list has no row for %@; add one" = "其成员列表没有 %@ 的行；请添加";
+"its member list names %@, which is neither on chain nor in these repos; remove the row" = "其成员列表包含 %@，但它既不在链上也不在这些仓库中；请删除该行";
+"its member list names %@, which is stopped on chain; remove the row or recover it first" = "其成员列表包含 %@，但它在链上已停止；请删除该行或先恢复它";
+"%@ has no settled PID and DID to list yet; resolve it first" = "%@ 尚无可列出的确定 PID 和 DID；请先处理它";
+"%@ has no PID to list: its own carve did not go out" = "%@ 没有可列出的 PID：它自己的上链未发出";
+"SN %@ is repeated or out of order" = "SN %@ 重复或顺序不对";
 "wrote review edits into %@" = "已将审核修改写入 %@";
 "%@: %@ not put on DISK: %@" = "%@：%@ 未存入 DISK：%@";
 "Preparing the first record…" = "正在准备第一条记录…";

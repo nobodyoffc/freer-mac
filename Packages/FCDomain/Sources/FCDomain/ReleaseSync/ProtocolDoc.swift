@@ -23,6 +23,8 @@ public struct ProtocolDoc: Equatable, Sendable {
     /// The Summary table's `PID` value, when it holds a txid.
     public var pid: String?
     public var did: String
+    /// A root whose list pins its family (FVEP11 2.5).
+    public var pinsFamily = false
 
     public var ref: ProtocolRef { ProtocolRef(type: type, sn: sn) }
 
@@ -100,7 +102,8 @@ public struct ProtocolDoc: Equatable, Sendable {
             desc: desc.isEmpty ? nil : desc,
             lang: (lang?.isEmpty == false ? lang! : "en"),
             pid: isTxid(pidText) ? pidText.lowercased() : nil,
-            did: Hex.encode(Hash.doubleSha256(data)).lowercased()
+            did: Hex.encode(Hash.doubleSha256(data)).lowercased(),
+            pinsFamily: listsMembers(data, type: type, sn: sn)
         )
     }
 

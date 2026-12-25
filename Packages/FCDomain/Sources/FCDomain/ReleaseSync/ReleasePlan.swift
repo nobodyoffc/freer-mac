@@ -148,8 +148,11 @@ public struct ProtocolPlanItem: Identifiable, Sendable {
     public var record: ProtocolSpec?
     public var home: [String: String]?
     /// The document's DID as it will be carved: with the PID filled in for
-    /// an update, as-is for a publish.
+    /// an update, as-is for a publish. For a root that pins its family, the
+    /// DID if every planned member carve goes out; the run settles it.
     public var carveDid: String
+    /// The members a pinned root lists; nil for any other protocol.
+    public var members: [FamilyMember]?
     public var desc: String?
 }
 
@@ -291,7 +294,12 @@ public enum ReleasePlanner {
             protocolItems.append(protocolItem(doc, root, scan, action: protocolAction(doc, record), record: record))
         }
         let orphanProtocols = chain.protocols.filter { !claimed.contains($0.id) }
-        for i in protocolItems.indices {
+        // Members first: a root's DID is made of theirs.
+        let roots = protocolItems.indices.filter { protocolItems[$0].doc.pinsFamily }
+        for i in protocolItems.indices.filter({ !protocolItems[$0].doc.pinsFamily }) + roots {
+            if protocolItems[i].doc.pinsFamily {
+                settleRoot(&protocolItems[i], items: protocolItems, chain: chain.protocols, log: log)
+            }
             protocolItems[i].action = pending(protocolItems[i].action,
                                               key: choiceKey(protocol: protocolItems[i].doc.ref), did: protocolItems[i].carveDid)
         }
@@ -427,7 +435,7 @@ public enum ReleasePlanner {
             }
         }
         return ProtocolPlanItem(doc: doc, repo: root, action: action, record: record,
-                                home: home, carveDid: carveDid, desc: doc.desc)
+                                home: home, carveDid: carveDid, members: nil, desc: doc.desc)
     }
 
     /// Decided by the DID alone: the document is the protocol. A document
