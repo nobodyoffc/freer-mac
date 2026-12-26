@@ -23,6 +23,8 @@ final class GameVectorTests: XCTestCase {
         let id: String, status: String, first: String?, second: String?, moves: String, lastTime: Int64
         let end: String?, winner: String?, line: String, draw: String?
         let firstSupporters: [String], secondSupporters: [String], catchingUp: Bool
+        /// Go only.
+        let mark: String?, toMove: String?
     }
 
     static func run(_ c: Case) -> [Seen] {
@@ -32,7 +34,8 @@ final class GameVectorTests: XCTestCase {
             Seen(id: $0.id, status: $0.status(at: c.now).rawValue, first: $0.first, second: $0.second,
                  moves: $0.moves, lastTime: $0.lastTime, end: $0.end?.rawValue, winner: $0.winner,
                  line: $0.kind == .gomoku ? Gomoku.winningLine($0.moves) : "", draw: $0.drawOfferedBy, firstSupporters: $0.firstSupporters,
-                 secondSupporters: $0.secondSupporters, catchingUp: $0.isCatchingUp)
+                 secondSupporters: $0.secondSupporters, catchingUp: $0.isCatchingUp,
+                 mark: $0.kind?.go == nil ? nil : $0.dead, toMove: $0.kind?.go == nil ? nil : $0.toMove)
         }
     }
 

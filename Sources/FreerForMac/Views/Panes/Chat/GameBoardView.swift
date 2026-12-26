@@ -19,8 +19,8 @@ enum GameColor {
     /// What a player's pieces are drawn in.
     static func of(_ side: GameContent.Side, in kind: GameKind, _ s: ColorScheme) -> Color {
         switch (kind, side) {
-        case (.gomoku, .first), (.chess, .second), (.xiangqi, .second): return black(s)
-        case (.gomoku, .second), (.chess, .first): return white(s)
+        case (.gomoku, .first), (.go9, .first), (.go19, .first), (.chess, .second), (.xiangqi, .second): return black(s)
+        case (.gomoku, .second), (.go9, .second), (.go19, .second), (.chess, .first): return white(s)
         case (.xiangqi, .first): return red(s)
         }
     }
@@ -40,8 +40,10 @@ enum GameColor {
 struct GameBoardView: View {
     let kind: GameKind
     let moves: String
-    /// Seen from the second player's side; Gomoku has no sides.
+    /// Seen from the second player's side; Gomoku and Go have no sides.
     var flipped = false
+    /// Go: show the count with these stones dead; nil for no count.
+    var dead: String? = nil
     /// The next move, drawn see-through: chosen, or on its way.
     var ghost: String? = nil
     /// Whether the ghost waits for a second tap.
@@ -55,7 +57,7 @@ struct GameBoardView: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let columns = kind.pieces?.files ?? Gomoku.size, rows = kind.pieces?.ranks ?? Gomoku.size
+        let columns = kind.pieces?.files ?? kind.go?.size ?? Gomoku.size, rows = kind.pieces?.ranks ?? columns
         GeometryReader { geo in
             let cell = min(geo.size.width / CGFloat(columns), geo.size.height / CGFloat(rows))
             Canvas { context, _ in
@@ -78,6 +80,7 @@ struct GameBoardView: View {
 
     /// The point in a column and row as drawn, both from 0.
     private func point(_ c: Int, _ r: Int, columns: Int, rows: Int) -> String {
+        if let go = kind.go { return go.point(column: c, row: r) }
         guard let pieces = kind.pieces else { return Gomoku.point(column: c, row: r) }
         return pieces.square(file: flipped ? columns - 1 - c : c, rank: flipped ? r : rows - 1 - r)
     }
@@ -101,7 +104,7 @@ private struct Drawing {
         let b = Array(point.utf8)
         var c = Int(b[0]) - 97, r = Int(b[1]) - 97
         if let pieces = view.kind.pieces {
-            // Gomoku counts rows from the top, the others ranks from the first player's side.
+            // Gomoku and Go count rows from the top, the others ranks from the first player's side.
             r = Int(b[1]) - Int(pieces.square(file: 0, rank: 0).utf8.last ?? 0)
             if view.flipped { c = columns - 1 - c } else { r = rows - 1 - r }
         }
@@ -120,36 +123,76 @@ private struct Drawing {
         context.fill(Path(roundedRect: CGRect(x: 0, y: 0, width: width, height: height), cornerRadius: cell / 4),
                      with: .color(GameColor.pick(0xE8C48A, 0xA98450, scheme)))
         switch view.kind {
-        case .gomoku: drawGomoku(in: context)
+        case .gomoku, .go9, .go19: drawStones(in: context)
         case .chess: drawChessBoard(in: context)
         case .xiangqi: drawXiangqiBoard(in: context)
         }
         if let position = view.kind.pieces?.position(view.moves) { drawPieces(position, in: context) }
     }
 
-    // MARK: Gomoku
+    // MARK: Gomoku and Go
 
-    private func drawGomoku(in context: GraphicsContext) {
+    /// Stones on the crossings of a square grid.
+    private func drawStones(in context: GraphicsContext) {
         let first = cell / 2, last = width - cell / 2
         var grid = Path()
-        for i in 0..<Gomoku.size {
+        for i in 0..<columns {
             let at = first + CGFloat(i) * cell
             grid.move(to: CGPoint(x: first, y: at)); grid.addLine(to: CGPoint(x: last, y: at))
             grid.move(to: CGPoint(x: at, y: first)); grid.addLine(to: CGPoint(x: at, y: last))
         }
         context.stroke(grid, with: .color(line), lineWidth: fine)
-        for star in ["dd", "ld", "hh", "dl", "ll"] { context.fill(circle(at(star), cell / 10), with: .color(line)) }
+        let edge = columns == 9 ? 2 : 3, middle = columns / 2
+        for c in [edge, middle, columns - 1 - edge] {
+            // Only the large Go board has a star in the middle of each side.
+            for r in [edge, middle, columns - 1 - edge] where columns == 19 || (c == middle) == (r == middle) {
+                let star = CGPoint(x: first + CGFloat(c) * cell, y: first + CGFloat(r) * cell)
+                context.fill(circle(star, cell / 10), with: .color(line))
+            }
+        }
 
-        let points = Self.points(view.moves), winning = Self.points(Gomoku.winningLine(view.moves))
-        for (i, point) in points.enumerated() { stone(point, first: i % 2 == 0, in: context) }
-        for point in winning { ring(point, in: context) }
-        if winning.isEmpty, let last = points.last { context.fill(circle(at(last), cell / 7), with: .color(mark)) }
-        if let ghost = view.ghost, ghost.utf8.count == 2 {
+        let points = Self.points(view.moves)
+        if let go = view.kind.go {
+            drawGo(go, lastMove: points.last, in: context)
+        } else {
+            let winning = Self.points(Gomoku.winningLine(view.moves))
+            for (i, point) in points.enumerated() { stone(point, first: i % 2 == 0, in: context) }
+            for point in winning { ring(point, in: context) }
+            if winning.isEmpty, let last = points.last { context.fill(circle(at(last), cell / 7), with: .color(mark)) }
+        }
+        if let ghost = view.ghost, ghost.utf8.count == 2, ghost != Go.pass || view.kind.go == nil {
             var faint = context
             faint.opacity = 0.55
             stone(ghost, first: points.count % 2 == 0, in: faint)
             if view.ghostChosen { ring(ghost, in: context) }
         }
+    }
+
+    /// The stones left on the board; with a count, the dead ones faded and a
+    /// small square on each point held.
+    private func drawGo(_ go: Go, lastMove: String?, in context: GraphicsContext) {
+        guard let position = go.position(view.moves) else { return }
+        let count = view.dead.map(position.score(dead:)), dead = Set(Self.points(view.dead ?? ""))
+        for i in 0..<columns * columns {
+            let point = go.point(column: i % columns, row: i / columns), isDead = dead.contains(point)
+            let side = position.stone(at: point)
+            if let side {
+                var faded = context
+                if isDead { faded.opacity = 0.35 }
+                stone(point, first: side == .first, in: faded)
+            }
+            if let owner = count?.owner[i], side == nil || isDead { held(point, owner, in: context) }
+        }
+        if count == nil, let lastMove, lastMove != Go.pass {
+            context.fill(circle(at(lastMove), cell / 7), with: .color(mark))
+        }
+    }
+
+    private func held(_ point: String, _ side: GameContent.Side, in context: GraphicsContext) {
+        let c = at(point), half = cell * 0.15
+        let square = Path(CGRect(x: c.x - half, y: c.y - half, width: 2 * half, height: 2 * half))
+        context.fill(square, with: .color(GameColor.of(side, in: .go9, scheme)))
+        context.stroke(square, with: .color(GameColor.pick(0x6B5330, 0x3A2A14, scheme)), lineWidth: max(0.5, cell / 24))
     }
 
     private static func points(_ list: String) -> [String] {

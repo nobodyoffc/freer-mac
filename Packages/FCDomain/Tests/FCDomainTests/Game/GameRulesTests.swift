@@ -9,7 +9,8 @@ final class GameRulesTests: XCTestCase {
     private struct File: Decodable {
         struct Perft: Decodable { let game: String, board: String, first: Bool, castling: String?, counts: [Int] }
         struct Playout: Decodable { let game: String, moves: String, legal: Int, end: String, winner: String? }
-        let perft: [Perft], playouts: [Playout]
+        struct GoGame: Decodable { let game: String, moves: String, dead: String, legal: Int, board: String, lead: Int, leadWithDead: Int }
+        let perft: [Perft], playouts: [Playout], go: [GoGame]
     }
 
     private static func file() throws -> File {
@@ -73,6 +74,48 @@ final class GameRulesTests: XCTestCase {
             XCTAssertEqual(game.result(c.moves)?.winner?.rawValue, c.winner)
             XCTAssertFalse(game.isLegal(c.moves + c.moves.prefix(4)), "nothing follows the end")
         }
+    }
+
+    /// Against another library: every legal move, the captures, the end and the count.
+    func testWholeGamesOfGo() throws {
+        let games = try Self.file().go
+        XCTAssertEqual(games.count, 17)
+        for c in games {
+            let go = try XCTUnwrap(GameKind(rawValue: c.game)?.go)
+            let points = (0..<go.size * go.size).map { go.point(column: $0 % go.size, row: $0 / go.size) }
+            var legal = 0
+            for i in 0..<go.count(c.moves) {
+                let soFar = go.first(i, of: c.moves)
+                if i > 0 { XCTAssertNil(go.result(soFar), "over after \(i)") }
+                legal += points.filter { go.isLegal(soFar + $0) }.count
+            }
+            XCTAssertEqual(legal, c.legal, c.game)
+            XCTAssertTrue(Go(size: go.size).isLegal(c.moves), "read cold")
+            let p = try XCTUnwrap(go.position(c.moves))
+            XCTAssertEqual(points.map { p.stone(at: $0).map { $0 == .first ? "X" : "O" } ?? "." }.joined(), c.board)
+            XCTAssertEqual(p.score(dead: "").leadHalves, 2 * c.lead - 15)
+            XCTAssertTrue(p.isDead(c.dead))
+            XCTAssertEqual(p.score(dead: c.dead).leadHalves, 2 * c.leadWithDead - 15)
+            XCTAssertEqual(go.result(c.moves), BoardResult(end: .score, winner: c.lead >= 8 ? .first : .second))
+            XCTAssertFalse(go.isLegal(c.moves + Go.pass), "nothing follows the end")
+        }
+    }
+
+    func testGoTakesBackAndCounts() throws {
+        let go = try XCTUnwrap(GameKind.go9.go)
+        // White at bb takes cb; Black may not take back at once, but may after a move elsewhere.
+        let taken = "bacaabdbbccccbbb"
+        XCTAssertTrue(go.isLegal(taken))
+        XCTAssertNil(go.position(taken)?.stone(at: "cb"))
+        XCTAssertFalse(go.isLegal(taken + "cb"), "that would bring the position back")
+        XCTAssertTrue(go.isLegal(taken + "hhhgcb"))
+        XCTAssertEqual(go.toggle("ee", in: "ee", after: "eett"), "")
+        XCTAssertEqual(go.toggle("ee", in: "", after: "eett"), "ee")
+        XCTAssertEqual(go.toggle("aa", in: "", after: "eett"), "")
+        let score = try XCTUnwrap(go.position("ee")).score(dead: "")
+        XCTAssertEqual(score.first, 81)
+        XCTAssertEqual(score.leadHalves, 147)
+        XCTAssertEqual(try XCTUnwrap(go.position("ee")).score(dead: "ee").winner, .second)
     }
 
     func testAMoveIsReadStrictly() {

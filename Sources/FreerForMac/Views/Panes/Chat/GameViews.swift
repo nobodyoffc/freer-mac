@@ -35,6 +35,8 @@ enum GameText {
         case .gomoku: return String(localized: "Gomoku")
         case .chess: return String(localized: "Chess")
         case .xiangqi: return String(localized: "Xiangqi")
+        case .go9: return String(localized: "Go 9×9")
+        case .go19: return String(localized: "Go 19×19")
         }
     }
 
@@ -43,6 +45,10 @@ enum GameText {
         case .gomoku: return String(localized: "Five in a row wins. Whoever accepts plays black and moves first.")
         case .chess: return String(localized: "Whoever accepts plays white and moves first.")
         case .xiangqi: return String(localized: "Chinese chess. Whoever accepts plays red and moves first.")
+        case .go9:
+            return String(localized: "The larger territory wins. Whoever accepts plays black and moves first; White gets 7.5 points.")
+        case .go19:
+            return String(localized: "The full board, for a long game. Whoever accepts plays black and moves first; White gets 7.5 points.")
         }
     }
 
@@ -74,6 +80,9 @@ enum GameText {
         case .playing:
             var line = turn(game, me: me, left: left, names: names)
             if game.kind?.pieces?.position(game.moves)?.check == true { line = String(localized: "Check! \(line)") }
+            if let go = game.kind?.go {
+                return [line, goNote(game, go, me: me, names: names)].compactMap { $0 }.joined(separator: "\n")
+            }
             guard let by = game.drawOfferedBy else {
                 return game.isDrawDeclined(me) ? line + "\n" + String(localized: "Your offer of a draw was declined") : line
             }
@@ -82,6 +91,38 @@ enum GameText {
                 : String(localized: "\(name(by)) offers a draw")
             return line + "\n" + offer
         }
+    }
+
+    /// Go: what the players must know beside whose turn it is, or nil.
+    @MainActor
+    private static func goNote(_ game: SquareGames.Game, _ go: Go, me: String, names: ChatNameBook) -> String? {
+        guard let position = go.position(game.moves) else { return nil }
+        if game.isMarked { return count(position.score(dead: game.dead ?? "")) }
+        if game.isDisputed {
+            return String(localized: "The players did not agree on the dead stones, so play goes on. Capture them: when both pass again, every stone on the board counts as alive.")
+        }
+        if position.isLastStage {
+            return String(localized: "When both pass again, the game ends and every stone on the board counts as alive.")
+        }
+        if position.isPause || !game.moves.hasSuffix(Go.pass) { return nil }
+        return String(localized: "\(name(game.toMove == game.first ? game.second : game.first, me: me, names: names)) passed")
+    }
+
+    /// Go: the points of each side.
+    static func count(_ score: Go.Score) -> String {
+        let leads = score.leadHalves > 0 ? String(localized: "Black leads by \(points(score))")
+            : String(localized: "White leads by \(points(score))")
+        return String(localized: "Black \(String(score.first)), White \(String(score.second)) + 7.5 (\(leads))")
+    }
+
+    /// By how much the leader leads, always a half.
+    private static func points(_ score: Go.Score) -> String { "\(abs(score.leadHalves) / 2).5" }
+
+    /// Go: the stones to show as dead in the count, or nil when nothing is counted.
+    static func counted(_ game: SquareGames.Game?) -> String? {
+        guard let game else { return nil }
+        if game.end == .score { return game.dead ?? "" }
+        return game.isMarked ? game.dead : nil
     }
 
     /// Whose move it is, and the time left.
@@ -93,6 +134,14 @@ enum GameText {
             return mine
                 ? String(localized: "You are out of time. Move before your opponent claims the win.")
                 : String(localized: "\(who) is out of time")
+        }
+        if game.isMarked {
+            return mine ? String(localized: "The faded stones are marked dead. Do you agree? · \(Self.left(left))")
+                : String(localized: "\(who) is checking the dead stones · \(Self.left(left))")
+        }
+        if let toMove = game.toMove, game.canMark(toMove, at: game.lastTime) {
+            return mine ? String(localized: "You both passed. Tap the dead stones, then Done marking · \(Self.left(left))")
+                : String(localized: "\(who) is marking the dead stones · \(Self.left(left))")
         }
         return mine
             ? String(localized: "Your move · \(Self.left(left))")
@@ -127,6 +176,9 @@ enum GameText {
         case .noProgress: return String(localized: "A draw: too many moves without progress")
         case .tooLong: return String(localized: "A draw: the game is too long")
         case .agreed: return String(localized: "A draw by agreement")
+        case .score:
+            guard let score = game.kind?.go?.position(game.moves)?.score(dead: counted(game) ?? "") else { return "" }
+            return String(localized: "\(who) won by \(points(score)) points")
         case .resign:
             return game.outcome(for: me) == .lost ? String(localized: "\(who) won")
                 : String(localized: "\(who) won: the other player resigned")
@@ -267,7 +319,7 @@ struct GameCardView: View {
                     GamePlayerView(fid: second, kind: kind, side: .second, supporters: game.secondSupporters, me: me,
                                    names: names, toMove: game.toMove == second)
                 }
-                GameBoardView(kind: kind, moves: game.moves, flipped: me == second)
+                GameBoardView(kind: kind, moves: game.moves, flipped: me == second, dead: GameText.counted(game))
             }
             GameStatusView(game: game, line: line(game, gameId: gameId, now: now), me: me, names: names).font(.caption)
             if let game, let kind = game.kind, game.first != nil || game.status(at: now) == .open {
@@ -480,6 +532,12 @@ struct GameSheet: View {
     @State private var tip: String?
     @State private var askPromotion = false
     @State private var confirmDraw = false
+    /// Go: the stones marked dead so far, and the moves they were marked after.
+    @State private var marked = (dead: "", after: "")
+    /// Go: the moves after which the user would rather play on than mark.
+    @State private var playOnAfter: String?
+    @State private var confirmPass = false
+    @State private var confirmCount = false
     /// Whether the game was still going on while this window was open.
     @State private var sawPlaying = false
     /// The ended game whose result covers the window.
@@ -528,6 +586,14 @@ struct GameSheet: View {
                     let n = game?.moveCount ?? 0
                     act { GameContent.draw($0, gameId, n: n) }
                 }
+                Button("Cancel", role: .cancel) {}
+            }
+            .confirmationDialog(passWords, isPresented: $confirmPass, titleVisibility: .visible) {
+                Button("Pass the turn") { make(Go.pass) }
+                Button("Cancel", role: .cancel) {}
+            }
+            .confirmationDialog(countWords, isPresented: $confirmCount, titleVisibility: .visible) {
+                Button("Agree") { judge(true) }
                 Button("Cancel", role: .cancel) {}
             }
             .confirmationDialog("Promote the pawn to", isPresented: $askPromotion, titleVisibility: .visible) {
@@ -637,21 +703,11 @@ struct GameSheet: View {
                                    onSupport: { act { GameContent.support($0, gameId, side: .second) } }, canSupport: can)
                 }
             }
-            if board.isUnsent(gameId) {
-                Text("Your last message for this game was not sent. Please try again.")
-                    .font(.callout)
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            GameStatusView(game: game, line: sending != nil && sending?.content.op != .support
-                           ? String(localized: "Sending…")
-                           : GameText.status(game, me: me, now: dockNow, names: names), me: me, names: names)
-                .font(.callout)
-            if let tip { Text(verbatim: tip).font(.callout.bold()).foregroundStyle(.tint) }
             GameBoardView(
                 kind: kind,
                 moves: kind.rules.first(shown, of: moves),
                 flipped: me == game?.second,
+                dead: over && shown < count ? nil : isMarking ? game.map(dead(in:)) : GameText.counted(game),
                 ghost: onItsWay(moves) ?? picker.chosen,
                 ghostChosen: onItsWay(moves) == nil,
                 selected: picker.picked,
@@ -665,7 +721,27 @@ struct GameSheet: View {
                 }
                 .labelsHidden()
             }
+            words(game, sending).frame(maxWidth: .infinity, minHeight: 34, alignment: .top)
         }
+    }
+
+    /// What is going on and what to do, between the board and the buttons.
+    private func words(_ game: SquareGames.Game?, _ sending: GameBoard.Pending?) -> some View {
+        VStack(spacing: 4) {
+            if board.isUnsent(gameId) {
+                Text("Your last message for this game was not sent. Please try again.").foregroundStyle(.red)
+            }
+            GameStatusView(game: game, line: sending != nil && sending?.content.op != .support
+                           ? String(localized: "Sending…")
+                           : GameText.status(game, me: me, now: dockNow, names: names), me: me, names: names)
+            if isMarking, let game, let score = game.kind?.go?.position(game.moves)?.score(dead: dead(in: game)) {
+                Text(verbatim: GameText.count(score)).foregroundStyle(.secondary)
+            }
+            if let tip { Text(verbatim: tip).bold().foregroundStyle(.tint) }
+        }
+        .font(.callout)
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     /// A move of ours the DOCK has not returned.
@@ -682,13 +758,42 @@ struct GameSheet: View {
         return game.status(at: dockNow) == .playing && game.toMove == me
     }
 
+    /// Go: whether taps on the board mark dead stones now.
+    private var isMarking: Bool {
+        guard let game, myTurn else { return false }
+        return game.canMark(me, at: dockNow) && game.moves != playOnAfter
+    }
+
+    private func dead(in game: SquareGames.Game) -> String { marked.after == game.moves ? marked.dead : "" }
+
+    /// What passing now would mean.
+    private var passWords: String {
+        guard let game, let go = game.kind?.go, let list = game.moves(with: Go.pass, by: me, at: dockNow) else { return "" }
+        if go.result(list) != nil { return String(localized: "Pass and end the game? Every stone left on the board counts as alive.") }
+        if go.position(list)?.isPause == true {
+            return String(localized: "Pass? You will both have passed, so your opponent can mark the dead stones and you check them.")
+        }
+        return String(localized: "Pass, without placing a stone?")
+    }
+
+    private var countWords: String {
+        guard let game, let dead = game.dead, let score = game.kind?.go?.position(game.moves)?.score(dead: dead) else { return "" }
+        return String(localized: "End the game with this count?") + "\n" + GameText.count(score)
+    }
+
+    private func judge(_ agree: Bool) {
+        let n = game?.moveCount ?? 0
+        act { GameContent.judge($0, gameId, n: n, agree: agree) }
+    }
+
     private var agrees: Bool { game?.drawOfferedBy != nil }
 
     /// Each second, and whenever the game changed.
     private func tick() {
+        session.fillGame(gameId, in: chat)
         let turn = myTurn
         var kept = picker
-        kept.keepValid(in: game, by: me, myTurn: turn, at: dockNow)
+        kept.keepValid(in: game, by: me, myTurn: turn && !isMarking && game?.isMarked != true, at: dockNow)
         if kept != picker { picker = kept }
         if !turn { tip = nil }
 
@@ -703,7 +808,16 @@ struct GameSheet: View {
     private func pick(_ point: String) {
         now = deviceNow()
         tip = nil
-        guard myTurn else { return }
+        guard myTurn, let game, !game.isMarked else { return }
+        if let go = game.kind?.go {
+            if isMarking {
+                marked = (go.toggle(point, in: dead(in: game), after: game.moves), game.moves)
+                return
+            }
+            if go.position(game.moves)?.stone(at: point) == nil, game.moves(with: point, by: me, at: dockNow) == nil {
+                tip = String(localized: "You cannot play there: the stone would have no liberty, or an earlier position would come back")
+            }
+        }
         switch picker.tap(point, in: game, by: me, at: dockNow) {
         case .marked: break
         case .make: play()
@@ -716,11 +830,17 @@ struct GameSheet: View {
         now = deviceNow()
         guard let chosen = picker.chosen else {
             picker.hint()
-            tip = picker.picked == nil ? String(localized: "Tap one of the ringed pieces")
+            tip = game?.kind?.pieces == nil ? String(localized: "Tap a point on the board")
+                : picker.picked == nil ? String(localized: "Tap one of the ringed pieces")
                 : String(localized: "Tap one of the marked squares")
             return
         }
-        guard myTurn, let list = game?.moves(with: chosen, by: me, at: dockNow) else { return }
+        make(chosen)
+    }
+
+    private func make(_ move: String) {
+        now = deviceNow()
+        guard myTurn, let list = game?.moves(with: move, by: me, at: dockNow) else { return }
         if act({ GameContent.move($0, gameId, moves: list) }) { picker.clear() }
     }
 
@@ -789,18 +909,42 @@ struct GameSheet: View {
                 act { GameContent.accept($0, gameId) }
             })
         }
-        if myTurn { out.append(moveAction(game)) }
+        if myTurn { out += turnActions(game) }
         return out
+    }
+
+    /// What the one whose turn it is can do; in Go also mark and count.
+    private func turnActions(_ game: SquareGames.Game) -> [Action] {
+        guard game.kind?.go != nil else { return [moveAction(game)] }
+        if game.canJudge(me, at: dockNow) {
+            return [
+                .init(id: "dispute", title: String(localized: "Disagree"), icon: "xmark") { judge(false) },
+                .init(id: "place", title: String(localized: "Agree"), icon: "checkmark", main: true) { confirmCount = true }
+            ]
+        }
+        var out: [Action] = []
+        if game.canMark(me, at: dockNow) {
+            let marking = isMarking
+            out.append(.init(id: "goOn", title: marking ? String(localized: "Play on") : String(localized: "Mark dead"),
+                             icon: marking ? "play" : "hand.tap") {
+                playOnAfter = marking ? game.moves : nil
+                picker.clear()
+            })
+            if marking {
+                let dead = dead(in: game)
+                return out + [.init(id: "place", title: String(localized: "Done marking"), icon: "checkmark", main: true) {
+                    act { GameContent.mark($0, gameId, n: game.moveCount, dead: dead) }
+                }]
+            }
+        }
+        out.append(.init(id: "pass", title: String(localized: "Pass the turn"), icon: "forward.end") { confirmPass = true })
+        return out + [moveAction(game)]
     }
 
     private func moveAction(_ game: SquareGames.Game) -> Action {
         let ready = picker.chosen != nil
-        if game.kind?.pieces == nil {
-            return .init(id: "place", title: String(localized: "Place the stone"), icon: "circle.inset.filled",
-                         main: true, enabled: ready, run: play)
-        }
         let title = ready ? String(localized: "Confirm move")
-            : picker.picked != nil ? String(localized: "Pick a square") : String(localized: "Pick a piece")
+            : game.kind?.pieces == nil || picker.picked != nil ? String(localized: "Choose where") : String(localized: "Pick a piece")
         return .init(id: "place", title: title, icon: ready ? "checkmark" : "hand.tap", main: true, prompt: !ready, run: play)
     }
 

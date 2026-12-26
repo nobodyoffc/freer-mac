@@ -29,6 +29,18 @@ final class MovePickerTests: XCTestCase {
         XCTAssertEqual(picker.chosen, "gg")
     }
 
+    func testAStoneInGoGoesOnlyWhereItMay() throws {
+        let g = try game(.go9, ["ba", "batt", "battab"])
+        _ = picker.tap("aa", in: g, by: a, at: 9)
+        XCTAssertNil(picker.chosen, "no liberty")
+        _ = picker.tap("ba", in: g, by: a, at: 9)
+        XCTAssertNil(picker.chosen, "taken")
+        _ = picker.tap("cc", in: g, by: a, at: 9)
+        XCTAssertEqual(picker.chosen, "cc")
+        XCTAssertEqual(picker.targets(in: g), [])
+        XCTAssertEqual(picker.tap("cc", in: g, by: a, at: 9), .make)
+    }
+
     func testAPieceIsPickedThenItsSquareThenMade() throws {
         let g = try game(.chess)
         _ = picker.tap("e7", in: g, by: b, at: 9)

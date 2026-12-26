@@ -6640,6 +6640,2345 @@
      "catchingUp": false
     }
    ]
+  },
+  {
+   "name": "go: one pass does not stop play",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a004",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a004",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a003",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a003",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a002",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a001",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eett",
+     "lastTime": 1766600003000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW"
+    }
+   ]
+  },
+  {
+   "name": "go: after two passes the player to move may mark",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a009",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a009",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a008",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a008",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a007",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a007",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a006",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a006",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a005",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a005",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eetttt",
+     "lastTime": 1766600004000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK"
+    }
+   ]
+  },
+  {
+   "name": "go: marked, the other player is waited for",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a00f",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a00f",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3,\"dead\":\"\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a00e",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a00e",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a00d",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a00d",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a00c",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a00c",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a00b",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a00b",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a00a",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a00a",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eetttt",
+     "lastTime": 1766600005000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": "",
+     "toMove": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW"
+    }
+   ]
+  },
+  {
+   "name": "go: agreed, no stone dead",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a016",
+     "time": 1766600006000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a016",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"AGREE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a015",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a015",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3,\"dead\":\"\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a014",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a014",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a013",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a013",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a012",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a012",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a011",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a011",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a010",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a010",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ENDED",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eetttt",
+     "lastTime": 1766600006000,
+     "end": "SCORE",
+     "winner": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": "",
+     "toMove": null
+    }
+   ]
+  },
+  {
+   "name": "go: agreed, the only stone dead",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a01d",
+     "time": 1766600006000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a01d",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"AGREE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a01c",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a01c",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3,\"dead\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a01b",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a01b",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a01a",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a01a",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a019",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a019",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a018",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a018",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a017",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a017",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ENDED",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eetttt",
+     "lastTime": 1766600006000,
+     "end": "SCORE",
+     "winner": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": "ee",
+     "toMove": null
+    }
+   ]
+  },
+  {
+   "name": "go: disputed, play goes on",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a024",
+     "time": 1766600006000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a024",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"DISPUTE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a023",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a023",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3,\"dead\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a022",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a022",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a021",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a021",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a020",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a020",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a01f",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a01f",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a01e",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a01e",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eetttt",
+     "lastTime": 1766600006000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK"
+    }
+   ]
+  },
+  {
+   "name": "go: after a dispute nobody may mark again there",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a02c",
+     "time": 1766600007000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a02c",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3,\"dead\":\"\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a02b",
+     "time": 1766600006000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a02b",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"DISPUTE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a02a",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a02a",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3,\"dead\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a029",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a029",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a028",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a028",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a027",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a027",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a026",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a026",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a025",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a025",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eetttt",
+     "lastTime": 1766600006000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK"
+    }
+   ]
+  },
+  {
+   "name": "go: the second two passes end the game with every stone alive",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a035",
+     "time": 1766600008000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a035",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttttttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a034",
+     "time": 1766600007000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a034",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a033",
+     "time": 1766600006000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a033",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"DISPUTE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a032",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a032",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3,\"dead\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a031",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a031",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a030",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a030",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a02f",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a02f",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a02e",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a02e",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a02d",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a02d",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ENDED",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eetttttttt",
+     "lastTime": 1766600008000,
+     "end": "SCORE",
+     "winner": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": null
+    }
+   ]
+  },
+  {
+   "name": "go: passing on without marking also ends it",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a03c",
+     "time": 1766600006000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a03c",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttttttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a03b",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a03b",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a03a",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a03a",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a039",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a039",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a038",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a038",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a037",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a037",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a036",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a036",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ENDED",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eetttttttt",
+     "lastTime": 1766600006000,
+     "end": "SCORE",
+     "winner": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": null
+    }
+   ]
+  },
+  {
+   "name": "go: playing on without marking",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a042",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a042",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eettttcc\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a041",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a041",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a040",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a040",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a03f",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a03f",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a03e",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a03e",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a03d",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a03d",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eettttcc",
+     "lastTime": 1766600005000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW"
+    }
+   ]
+  },
+  {
+   "name": "go: no marking after the second stage has begun",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a049",
+     "time": 1766600006000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a049",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":4,\"dead\":\"\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a048",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a048",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eettttcc\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a047",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a047",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a046",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a046",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a045",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a045",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a044",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a044",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a043",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a043",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eettttcc",
+     "lastTime": 1766600005000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW"
+    }
+   ]
+  },
+  {
+   "name": "go: a move by the marker takes the marking back",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a051",
+     "time": 1766600007000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a051",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"AGREE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a050",
+     "time": 1766600006000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a050",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eettttcc\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a04f",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a04f",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3,\"dead\":\"\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a04e",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a04e",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a04d",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a04d",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a04c",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a04c",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a04b",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a04b",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a04a",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a04a",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eettttcc",
+     "lastTime": 1766600006000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW"
+    }
+   ]
+  },
+  {
+   "name": "go: the marker cannot agree with itself",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a058",
+     "time": 1766600006000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a058",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"AGREE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a057",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a057",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3,\"dead\":\"\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a056",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a056",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a055",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a055",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a054",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a054",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a053",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a053",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a052",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a052",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eetttt",
+     "lastTime": 1766600005000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": "",
+     "toMove": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW"
+    }
+   ]
+  },
+  {
+   "name": "go: a spectator cannot agree",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a05f",
+     "time": 1766600006000,
+     "sender": "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts",
+     "messageId": "000000000000a05f",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"AGREE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a05e",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a05e",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3,\"dead\":\"\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a05d",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a05d",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a05c",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a05c",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a05b",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a05b",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a05a",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a05a",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a059",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a059",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eetttt",
+     "lastTime": 1766600005000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": "",
+     "toMove": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW"
+    }
+   ]
+  },
+  {
+   "name": "go: agreeing in another position is ignored",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a066",
+     "time": 1766600006000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a066",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"AGREE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":2}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a065",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a065",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3,\"dead\":\"\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a064",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a064",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a063",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a063",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a062",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a062",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a061",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a061",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a060",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a060",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eetttt",
+     "lastTime": 1766600005000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": "",
+     "toMove": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW"
+    }
+   ]
+  },
+  {
+   "name": "go: agreeing to nothing is ignored",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a06c",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a06c",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"AGREE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a06b",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a06b",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a06a",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a06a",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a069",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a069",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a068",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a068",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a067",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a067",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eetttt",
+     "lastTime": 1766600004000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK"
+    }
+   ]
+  },
+  {
+   "name": "go: the player not to move cannot mark",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a072",
+     "time": 1766600005000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a072",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3,\"dead\":\"\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a071",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a071",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a070",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a070",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a06f",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a06f",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a06e",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a06e",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a06d",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a06d",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eetttt",
+     "lastTime": 1766600004000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK"
+    }
+   ]
+  },
+  {
+   "name": "go: marking during play is ignored",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a076",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a076",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":1,\"dead\":\"\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a075",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a075",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a074",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a074",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a073",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a073",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "ee",
+     "lastTime": 1766600002000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK"
+    }
+   ]
+  },
+  {
+   "name": "go: marking an empty point is ignored",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a07c",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a07c",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3,\"dead\":\"aa\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a07b",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a07b",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a07a",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a07a",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a079",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a079",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a078",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a078",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a077",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a077",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eetttt",
+     "lastTime": 1766600004000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK"
+    }
+   ]
+  },
+  {
+   "name": "go: marking part of a chain is ignored",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a084",
+     "time": 1766600007000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a084",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":5,\"dead\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a083",
+     "time": 1766600006000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a083",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eettfetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a082",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a082",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eettfett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a081",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a081",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eettfe\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a080",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a080",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a07f",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a07f",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a07e",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a07e",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a07d",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a07d",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eettfetttt",
+     "lastTime": 1766600006000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK"
+    }
+   ]
+  },
+  {
+   "name": "go: marking a whole chain",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a08c",
+     "time": 1766600007000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a08c",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":5,\"dead\":\"eefe\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a08b",
+     "time": 1766600006000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a08b",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eettfetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a08a",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a08a",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eettfett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a089",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a089",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eettfe\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a088",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a088",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a087",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a087",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a086",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a086",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a085",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a085",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eettfetttt",
+     "lastTime": 1766600007000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": "eefe",
+     "toMove": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW"
+    }
+   ]
+  },
+  {
+   "name": "go: points out of order are ignored",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a094",
+     "time": 1766600007000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a094",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":5,\"dead\":\"feee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a093",
+     "time": 1766600006000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a093",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eettfetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a092",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a092",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eettfett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a091",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a091",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eettfe\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a090",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a090",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a08f",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a08f",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a08e",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a08e",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a08d",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a08d",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eettfetttt",
+     "lastTime": 1766600006000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK"
+    }
+   ]
+  },
+  {
+   "name": "go: a point twice is ignored",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a09a",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a09a",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3,\"dead\":\"eeee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a099",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a099",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a098",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a098",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a097",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a097",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a096",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a096",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a095",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a095",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eetttt",
+     "lastTime": 1766600004000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK"
+    }
+   ]
+  },
+  {
+   "name": "go: a point off the board is ignored",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0a0",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0a0",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3,\"dead\":\"ja\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a09f",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a09f",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a09e",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a09e",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a09d",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a09d",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a09c",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a09c",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a09b",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a09b",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eetttt",
+     "lastTime": 1766600004000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK"
+    }
+   ]
+  },
+  {
+   "name": "go: marking without dead is ignored",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0a6",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0a6",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0a5",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0a5",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0a4",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0a4",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0a3",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0a3",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0a2",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0a2",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0a1",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0a1",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eetttt",
+     "lastTime": 1766600004000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK"
+    }
+   ]
+  },
+  {
+   "name": "go: dead that is not text is ignored",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0ac",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0ac",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3,\"dead\":0}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0ab",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0ab",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0aa",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0aa",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0a9",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0a9",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0a8",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0a8",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0a7",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0a7",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eetttt",
+     "lastTime": 1766600004000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK"
+    }
+   ]
+  },
+  {
+   "name": "go: the clock starts again when marked",
+   "now": 1766600230000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0b3",
+     "time": 1766600220001,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0b3",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CLAIM\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0b2",
+     "time": 1766600100000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0b2",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3,\"dead\":\"\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0b1",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0b1",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0b0",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0b0",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0af",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0af",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0ae",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0ae",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0ad",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0ad",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ENDED",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eetttt",
+     "lastTime": 1766600220001,
+     "end": "TIMEOUT",
+     "winner": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": "",
+     "toMove": null
+    }
+   ]
+  },
+  {
+   "name": "go: a claim too early after marking is ignored",
+   "now": 1766600230000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0ba",
+     "time": 1766600220000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0ba",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CLAIM\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0b9",
+     "time": 1766600100000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0b9",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3,\"dead\":\"\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0b8",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0b8",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0b7",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0b7",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0b6",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0b6",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0b5",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0b5",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0b4",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0b4",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eetttt",
+     "lastTime": 1766600100000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": "",
+     "toMove": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW"
+    }
+   ]
+  },
+  {
+   "name": "go: the player who is to judge cannot claim",
+   "now": 1766600230000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0c1",
+     "time": 1766600220001,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0c1",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CLAIM\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0c0",
+     "time": 1766600100000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0c0",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":3,\"dead\":\"\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0bf",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0bf",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eetttt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0be",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0be",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"eett\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0bd",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0bd",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0bc",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0bc",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0bb",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0bb",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "eetttt",
+     "lastTime": 1766600100000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": "",
+     "toMove": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW"
+    }
+   ]
+  },
+  {
+   "name": "go: there are no draw offers",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0c5",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0c5",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"DRAW\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":1}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0c4",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0c4",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ee\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0c3",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0c3",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0c2",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0c2",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "ee",
+     "lastTime": 1766600002000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK"
+    }
+   ]
+  },
+  {
+   "name": "go: a stone without breath is refused",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0cb",
+     "time": 1766600005000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0cb",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"battabaa\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0ca",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0ca",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"battab\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0c9",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0c9",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"batt\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0c8",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0c8",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"ba\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0c7",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0c7",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0c6",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0c6",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "battab",
+     "lastTime": 1766600004000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK"
+    }
+   ]
+  },
+  {
+   "name": "go: a point of the large board is off the small one",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0ce",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0ce",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"pd\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0cd",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0cd",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0cc",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0cc",
+     "content": "{\"game\":\"go9\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW"
+    }
+   ]
+  },
+  {
+   "name": "go: the large board",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0d1",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0d1",
+     "content": "{\"game\":\"go19\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"pd\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0d0",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0d0",
+     "content": "{\"game\":\"go19\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0cf",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0cf",
+     "content": "{\"game\":\"go19\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "pd",
+     "lastTime": 1766600002000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false,
+     "mark": null,
+     "toMove": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK"
+    }
+   ]
+  },
+  {
+   "name": "go: marking in gomoku is ignored",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0d5",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0d5",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MARK\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":1,\"dead\":\"\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0d4",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0d4",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0d3",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000a0d3",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000a0d2",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000a0d2",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "hh",
+     "lastTime": 1766600002000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false
+    }
+   ]
   }
  ]
 }

@@ -119,6 +119,8 @@ public actor DockRegistry {
     /// By DOCK URL: who its cursor has been moved for.
     public static let recipientsNamespace = "im.dock.recipients.v1"
     private var collectedFor: [String: [String]] = [:]
+    /// By DOCK URL: who is to be fetched for from the start once more.
+    private var askAgain: [String: Set<String>] = [:]
 
     /// The FID whose mailbox this registry polls — always the session's
     /// **main**, never whatever sub-identity happens to be live. The
@@ -675,10 +677,20 @@ public actor DockRegistry {
     /// fetched from the start (Android's `DockFetchScheduler.catchUp`).
     public func newRecipients(at dockUrl: String, among asked: [String]) -> [String] {
         guard let url = FudpUrl.normalize(dockUrl), cursors[url] != nil else { return [] }
+        if let again = askAgain.removeValue(forKey: url) {
+            // No longer collected until a walk gets to its end again.
+            collectedFor[url] = (collectedFor[url] ?? asked).filter { !again.contains($0) }
+        }
         if let known = collectedFor[url] { return asked.filter { !known.contains($0) } }
         // A cursor from before this was kept: moved for the groups there, and
         // for us only at BASE, the one place our own messages were read.
         return url == ownDockUrl ? [] : asked.filter { $0 == ownFid }
+    }
+
+    /// Fetch everything a DOCK still has for one recipient again, at the next walk.
+    public func fetchAgain(_ recipient: String, at dockUrl: String) {
+        guard let url = FudpUrl.normalize(dockUrl) else { return }
+        askAgain[url, default: []].insert(recipient)
     }
 
     /// A walk of `dockUrl` for `recipients` got to its end. One dropped here (a

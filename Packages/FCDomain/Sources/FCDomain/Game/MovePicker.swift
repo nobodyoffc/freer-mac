@@ -1,7 +1,7 @@
 import Foundation
 
 /// The taps that make a move. There is no undo, so a move is chosen first and
-/// made by another tap: a point in Gomoku; a piece and then its square in the
+/// made by another tap: a point in Gomoku and Go; a piece and then its square in the
 /// others. Twin of Android's `MovePicker`.
 public struct MovePicker: Equatable, Sendable {
 

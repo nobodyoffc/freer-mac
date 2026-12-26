@@ -65,6 +65,8 @@ public final class GameBoard: @unchecked Sendable {
     /// By game: the message id of our last act there, if it was given up.
     private var unsentByGame: [String: String] = [:]
     private var onScreen: GameChat?
+    /// The games asked for again, each with the number of moves it stood at.
+    private var filled: Set<String> = []
 
     public init(kv: EncryptedKVStore) {
         self.kv = kv
@@ -125,6 +127,16 @@ public final class GameBoard: @unchecked Sendable {
         locked {
             load(chat)
             return work(gameId, chat)
+        }
+    }
+
+    /// Whether a game misses moves in between and its chat has not yet been
+    /// fetched again for that: true once for each position and login.
+    func shouldFill(_ gameId: String, in chat: GameChat) -> Bool {
+        locked {
+            load(chat)
+            guard let game = work(gameId, chat), game.isCatchingUp else { return false }
+            return filled.insert("\(chat.key)|\(gameId)|\(game.moveCount)").inserted
         }
     }
 

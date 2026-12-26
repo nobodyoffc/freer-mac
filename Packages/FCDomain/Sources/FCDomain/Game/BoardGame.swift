@@ -35,18 +35,33 @@ extension GameContent.Side {
 
 /// The games this app knows, by the name messages use.
 public enum GameKind: String, CaseIterable, Sendable {
-    case gomoku, chess, xiangqi
+    case gomoku, chess, xiangqi, go9, go19
 
     private static let gomokuRules = Gomoku()
     private static let chessRules = Chess()
     private static let xiangqiRules = Xiangqi()
+    private static let go9Rules = Go(size: 9)
+    private static let go19Rules = Go(size: 19)
 
-    public var rules: any BoardGame { pieces ?? Self.gomokuRules }
+    public var rules: any BoardGame {
+        if let pieces { return pieces }
+        if let go { return go }
+        return Self.gomokuRules
+    }
 
-    /// The rules of a game played with pieces, or nil for Gomoku.
+    /// The rules of Go, or nil for any other game.
+    public var go: Go? {
+        switch self {
+        case .go9: return Self.go9Rules
+        case .go19: return Self.go19Rules
+        case .gomoku, .chess, .xiangqi: return nil
+        }
+    }
+
+    /// The rules of a game played with pieces that move, or nil.
     public var pieces: PieceGame? {
         switch self {
-        case .gomoku: return nil
+        case .gomoku, .go9, .go19: return nil
         case .chess: return Self.chessRules
         case .xiangqi: return Self.xiangqiRules
         }

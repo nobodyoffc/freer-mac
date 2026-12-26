@@ -7,7 +7,7 @@ public struct GameContent: Equatable, Sendable {
 
     public enum Op: String, Sendable {
         case challenge = "CHALLENGE", cancel = "CANCEL", accept = "ACCEPT", move = "MOVE", draw = "DRAW"
-        case decline = "DECLINE"
+        case decline = "DECLINE", mark = "MARK", agree = "AGREE", dispute = "DISPUTE"
         case resign = "RESIGN", claim = "CLAIM", support = "SUPPORT"
     }
 
@@ -20,7 +20,7 @@ public struct GameContent: Equatable, Sendable {
         public var moveMs: Int64 { self == .live ? 2 * 60_000 : 24 * 3_600_000 }
     }
 
-    /// Who moves first: black in Gomoku, white in Chess, red in Xiangqi.
+    /// Who moves first: black in Gomoku and Go, white in Chess, red in Xiangqi.
     public enum Side: String, Sendable { case first = "FIRST", second = "SECOND" }
 
     public enum FirstIs: String, Sendable { case accepter = "ACCEPTER", challenger = "CHALLENGER" }
@@ -41,10 +41,12 @@ public struct GameContent: Equatable, Sendable {
     public var first: FirstIs?
     /// MOVE: the whole legal move list.
     public var moves: String?
-    /// CLAIM, DRAW and DECLINE: how many moves had been played.
+    /// CLAIM, DRAW, DECLINE, MARK, AGREE and DISPUTE: how many moves had been played.
     public var n: Int?
     /// SUPPORT.
     public var side: Side?
+    /// MARK: the dead stones, as points in order.
+    public var dead: String?
 
     private init(op: Op, gameId: String, kind: GameKind?) {
         self.op = op
@@ -100,6 +102,21 @@ public struct GameContent: Equatable, Sendable {
         return wire.json
     }
 
+    /// Go: which stones are dead, now that both have passed.
+    public static func mark(_ kind: GameKind, _ gameId: String, n: Int, dead: String) -> String {
+        var wire = Wire(kind, .mark, gameId)
+        wire.n = n
+        wire.dead = dead
+        return wire.json
+    }
+
+    /// Go: agrees to the dead stones the other player marked, or disputes them.
+    public static func judge(_ kind: GameKind, _ gameId: String, n: Int, agree: Bool) -> String {
+        var wire = Wire(kind, agree ? .agree : .dispute, gameId)
+        wire.n = n
+        return wire.json
+    }
+
     public static func resign(_ kind: GameKind, _ gameId: String) -> String { Wire(kind, .resign, gameId).json }
 
     public static func claim(_ kind: GameKind, _ gameId: String, n: Int) -> String {
@@ -143,6 +160,13 @@ public struct GameContent: Equatable, Sendable {
         case .claim, .draw, .decline:
             guard let n = wire.n, (0...kind.rules.maxMoves).contains(n) else { return nil }
             content.n = n
+        case .mark, .agree, .dispute:
+            guard let go = kind.go, let n = wire.n, (0...go.maxMoves).contains(n) else { return nil }
+            content.n = n
+            if op == .mark {
+                guard let dead = wire.dead, go.isPoints(dead) else { return nil }
+                content.dead = dead
+            }
         case .support:
             guard let side = wire.side.flatMap(Side.init(rawValue:)) else { return nil }
             content.side = side
@@ -237,6 +261,7 @@ public struct GameContent: Equatable, Sendable {
         var moves: String?
         var n: Int?
         var side: String?
+        var dead: String?
 
         init(_ kind: GameKind, _ op: Op, _ gameId: String) {
             game = kind.rawValue

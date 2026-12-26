@@ -122,6 +122,66 @@ final class GameFlowTests: XCTestCase {
         XCTAssertNil(GameBoard(kv: a.storage).game(id, in: square))
     }
 
+    func testAGameOfGoIsCounted() async throws {
+        let a = try await session(0xA1), b = try await session(0xB2), all = [a, b]
+        try await join(all)
+        let id = GameContent.newGameId(challenger: a.liveFid)
+        try await play(GameContent.challenge(.go9, id, clock: .slow), by: a, seenBy: all)
+        try await play(GameContent.accept(.go9, id), by: b, seenBy: all)
+        for (i, moves) in ["ee", "eeaa", "eeaatt", "eeaatttt"].enumerated() {
+            try await play(GameContent.move(.go9, id, moves: moves), by: i % 2 == 0 ? b : a, seenBy: all)
+        }
+        for s in all { try s.chat.markRead(conversationId) }
+        try await play(GameContent.mark(.go9, id, n: 4, dead: "aa"), by: b, seenBy: all)
+        XCTAssertEqual(try a.conversations.get(id: conversationId)?.unreadCount, 1, "the marking waits for them")
+        XCTAssertEqual(a.gamesAwaitingMe().map(\.game.id), [id])
+        XCTAssertEqual(b.gamesAwaitingMe().count, 0)
+        try await play(GameContent.judge(.go9, id, n: 4, agree: true), by: a, seenBy: all)
+        for s in all {
+            let game = try XCTUnwrap(s.gameBoard.game(id, in: square))
+            XCTAssertEqual(game.end, .score)
+            XCTAssertEqual(game.winner, b.liveFid)
+            XCTAssertEqual(game.dead, "aa")
+        }
+    }
+
+    /// Moves missing in between: the chat's DOCK is asked for all of it again, once.
+    func testAGapHasTheChatFetchedAgain() async throws {
+        let a = try await session(0xA1), b = try await session(0xB2)
+        try await join([a, b])
+        let registry = a.dockRegistry
+        await registry.setCursor(["1", "x"], for: squareDock)
+        await registry.markCollected([squareId], at: squareDock)
+        let id = GameContent.newGameId(challenger: a.liveFid)
+        let acts = [(a, GameContent.challenge(.go9, id, clock: .slow)), (b, GameContent.accept(.go9, id)),
+                    (b, GameContent.move(.go9, id, moves: "ee")), (b, GameContent.move(.go9, id, moves: "eeaatt"))]
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        let messages = acts.map { by, json in
+            var m = ImMessage.make(type: .square, from: by.liveFid, to: squareId, contentType: .game).named()
+            m.content = json
+            return m
+        }
+        for (i, m) in messages.enumerated().prefix(3) { _ = try a.gameHooks.take(m, "d\(i)", now + Int64(i)) }
+        try await Task.sleep(for: .milliseconds(100))
+        var asked = await registry.newRecipients(at: squareDock, among: [squareId])
+        XCTAssertEqual(asked, [], "nothing is missing")
+
+        _ = try a.gameHooks.take(messages[3], "d3", now + 3)
+        XCTAssertEqual(a.gameBoard.game(id, in: square)?.isCatchingUp, true)
+        for _ in 0..<100 where asked.isEmpty {
+            try await Task.sleep(for: .milliseconds(20))
+            asked = await registry.newRecipients(at: squareDock, among: [squareId])
+        }
+        XCTAssertEqual(asked, [squareId])
+        asked = await registry.newRecipients(at: squareDock, among: [squareId])
+        XCTAssertEqual(asked, [squareId], "until a walk gets to its end")
+        await registry.markCollected([squareId], at: squareDock)
+        a.fillGame(id, in: square)
+        try await Task.sleep(for: .milliseconds(100))
+        asked = await registry.newRecipients(at: squareDock, among: [squareId])
+        XCTAssertEqual(asked, [], "once for one position")
+    }
+
     // MARK: - Rooms
 
     private let roomId = "room_707f4c0a090478bc9cd3"

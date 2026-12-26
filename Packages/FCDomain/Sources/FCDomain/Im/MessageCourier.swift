@@ -1059,9 +1059,11 @@ public struct MessageCourier {
                     }
                 }
 
-                // Step 4: a replay verifies as well as the original did.
+                // Step 4: a replay verifies as well as the original did. A game
+                // message may come again, or one lost here could never be made
+                // good; the game itself counts it once.
                 let seenKey = named.senderId.flatMap { sender in named.id.map { (sender, $0) } }
-                if let (sender, messageId) = seenKey, let seen,
+                if named.contentType != .game, let (sender, messageId) = seenKey, let seen,
                    (try? seen.hasSeen(sender: sender, id: messageId)) == true {
                     other += 1
                     if let dockId = item.id, isOursAlone(item, named, liveFid: liveFid) {

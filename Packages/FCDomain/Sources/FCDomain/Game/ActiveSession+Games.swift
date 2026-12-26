@@ -83,6 +83,23 @@ public extension ActiveSession {
         _ = gameHooks.retry(roomId)
     }
 
+    /// A game with moves missing in between: have its chat's DOCK hand over again
+    /// what it still holds, once for each position and login.
+    func fillGame(_ gameId: String, in chat: GameChat) {
+        guard gameBoard.game(gameId, in: chat)?.isCatchingUp == true else { return }
+        let board = gameBoard, registry = dockRegistry
+        Task { await Self.fill(gameId, in: chat, board, registry) }
+    }
+
+    private static func fill(_ gameId: String, in chat: GameChat, _ board: GameBoard, _ registry: DockRegistry) async {
+        guard let url = await registry.dockUrl(forTarget: chat.id, type: chat.type),
+              board.shouldFill(gameId, in: chat) else { return }
+        SystemLog.shared.info(
+            SystemSource.messages, "A game misses moves: fetching its chat again", detail: gameId.middleElided()
+        )
+        await registry.fetchAgain(chat.id, at: url)
+    }
+
     /// Forget a chat's games, with its thread.
     func forgetGames(of conversation: Conversation) {
         guard let chat = conversation.gameChat else { return }
@@ -105,6 +122,7 @@ public extension ActiveSession {
         let rooms = self.rooms
         let symkeys = self.symkeys
         let deleted = DeletedMessagesStore(kv: storage)
+        let registry = dockRegistry
         let me = liveFid
 
         /// Open a Room's message; a Square's is open already.
@@ -150,8 +168,11 @@ public extension ActiveSession {
                 try conversations.record(card, myFid: me)
             }
             let now = Self.ms(Date())
-            guard try board.note(item, in: chat, now: now) == .changed, sender != me,
-                  let c = GameContent.parse(content), c.op == .move || c.op == .accept,
+            guard try board.note(item, in: chat, now: now) == .changed, let c = GameContent.parse(content) else { return }
+            if board.game(c.gameId, in: chat)?.isCatchingUp == true {
+                Task { await Self.fill(c.gameId, in: chat, board, registry) }
+            }
+            guard sender != me, [.move, .accept, .mark, .dispute].contains(c.op),
                   let game = board.game(c.gameId, in: chat), game.toMove == me,
                   game.status(at: board.dockTime(in: chat, now: now)) == .playing,
                   board.activeChat != chat else { return }

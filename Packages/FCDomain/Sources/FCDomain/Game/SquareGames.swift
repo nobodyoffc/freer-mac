@@ -54,7 +54,7 @@ public enum SquareGames {
         /// Chess and Xiangqi. In Xiangqi a stalemate is lost, and so is perpetual check.
         case checkmate = "CHECKMATE", stalemate = "STALEMATE", material = "MATERIAL", repetition = "REPETITION"
         case perpetualCheck = "PERPETUAL_CHECK", noProgress = "NO_PROGRESS", tooLong = "TOO_LONG"
-        case resign = "RESIGN", timeout = "TIMEOUT", agreed = "AGREED"
+        case score = "SCORE", resign = "RESIGN", timeout = "TIMEOUT", agreed = "AGREED"
     }
 
     /// The games of one Square, in the order they were opened. Items may come in any order.
@@ -116,6 +116,10 @@ public enum SquareGames {
         /// Whose offer was declined since the last move.
         private var firstDeclined = false
         private var secondDeclined = false
+        /// Go: the dead stones marked in this position, or nil; and whether they were disputed.
+        private var marked: String?
+        /// Go: the two players could not agree in this position, and play goes on.
+        public private(set) var isDisputed = false
         /// In the order they chose this side.
         public private(set) var firstSupporters: [String] = []
         public private(set) var secondSupporters: [String] = []
@@ -151,9 +155,27 @@ public enum SquareGames {
             status != .playing ? nil : firstOffers ? first : secondOffers ? second : nil
         }
 
+        /// Go: the dead stones marked and not disputed, even after the end; or nil.
+        public var dead: String? { isDisputed ? nil : marked }
+
+        /// Go: the dead stones are marked, and the other player is to agree or not.
+        public var isMarked: Bool { status == .playing && dead != nil }
+
+        /// Go: whether `fid` may mark the dead stones. They may also play on.
+        public func canMark(_ fid: String, at now: Int64) -> Bool {
+            status(at: now) == .playing && marked == nil && fid == toMove
+                && kind?.go?.position(moves)?.isPause == true
+        }
+
+        /// Go: whether `fid` may agree to the dead stones marked, or dispute them.
+        public func canJudge(_ fid: String, at now: Int64) -> Bool {
+            status(at: now) == .playing && isMarked && fid == toMove
+        }
+
         /// Whether `fid` may offer a draw, or agree to the other player's offer.
+        /// Go has none: its count is never equal.
         public func canDraw(_ fid: String, at now: Int64) -> Bool {
-            status(at: now) == .playing && isPlayer(fid) && fid != drawOfferedBy
+            status(at: now) == .playing && kind?.go == nil && isPlayer(fid) && fid != drawOfferedBy
                 && (drawOfferedBy != nil || !isDrawDeclined(fid))
         }
 
@@ -177,10 +199,10 @@ public enum SquareGames {
             return !isPlayer(fid) ? .watched : winner == fid ? .won : .lost
         }
 
-        /// The FID to move, or nil when nobody is.
+        /// The FID waited for: to move, or in Go to judge the dead stones marked. Nil when nobody is.
         public var toMove: String? {
             guard status == .playing else { return nil }
-            return GameContent.Side.ofMove(moveCount) == .first ? first : second
+            return (GameContent.Side.ofMove(moveCount) == .first) != isMarked ? first : second
         }
 
         /// When the wait for an accept or a move runs out, or nil when nothing is waited for.
@@ -205,7 +227,7 @@ public enum SquareGames {
 
         /// The list to send for `fid` making `move`, or nil if they may not.
         public func moves(with move: String, by fid: String, at now: Int64) -> String? {
-            guard let kind, status(at: now) == .playing, fid == toMove else { return nil }
+            guard let kind, status(at: now) == .playing, !isMarked, fid == toMove else { return nil }
             let list = moves + move
             return kind.rules.isLegal(list) && kind.rules.count(list) == moveCount + 1 ? list : nil
         }
@@ -259,6 +281,19 @@ public enum SquareGames {
                 if firstOffers { firstDeclined = true } else { secondDeclined = true }
                 firstOffers = false
                 secondOffers = false
+            case .mark:
+                guard canMark(sender, at: time), content.n == moveCount, let dead = content.dead,
+                      kind?.go?.position(moves)?.isDead(dead) == true else { return }
+                marked = dead
+                lastTime = time
+            case .agree:
+                guard canJudge(sender, at: time), content.n == moveCount, let dead,
+                      let score = kind?.go?.position(moves)?.score(dead: dead) else { return }
+                finish(.score, winner: score.winner == .first ? first : second, at: time)
+            case .dispute:
+                guard canJudge(sender, at: time), content.n == moveCount else { return }
+                isDisputed = true
+                lastTime = time
             case .claim:
                 if canClaim(sender, at: time), content.n == moveCount {
                     finish(.timeout, winner: sender, at: time)
@@ -295,6 +330,8 @@ public enum SquareGames {
                 if several || !firstMoved { firstOffers = false }
                 firstDeclined = false
                 secondDeclined = false
+                marked = nil
+                isDisputed = false
                 moves = next
                 lastTime = time
                 heldFirst = heldFirst.filter { !isPast($0) }
