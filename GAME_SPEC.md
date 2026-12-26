@@ -3,12 +3,8 @@
 Small turn-based games played live in a Square or a Room. The first is **Gomoku**. Two
 members play; every other member can watch, chat and show support for a side.
 
-Status: **Squares are built on all three platforms and tested. Rooms are built on
-Android 2026-12-26, not yet tried; Mac and iOS are next (§8).** Nothing is
-released, so the format may still change. "The chat" below means the Square or
-Room a game is played in. The same file is kept in both repositories —
-`FreerForMac/GAME_SPEC.md` and `Freer/docs/GAME_SPEC.md` — so change both
-together.
+Status: **built on all three platforms, for Squares and Rooms. Squares are tested;
+a Room game across the three platforms is still to be tried.** Not released.
 
 ## 1. Decisions
 
@@ -127,7 +123,7 @@ The last move message of each player together prove all the moves, even after ol
 - **Shared test vectors** (`gameVectors.json`, the same file in both repositories) are the main safeguard. They cover wins in every direction, six in a row, a full board, two accepts, conflicting moves, gaps, replays, late moves, early claims, changed support and a forged `gameId`.
 - **Avatars** are the existing FID avatars, unchanged. Black and white stones stay plain, because an avatar is unreadable at that size.
 - **Chat key:** apps file games by type and id together. A Room's id is chosen by its creator, so it must never be taken for a Square's.
-- Apps: Android `app/…/freer/game/` (`HeldGames` keeps what a Room's key or list is missing for); Mac and iOS share `FCDomain/Game/` (`GameBoard`, `ActiveSession+Games`) and hold the same `GameViews.swift`.
+- Apps: Android `app/…/freer/game/` (`HeldGames` keeps what a Room's key or list is missing for); Mac and iOS share `FCDomain/Game/` (`GameBoard`, `HeldGames`, `ActiveSession+Games`) and hold the same `GameViews.swift`.
 - When the app gives up sending an act, the game's screen says so until the player acts again.
 
 ## 8. Steps
@@ -137,8 +133,8 @@ The last move message of each player together prove all the moves, even after ol
 3. Mac and iOS: the same.
 4. Test one game across all three platforms, with a spectator on each and one on an older version.
 5. Protocol documents: `GAME` in FIMP0, the allowed list in FIMP3 §4.2, and a new FIMP document for games.
-6. Rooms on Android. Done 2026-12-26, to be tried.
-7. Rooms on Mac and iOS.
+6. Rooms on Android. Done 2026-12-26, tried by one person with two FIDs.
+7. Rooms on Mac and iOS. Done 2026-12-26, to be tried.
 8. Test a Room game across all three, with a member who gets the key late.
 9. Chess and Xiangqi: draw offers, longer moves, a Red side.
 10. Release all three together.

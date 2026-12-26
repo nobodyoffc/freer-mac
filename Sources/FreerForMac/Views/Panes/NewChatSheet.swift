@@ -346,7 +346,7 @@ struct NewChatSheet: View {
 
             LabeledField(
                 "DOCK",
-                hint: String(localized: "Where this room's messages rest until each member collects them. Without one there is nowhere for them to wait, so the room can be created but nothing can be said in it until you set one.")
+                hint: String(localized: "Where this room's messages rest until each member collects them. A room needs one.")
             ) {
                 HStack(spacing: 8) {
                     TextField("", text: $roomDock, prompt: Text("service id, or host:port"))
@@ -501,6 +501,10 @@ struct NewChatSheet: View {
                 .filter { $0.act == .join && !$0.isOverdue(now: now) }
                 .map(\.groupId))
             await loadPopularSquares()
+        }
+        .task {
+            guard mode == .room, let sid = await session.baseDockSid(), roomDock.isEmpty else { return }
+            roomDock = sid
         }
     }
 
@@ -721,7 +725,7 @@ struct NewChatSheet: View {
         func filled(_ s: String) -> Bool { !s.trimmingCharacters(in: .whitespaces).isEmpty }
         switch mode {
         case .p2p:  return filled(contactFid)
-        case .room: return filled(roomName) && session.canSign
+        case .room: return filled(roomName) && filled(roomDock) && session.canSign
         case .team, .square:
             guard session.canSign else { return false }
             if groupAction == .join {
@@ -850,9 +854,6 @@ struct NewChatSheet: View {
                 lines.append(
                     String(localized: "\(String(created.unreachable.count)) invited member(s) publish no DOCK, so there is nowhere to leave an invitation for them — they are in the room, and you can share its details again once they have a server.")
                 )
-            }
-            if dock.isEmpty {
-                lines.append(String(localized: "No DOCK set: nothing can be said here until you set one."))
             }
             onOpened(conversationId, lines.isEmpty ? nil : lines.joined(separator: " "))
         } catch {

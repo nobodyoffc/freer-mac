@@ -614,13 +614,27 @@ public final class ActiveSession {
         return out
     }
 
+    /// The SID of our BASE server when it offers DOCK, or nil: what a new
+    /// Room's DOCK is filled in with, as on Android.
+    public func baseDockSid() async -> String? {
+        let set = (try? preferences.load().preferredFapiService).flatMap { $0.isEmpty ? nil : $0 }
+        let registered = await dockRegistry.ownDockUrl
+        guard let url = set ?? registered else { return nil }
+        return await sid(offering: ServiceName.dock, at: url)
+    }
+
     /// The SID of the DISK service at `url`, or nil.
+    func diskSid(at rawUrl: String) async -> String? {
+        await sid(offering: ServiceName.disk, at: rawUrl)
+    }
+
+    /// The SID of the service at `url` that offers `component`, or nil.
     ///
     /// The server is asked first, through its PONG advert — free, and
     /// answered below the billing gate, the same route
     /// ``dockTopUp(for:timeoutMs:)`` takes. Then the resolver's cache,
-    /// then a chain search for a DISK record naming this address.
-    func diskSid(at rawUrl: String) async -> String? {
+    /// then a chain search for such a record naming this address.
+    private func sid(offering component: String, at rawUrl: String) async -> String? {
         let url = FudpUrl.normalize(rawUrl) ?? rawUrl
         let ownUrl = try? preferences.load().preferredFapiService
         let client: (any FapiCalling)? = FudpUrl.sameEndpoint(ownUrl, url)
@@ -629,15 +643,15 @@ public final class ActiveSession {
         if let asker = client as? PongInfoAsking,
            let info = try? await asker.pongInfo(timeoutMs: 5_000),
            let hit = DockTopUp.services(fromPongInfo: info)
-               .first(where: { $0.offers(ServiceName.disk) && !$0.sid.isEmpty }) {
+               .first(where: { $0.offers(component) && !$0.sid.isEmpty }) {
             return hit.sid
         }
         if let cached = await homeServices.cachedService(url: url),
-           cached.offers(ServiceName.disk), !cached.sid.isEmpty {
+           cached.offers(component), !cached.sid.isEmpty {
             return cached.sid
         }
         if let found = try? await directory.service(
-            at: url, offering: [ServiceName.disk], timeoutMs: 10_000
+            at: url, offering: [component], timeoutMs: 10_000
         ), !found.sid.isEmpty {
             return found.sid
         }
@@ -689,6 +703,8 @@ public final class ActiveSession {
         for room in (try? rooms.active()) ?? [] {
             guard let id = room.id, room.isMember(mainFid) else { continue }
             groups.append(.init(id: id, type: .room, home: room.home))
+            // A key or member list may have come by a way that told nobody.
+            retryHeldGames(inRoom: id)
         }
         // A square join still waiting for the chain is read already: its
         // thread is open, and its DOCK serves anyone who asks.
@@ -768,9 +784,12 @@ public final class ActiveSession {
         )
     }
 
-    /// Every Square's games on this device (GAME_SPEC). Long-lived: it knows
+    /// Every chat's games on this device (GAME_SPEC). Long-lived: it knows
     /// what of ours is on its way.
     public lazy var gameBoard = GameBoard(kv: storage)
+
+    /// Rooms' game messages that wait for a key or a member list.
+    public lazy var heldGames = HeldGames(kv: storage)
 
     /// Who is in a square, for keeping only members' messages. Long-lived,
     /// unlike the courier, so a square read from the chain is remembered

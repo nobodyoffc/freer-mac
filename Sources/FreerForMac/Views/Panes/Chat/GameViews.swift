@@ -2,13 +2,13 @@ import SwiftUI
 import FCDomain
 import FCUI
 
-// A Square's Gomoku games (GAME_SPEC): the board, the card in the chat and the
+// A Square's or Room's Gomoku games (GAME_SPEC): the board, the card in the chat and the
 // game's own window. The Mac and iOS apps hold the same file; what differs is
 // under `#if os(macOS)`.
 
 /// Which game to open, and where.
 struct GameRef: Identifiable, Equatable {
-    let squareId: String
+    let chat: GameChat
     let gameId: String
     var id: String { gameId }
 }
@@ -254,7 +254,7 @@ private struct GamePlayerView: View {
 
 // MARK: - card
 
-/// A game's card in a Square's chat (GAME_SPEC §2), one per game. It follows
+/// A game's card in its chat (GAME_SPEC §2), one per game. It follows
 /// the game by itself while it is on screen.
 struct GameCardView: View {
     let session: ActiveSession
@@ -274,10 +274,10 @@ struct GameCardView: View {
     private var content: some View {
         let board = session.gameBoard
         let me = session.liveFid
-        let squareId = challenge.targetId ?? ""
+        let chat = GameChat(challenge.type ?? .square, challenge.targetId ?? "")
         let gameId = GameContent.parse(challenge.content)?.gameId ?? ""
-        let game = board.game(gameId, in: squareId)
-        let now = board.dockTime(in: squareId, now: deviceNow())
+        let game = board.game(gameId, in: chat)
+        let now = board.dockTime(in: chat, now: deviceNow())
         VStack(alignment: .leading, spacing: 8) {
             Label(GameText.title(game), systemImage: "checkerboard.rectangle").font(.callout.bold())
             if let game, let black = game.black, let white = game.white {
@@ -294,15 +294,15 @@ struct GameCardView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if let game, game.black != nil || game.status(at: now) == .open {
-                let accept = game.canAccept(me, at: now) && session.canPlayGames(in: squareId)
+                let accept = game.canAccept(me, at: now) && session.canPlayGames(in: chat)
                 Button(accept ? "Accept and play" : "Open the game") {
                     if accept, board.pending(gameId) == nil {
-                        do { try session.sendGame(GameContent.accept(gameId), in: squareId) } catch {
+                        do { try session.sendGame(GameContent.accept(gameId), in: chat) } catch {
                             self.error = String(describing: error)
                             return
                         }
                     }
-                    onOpen(GameRef(squareId: squareId, gameId: gameId))
+                    onOpen(GameRef(chat: chat, gameId: gameId))
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
@@ -324,14 +324,14 @@ struct GameCardView: View {
     }
 }
 
-// MARK: - a Square's games
+// MARK: - a chat's games
 
-/// A Square's games: start one, or go to one being played there (GAME_SPEC §2).
+/// A chat's games: start one, or go to one being played there (GAME_SPEC §2).
 struct GamesSheet: View {
     let session: ActiveSession
     let names: ChatNameBook
-    let squareId: String
-    let squareName: String
+    let chat: GameChat
+    let chatName: String
     let onStart: (GameContent.Clock) -> Void
     let onOpen: (GameRef) -> Void
     let onClose: () -> Void
@@ -359,8 +359,8 @@ struct GamesSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Games").font(.headline)
-                if session.canPlayGames(in: squareId) { start }
-                Text("Now in \(squareName)").font(.caption).foregroundStyle(.secondary)
+                if session.canPlayGames(in: chat) { start }
+                Text("Now in \(chatName)").font(.caption).foregroundStyle(.secondary)
                 TimelineView(.periodic(from: .now, by: 1)) { _ in running }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -389,12 +389,12 @@ struct GamesSheet: View {
     private var running: some View {
         let board = session.gameBoard
         let device = deviceNow()
-        let now = board.dockTime(in: squareId, now: device)
-        let games = board.running(in: squareId, now: device)
+        let now = board.dockTime(in: chat, now: device)
+        let games = board.running(in: chat, now: device)
         VStack(alignment: .leading, spacing: 8) {
             if games.isEmpty { Text("No game is being played here now.").font(.callout) }
             ForEach(games) { game in
-                Button { onOpen(GameRef(squareId: squareId, gameId: game.id)) } label: { row(game, now: now) }
+                Button { onOpen(GameRef(chat: chat, gameId: game.id)) } label: { row(game, now: now) }
                     .buttonStyle(.plain)
             }
         }
@@ -434,11 +434,11 @@ private struct GameBox: ViewModifier {
     }
 }
 
-/// The chat pane's two game sheets: a Square's games, and one game.
+/// The chat pane's two game sheets: a chat's games, and one game.
 struct GameSheets: ViewModifier {
     let session: ActiveSession
     let names: ChatNameBook
-    /// The Square whose games page is open.
+    /// The chat whose games page is open.
     @Binding var gamesIn: Conversation?
     /// The game whose window is open.
     @Binding var openGame: GameRef?
@@ -454,13 +454,13 @@ struct GameSheets: ViewModifier {
             .sheet(item: $openGame, onDismiss: onClosed) { game in
                 GameSheet(session: session, names: names, game: game, onClose: { openGame = nil })
             }
-            .sheet(item: $gamesIn, onDismiss: openNext) { square in
+            .sheet(item: $gamesIn, onDismiss: openNext) { conversation in
                 GamesSheet(
                     session: session, names: names,
-                    squareId: square.targetId, squareName: ChatFormat.title(of: square),
+                    chat: GameChat(conversation.type, conversation.targetId), chatName: ChatFormat.title(of: conversation),
                     onStart: { clock in
                         gamesIn = nil
-                        onStart(clock, square)
+                        onStart(clock, conversation)
                     },
                     onOpen: { game in
                         next = game
@@ -480,7 +480,7 @@ struct GameSheets: ViewModifier {
 
 // MARK: - the game's window
 
-/// One Square game with the Square's chat beside it (GAME_SPEC §2): the
+/// One game with its chat beside it (GAME_SPEC §2): the
 /// players play, everyone else watches, supports a side and talks.
 struct GameSheet: View {
 
@@ -490,7 +490,7 @@ struct GameSheet: View {
     let names: ChatNameBook
     let onClose: () -> Void
 
-    private let squareId: String
+    private let chat: GameChat
     /// Changes when a rematch is offered from here.
     @State private var gameId: String
     /// The point picked but not placed: there is no undo, so a stone takes a second tap.
@@ -507,15 +507,15 @@ struct GameSheet: View {
         self.session = session
         self.names = names
         self.onClose = onClose
-        squareId = game.squareId
+        chat = game.chat
         _gameId = State(initialValue: game.gameId)
     }
 
     private var me: String { session.liveFid }
     private var board: GameBoard { session.gameBoard }
-    private var game: SquareGames.Game? { board.game(gameId, in: squareId) }
-    private var dockNow: Int64 { board.dockTime(in: squareId, now: now) }
-    private var conversationId: String { Conversation.id(type: .square, targetId: squareId) }
+    private var game: SquareGames.Game? { board.game(gameId, in: chat) }
+    private var dockNow: Int64 { board.dockTime(in: chat, now: now) }
+    private var conversationId: String { chat.conversationId }
 
     var body: some View {
         layout
@@ -545,7 +545,7 @@ struct GameSheet: View {
             HStack(alignment: .top, spacing: 16) {
                 table.frame(width: 440)
                 Divider()
-                chat
+                talkPane
             }
             HStack {
                 if let error { CopyableText(error, font: .caption).foregroundStyle(.red) }
@@ -571,7 +571,7 @@ struct GameSheet: View {
             table.layoutPriority(1)
             if let error { CopyableText(error, font: .caption).foregroundStyle(.red) }
             Divider()
-            chat.frame(minHeight: 130)
+            talkPane.frame(minHeight: 130)
         }
         .padding(12)
         .sheetFrame(width: 560, height: 800)
@@ -641,7 +641,7 @@ struct GameSheet: View {
         return String(sent.suffix(2))
     }
 
-    private var mayPlay: Bool { session.canPlayGames(in: squareId) }
+    private var mayPlay: Bool { session.canPlayGames(in: chat) }
 
     /// The picked point, while it can still be played.
     private var playableChoice: String? {
@@ -668,7 +668,7 @@ struct GameSheet: View {
         error = nil
         defer { now = deviceNow() }
         do {
-            if try session.sendGame(json, in: squareId) { return true }
+            if try session.sendGame(json, in: chat) { return true }
             error = String(localized: "Your last message for this game is still being sent")
         } catch {
             self.error = String(describing: error)
@@ -732,9 +732,9 @@ struct GameSheet: View {
         }
     }
 
-    // MARK: the Square's chat
+    // MARK: the chat
 
-    private var chat: some View {
+    private var talkPane: some View {
         VStack(alignment: .leading, spacing: 8) {
             ScrollViewReader { proxy in
                 ScrollView {
@@ -755,9 +755,9 @@ struct GameSheet: View {
                 .defaultScrollAnchor(.bottom)
                 .onChange(of: talk.last?.id) { _, last in proxy.scrollTo(last, anchor: .bottom) }
             }
-            if session.canTalk(in: squareId) {
+            if session.canTalk(in: chat) {
                 HStack(spacing: 6) {
-                    TextField("", text: $draft, prompt: Text("Say something to the Square"))
+                    TextField("", text: $draft, prompt: Text("Say something here"))
                         .textFieldStyle(.roundedBorder)
                         .onSubmit(say)
                     Button(action: say) {
@@ -780,9 +780,9 @@ struct GameSheet: View {
         guard !text.isEmpty else { return }
         let fid = me
         do {
-            guard let square = try session.conversations.get(id: conversationId) else { return }
+            guard let conversation = try session.conversations.get(id: conversationId) else { return }
             _ = try session.chat.send(
-                ImMessage.text(type: .square, from: fid, to: squareId, text).named(), in: square, as: fid
+                ImMessage.text(type: chat.type, from: fid, to: chat.id, text).named(), in: conversation, as: fid
             )
             draft = ""
             loadTalk()

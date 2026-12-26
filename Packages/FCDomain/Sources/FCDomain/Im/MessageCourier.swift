@@ -82,20 +82,32 @@ public struct MessageCourier {
     /// What a Square's games need from this loop (GAME_SPEC §4). Nil drops
     /// every `GAME` message, which is what a courier without games wants.
     public struct GameHooks {
-        /// A `GAME` message its Square's own DOCK stored at `storedAt`, from a
-        /// member, seen for the first time. A throw leaves it on the DOCK.
-        public var take: @Sendable (_ message: ImMessage, _ dockId: String, _ storedAt: Int64) throws -> Void
+        public enum Taken: Equatable, Sendable {
+            case done
+            /// Kept until its key or its sender's membership is known here.
+            /// `needsKey`: a member sent it and the key is what is missing.
+            case waiting(needsKey: Bool)
+        }
+
+        /// A `GAME` message its chat's own DOCK stored at `storedAt`, seen for
+        /// the first time; a Room's still sealed. A throw leaves it on the DOCK.
+        public var take: @Sendable (_ message: ImMessage, _ dockId: String, _ storedAt: Int64) throws -> Taken
+        /// A Room's key or details arrived: take in what waited for them.
+        /// Returns what still waits for a key.
+        public var retry: @Sendable (_ roomId: String) -> [ImMessage]
         /// Days the DOCK should keep one of ours, or nil for its default.
         public var keepDays: @Sendable (ImMessage) -> Int?
         /// A message of ours, of any kind, was given up.
         public var failed: @Sendable (_ messageId: String) -> Void
 
         public init(
-            take: @escaping @Sendable (_ message: ImMessage, _ dockId: String, _ storedAt: Int64) throws -> Void,
+            take: @escaping @Sendable (_ message: ImMessage, _ dockId: String, _ storedAt: Int64) throws -> Taken,
+            retry: @escaping @Sendable (_ roomId: String) -> [ImMessage],
             keepDays: @escaping @Sendable (ImMessage) -> Int?,
             failed: @escaping @Sendable (_ messageId: String) -> Void
         ) {
             self.take = take
+            self.retry = retry
             self.keepDays = keepDays
             self.failed = failed
         }
@@ -242,6 +254,11 @@ public struct MessageCourier {
                     SystemSource.messages,
                     "Opened \(opened.count) message(s) with the key for \(entityId.middleElided())"
                 )
+            }
+        }
+        if let roomId = outcome.learnedKeyFor {
+            for message in games?.retry(roomId) ?? [] {
+                ask(for: message, version: message.symkeyVersion, as: liveFid, now: now)
             }
         }
         if let note = outcome.note {
@@ -835,7 +852,7 @@ public struct MessageCourier {
         if let recipientIds {
             guard !recipientIds.isEmpty else { return total }
             let report = try? await collect(
-                from: dock, dockUrl: await registry.ownDockUrl, recipientIds: recipientIds,
+                from: dock, dockUrl: await registry.ownDockUrl, recipientIds: recipientIds, target: nil,
                 as: liveFid, privkey: privkey, maxPages: maxPages, pageSize: pageSize,
                 now: now, timeoutMs: timeoutMs
             )
@@ -857,7 +874,7 @@ public struct MessageCourier {
             do {
                 let report = try await collect(
                     from: DockService(fapi: client), dockUrl: target.dockUrl,
-                    recipientIds: target.recipientIds, as: liveFid, privkey: privkey,
+                    recipientIds: target.recipientIds, target: target, as: liveFid, privkey: privkey,
                     maxPages: maxPages, pageSize: pageSize, now: now, timeoutMs: timeoutMs
                 )
                 total = total.adding(report)
@@ -928,6 +945,7 @@ public struct MessageCourier {
         from dock: DockService,
         dockUrl: String?,
         recipientIds: [String],
+        target: DockRegistry.Target?,
         as liveFid: String,
         privkey: Data?,
         maxPages: Int,
@@ -1002,14 +1020,17 @@ public struct MessageCourier {
                     other += 1
                     continue
                 }
-                // A game runs on its Square's DOCK's clock (GAME_SPEC §4), so
+                // A game runs on its chat's DOCK's clock (GAME_SPEC §4), so
                 // a copy put on another DOCK counts for nothing. Dropped
                 // before the replay check remembers it: the real one must
                 // still be taken in.
+                //
+                // Judged by what this fetch was made for, not by the registry
+                // now: rebuilt meanwhile, it may not know the chat for a
+                // moment, and the DOCK will not hand the item over again.
                 if named.contentType == .game {
-                    let home = named.type == .square
-                        ? await registry.dockUrl(forTarget: named.targetId ?? "", type: .square) : nil
-                    guard games != nil, let home, FudpUrl.sameEndpoint(home, dockUrl) else {
+                    guard games != nil, GameChat.hasGames(named.type),
+                          target?.serves(named.type, named.targetId) == true else {
                         SystemLog.shared.info(
                             SystemSource.messages, "Dropped a game message from another DOCK",
                             detail: "From \(named.senderId?.middleElided() ?? "nobody") at \(dockUrl ?? "?")"
@@ -1051,7 +1072,9 @@ public struct MessageCourier {
                 do {
                     if named.contentType == .game {
                         if let games, let dockId = item.id, let storedAt = item.createTime {
-                            try games.take(named, dockId, storedAt)
+                            if try games.take(named, dockId, storedAt) == .waiting(needsKey: true) {
+                                ask(for: named, version: named.symkeyVersion, as: liveFid, now: now)
+                            }
                         }
                         filed += 1
                         if let (sender, messageId) = seenKey {

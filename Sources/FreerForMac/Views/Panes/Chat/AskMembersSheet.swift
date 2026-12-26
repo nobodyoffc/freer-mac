@@ -392,7 +392,9 @@ struct AskMembersSheet: View {
         guard style.mode == .team || style.mode == .room else { return [] }
         let held = Set((try? session.symkeys.versions(for: conversation.targetId)) ?? [])
         let sealed = (try? session.messages.sealed(in: conversation.id)) ?? []
-        return Set(sealed.compactMap(\.symkeyVersion)).subtracting(held).sorted()
+        // A Room's game messages wait outside the transcript.
+        let games = style.mode == .room ? session.heldGameKeyVersions(inRoom: conversation.targetId) : []
+        return Set(sealed.compactMap(\.symkeyVersion) + games).subtracting(held).sorted()
     }
 
     private func send() {

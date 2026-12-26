@@ -2608,7 +2608,7 @@
 "They haven't published a pubkey, so messages to them can't be encrypted until they do." = "对方尚未公开公钥，在此之前发给对方的消息无法加密。";
 "Opens a thread on this device. Messages to them are encrypted so that both of you can reopen them." = "在这台设备上开启一个会话。发给对方的消息会加密，使你们双方都能再次打开。";
 "The Usual Place" = "老地方";
-"Where this room's messages rest until each member collects them. Without one there is nowhere for them to wait, so the room can be created but nothing can be said in it until you set one." = "此房间的消息在各成员取走之前的存放处。没有它，消息无处等待，因此房间可以创建，但在你设置之前无法在其中发言。";
+"Where this room's messages rest until each member collects them. A room needs one." = "此房间的消息在各成员取走之前的存放处。每个房间都需要一个。";
 "Invite to this room" = "邀请加入此房间";
 "Everyone picked gets the room's key sealed to their pubkey, when we know it." = "在已知公钥的情况下，每位被选中的人都会收到加密给其公钥的房间密钥。";
 "Add people…" = "添加成员…";
@@ -2645,7 +2645,6 @@
 "That is not a valid FID." = "这不是有效的 FID。";
 "%@ invitation(s) queued." = "已排队 %@ 份邀请。";
 "%@ invited member(s) publish no DOCK, so there is nowhere to leave an invitation for them — they are in the room, and you can share its details again once they have a server." = "%@ 位受邀成员没有公布 DOCK，无处为他们留存邀请——他们已在房间中，待他们有了服务器，你可以再次分享房间详情。";
-"No DOCK set: nothing can be said here until you set one." = "未设置 DOCK：在你设置之前，这里无法发言。";
 "Optional. The relay this %@'s meetings run on, paid by whoever starts one. Empty: no meetings." = "可选。此%@会议所用的中继，由发起会议的人付费。留空：不能开会。";
 "No DOCK was carved for %@, so nothing can be said in it until you set one — which is another transaction." = "没有为 %@ 上链 DOCK，因此在你设置之前无法在其中发言——那又是一笔交易。";
 "Uploading the consensus document…" = "正在上传共识文档…";
@@ -4360,7 +4359,7 @@
 "Games" = "游戏";
 "Game" = "对局";
 "Start a game" = "开一局";
-"Five in a row wins. Whoever accepts plays black, and everyone here can watch." = "五子连珠即胜。应战者执黑先行，广场里人人可观战。";
+"Five in a row wins. Whoever accepts plays black, and everyone here can watch." = "五子连珠即胜。应战者执黑先行，这里人人可观战。";
 "Now in %@" = "“%@”中正在进行";
 "%@ vs %@" = "%1$@ 对 %2$@";
 "No game is being played here now." = "这里暂时没有进行中的对局。";
@@ -4399,6 +4398,6 @@
 "Supporting · %@" = "已支持 · %@";
 "Replay" = "回放";
 "Your last message for this game is still being sent" = "这一局你的上一条消息仍在发送";
-"Say something to the Square" = "对广场说点什么";
+"Say something here" = "说点什么";
 "Gomoku board, %@ moves played" = "五子棋盘，已走 %@ 步";
 "%@d %@h" = "%1$@ 天 %2$@ 小时";

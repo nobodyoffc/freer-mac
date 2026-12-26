@@ -64,6 +64,13 @@ public actor DockRegistry {
     public struct Target: Sendable, Equatable {
         public let dockUrl: String
         public let recipientIds: [String]
+        /// The groups among them, each as "type:id": this DOCK is their own.
+        public let groups: Set<String>
+
+        public func serves(_ type: ImType?, _ id: String?) -> Bool {
+            guard let id, let type = type.flatMap(DockRegistry.entityType(of:)) else { return false }
+            return groups.contains("\(type.rawValue):\(id)")
+        }
     }
 
     /// An entity whose `home` the registry should resolve.
@@ -357,7 +364,10 @@ public actor DockRegistry {
         // group DOCK that is slow to answer must not keep it waiting.
         let own = ownDockUrl
         return byUrl
-            .map { Target(dockUrl: $0.key, recipientIds: $0.value.sorted()) }
+            .map { url, ids in
+                Target(dockUrl: url, recipientIds: ids.sorted(),
+                       groups: Set(entries.filter { $0.value.dockUrl == url && $0.value.entityType != .ownFid }.keys))
+            }
             .sorted {
                 let firstIsOwn = $0.dockUrl == own, secondIsOwn = $1.dockUrl == own
                 if firstIsOwn != secondIsOwn { return firstIsOwn }
