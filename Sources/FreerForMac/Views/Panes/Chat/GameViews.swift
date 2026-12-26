@@ -74,9 +74,11 @@ enum GameText {
         case .playing:
             var line = turn(game, me: me, left: left, names: names)
             if game.kind?.pieces?.position(game.moves)?.check == true { line = String(localized: "Check! \(line)") }
-            guard let by = game.drawOfferedBy else { return line }
+            guard let by = game.drawOfferedBy else {
+                return game.isDrawDeclined(me) ? line + "\n" + String(localized: "Your offer of a draw was declined") : line
+            }
             let offer = by == me ? String(localized: "You offered a draw")
-                : game.isPlayer(me) ? String(localized: "\(name(by)) offers a draw. To decline, just move.")
+                : game.isPlayer(me) ? String(localized: "\(name(by)) offers a draw. Agree or decline.")
                 : String(localized: "\(name(by)) offers a draw")
             return line + "\n" + offer
         }
@@ -519,7 +521,7 @@ struct GameSheet: View {
             }
             .confirmationDialog(
                 agrees ? "Agree to a draw? The game ends with no winner."
-                    : "Offer a draw? The offer stands until your opponent moves.",
+                    : "Offer a draw? The offer stands until your opponent moves or declines.",
                 isPresented: $confirmDraw, titleVisibility: .visible
             ) {
                 Button(agrees ? "Agree to a draw" : "Offer a draw") {
@@ -766,6 +768,11 @@ struct GameSheet: View {
         if game.canDraw(me, at: dockNow) {
             out.append(.init(id: "draw", title: agrees ? String(localized: "Agree to a draw") : String(localized: "Offer a draw"),
                              icon: "equal") { confirmDraw = true })
+        }
+        if game.canDecline(me, at: dockNow) {
+            out.append(.init(id: "decline", title: String(localized: "Decline the draw"), icon: "xmark") {
+                act { GameContent.decline($0, gameId, n: game.moveCount) }
+            })
         }
         if game.canClaim(me, at: dockNow - GameText.claimMarginMs) {
             out.append(.init(id: "claim", title: String(localized: "Claim the win"), icon: "clock.badge.checkmark", main: true) {

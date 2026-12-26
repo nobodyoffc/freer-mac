@@ -113,6 +113,9 @@ public enum SquareGames {
         public private(set) var winner: String?
         private var firstOffers = false
         private var secondOffers = false
+        /// Whose offer was declined since the last move.
+        private var firstDeclined = false
+        private var secondDeclined = false
         /// In the order they chose this side.
         public private(set) var firstSupporters: [String] = []
         public private(set) var secondSupporters: [String] = []
@@ -151,6 +154,17 @@ public enum SquareGames {
         /// Whether `fid` may offer a draw, or agree to the other player's offer.
         public func canDraw(_ fid: String, at now: Int64) -> Bool {
             status(at: now) == .playing && isPlayer(fid) && fid != drawOfferedBy
+                && (drawOfferedBy != nil || !isDrawDeclined(fid))
+        }
+
+        /// Whether `fid` may decline the other player's offer, on either player's turn.
+        public func canDecline(_ fid: String, at now: Int64) -> Bool {
+            status(at: now) == .playing && isPlayer(fid) && drawOfferedBy != nil && fid != drawOfferedBy
+        }
+
+        /// Whether `fid`'s offer was declined in this position: it may not be repeated before a move.
+        public func isDrawDeclined(_ fid: String) -> Bool {
+            status == .playing && (fid == first ? firstDeclined : fid == second && secondDeclined)
         }
 
         /// How an ended game went for the one looking at it.
@@ -240,6 +254,11 @@ public enum SquareGames {
                 guard canDraw(sender, at: time), content.n == moveCount else { return }
                 if sender == first { firstOffers = true } else { secondOffers = true }
                 if firstOffers, secondOffers { finish(.agreed, winner: nil, at: time) }
+            case .decline:
+                guard canDecline(sender, at: time), content.n == moveCount else { return }
+                if firstOffers { firstDeclined = true } else { secondDeclined = true }
+                firstOffers = false
+                secondOffers = false
             case .claim:
                 if canClaim(sender, at: time), content.n == moveCount {
                     finish(.timeout, winner: sender, at: time)
@@ -274,6 +293,8 @@ public enum SquareGames {
                 // An offer stands until the other player moves.
                 if several || firstMoved { secondOffers = false }
                 if several || !firstMoved { firstOffers = false }
+                firstDeclined = false
+                secondDeclined = false
                 moves = next
                 lastTime = time
                 heldFirst = heldFirst.filter { !isPast($0) }

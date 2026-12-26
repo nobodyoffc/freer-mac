@@ -26,7 +26,7 @@ together.
 - **Board screen:** tap the card for the full board with the chat below it. Spectators can tap a side to support it.
 - **Moving:** in Gomoku, tap a point to preview the stone; in Chess and Xiangqi, tap a piece, which shows where it may go, then its square. A pawn's last step asks what it becomes. Then confirm, since there is no undo. *Resign* is the leftmost button and the move button the rightmost, in every game. The move looks "sending" until the DOCK has returned it (§4).
 - **Sides:** the second player sees a Chess or Xiangqi board from their own side; everyone else from the first player's. The last move and a king in check are marked.
-- **Draw:** a player can offer one, and the other can agree. An offer shows on the card and the board, without a notification.
+- **Draw:** a player can offer one, and the other can agree or decline, whoever's turn it is. An offer shows on the card and the board, without a notification.
 - **End:** the card shows the winner and how the game ended, with **Replay** and **Rematch**.
 - **The result** also fills the game's screen for 5 seconds, or until a tap: confetti for a win, grey for a loss or a resignation, blue for a draw, and the winner's name for a spectator. It is shown as the game ends, or when a player next opens a game that ended in the last 24 hours.
 - **Unread and notifications:** members are notified only of a new challenge, not of results. The two players are also told when it becomes their turn. Nothing else.
@@ -51,6 +51,7 @@ A new `ContentType`, **`GAME`, ordinal 22**, appended after `CALL` on every plat
 | `MOVE` | player to move | `moves` | The **whole** move list, ending with the new move. |
 | `RESIGN` | either player | — | The other player wins. |
 | `DRAW` | either player | `n`: moves played so far | Offers a draw, or agrees to the one offered. |
+| `DECLINE` | the player offered a draw | `n`: moves played so far | Turns the offer down. |
 | `CLAIM` | player waiting | `n`: moves played so far | Wins because the other player ran out of time. |
 | `SUPPORT` | non-player | `side`: `FIRST` or `SECOND` | Shows support. |
 
@@ -131,7 +132,8 @@ The last move message of each player together prove all the moves, even after ol
 **Draw offers**
 1. A `DRAW` counts if its `n` matches the position. The offer stands until the other player moves; one's own move does not end it.
 2. When both players' offers stand, the game is a draw.
-3. An offer does not change the clock.
+3. A `DECLINE` counts if the other player's offer stands and its `n` matches the position. It ends the offer. The player declined may not offer again before the next move, but may agree to an offer of the other's.
+4. Neither changes the clock.
 
 **Clock**
 1. `LIVE` allows 2 minutes a move, `SLOW` 24 hours. It counts from the item before: the item that completed the previous move, or the `ACCEPT`.
@@ -157,7 +159,7 @@ The last move message of each player together prove all the moves, even after ol
 ## 7. Code
 
 - **Rules engine:** a pure function from one chat's items to its games, with no UI, network or clock. Java: `FC-AJDK/.../game/` (`GameContent`, `SquareGames`; `GameKind` with the rules of each game: `Gomoku`, and `Chess` and `Xiangqi` on a shared `PieceGame`). Swift: `Packages/FCDomain/.../Game/`, the same. The caller drops non-members' messages first.
-- **Shared test vectors** (`gameVectors.json`, the same file in both repositories) are the main safeguard. They cover wins in every direction, six in a row, a full board, two accepts, conflicting moves, gaps, replays, late moves, early claims, changed support, draw offers and a forged `gameId`.
+- **Shared test vectors** (`gameVectors.json`, the same file in both repositories) are the main safeguard. They cover wins in every direction, six in a row, a full board, two accepts, conflicting moves, gaps, replays, late moves, early claims, changed support, draw offers, declined offers and a forged `gameId`.
 - **Rules of Chess and Xiangqi** (`gameRules.json`, also in both): the published numbers of move sequences from 18 positions, and 58 whole games with their ends. The Chess ones were judged by `python-chess`, not by this code.
 - **Avatars** are the existing FID avatars, unchanged. Black and white stones stay plain, because an avatar is unreadable at that size.
 - **Chat key:** apps file games by type and id together. A Room's id is chosen by its creator, so it must never be taken for a Square's.

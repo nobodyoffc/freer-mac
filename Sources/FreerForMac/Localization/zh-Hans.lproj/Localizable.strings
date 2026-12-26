@@ -4422,9 +4422,11 @@
 "Knight" = "马";
 "Offer a draw" = "提和";
 "Agree to a draw" = "同意和棋";
-"Offer a draw? The offer stands until your opponent moves." = "要提和吗？提议在对方走棋前有效。";
+"Offer a draw? The offer stands until your opponent moves or declines." = "要提和吗？提议在对方走棋或拒绝前有效。";
 "Agree to a draw? The game ends with no winner." = "同意和棋吗？本局将不分胜负。";
-"%@ offers a draw. To decline, just move." = "%@ 提和。若不同意，直接走棋即可。";
+"%@ offers a draw. Agree or decline." = "%@ 提和，请选择同意或拒绝。";
+"Decline the draw" = "拒绝和棋";
+"Your offer of a draw was declined" = "对方拒绝了你的提和";
 "%@ offers a draw" = "%@ 提和";
 "You offered a draw" = "你已提和";
 "%@ won by checkmate" = "%@ 将死对方获胜";

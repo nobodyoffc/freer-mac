@@ -7,6 +7,7 @@ public struct GameContent: Equatable, Sendable {
 
     public enum Op: String, Sendable {
         case challenge = "CHALLENGE", cancel = "CANCEL", accept = "ACCEPT", move = "MOVE", draw = "DRAW"
+        case decline = "DECLINE"
         case resign = "RESIGN", claim = "CLAIM", support = "SUPPORT"
     }
 
@@ -40,7 +41,7 @@ public struct GameContent: Equatable, Sendable {
     public var first: FirstIs?
     /// MOVE: the whole legal move list.
     public var moves: String?
-    /// CLAIM and DRAW: how many moves had been played.
+    /// CLAIM, DRAW and DECLINE: how many moves had been played.
     public var n: Int?
     /// SUPPORT.
     public var side: Side?
@@ -92,6 +93,13 @@ public struct GameContent: Equatable, Sendable {
         return wire.json
     }
 
+    /// Turns down the draw the other player offered.
+    public static func decline(_ kind: GameKind, _ gameId: String, n: Int) -> String {
+        var wire = Wire(kind, .decline, gameId)
+        wire.n = n
+        return wire.json
+    }
+
     public static func resign(_ kind: GameKind, _ gameId: String) -> String { Wire(kind, .resign, gameId).json }
 
     public static func claim(_ kind: GameKind, _ gameId: String, n: Int) -> String {
@@ -132,7 +140,7 @@ public struct GameContent: Equatable, Sendable {
         case .move:
             guard let moves = wire.moves, kind.rules.isLegal(moves) else { return nil }
             content.moves = moves
-        case .claim, .draw:
+        case .claim, .draw, .decline:
             guard let n = wire.n, (0...kind.rules.maxMoves).contains(n) else { return nil }
             content.n = n
         case .support:

@@ -6146,6 +6146,500 @@
      "catchingUp": false
     }
    ]
+  },
+  {
+   "name": "draw: declined on the offerer's own turn",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009004",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000009004",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DECLINE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009003",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000009003",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DRAW\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009002",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000009002",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009001",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000009001",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "draw: a declined offer cannot be repeated in the same position",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009009",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000009009",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DRAW\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009008",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000009008",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DECLINE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009007",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000009007",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DRAW\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009006",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000009006",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009005",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000009005",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "draw: a declined player may offer again after a move",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000900f",
+     "time": 1766600005000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000900f",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DRAW\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":1}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000900e",
+     "time": 1766600004000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000900e",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"MOVE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"moves\":\"hh\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000900d",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000900d",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DECLINE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000900c",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000900c",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DRAW\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000900b",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000900b",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000900a",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000900a",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "hh",
+     "lastTime": 1766600004000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "draw: a declined player may still agree",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009015",
+     "time": 1766600005000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000009015",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DRAW\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009014",
+     "time": 1766600004000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000009014",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DRAW\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009013",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000009013",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DECLINE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009012",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000009012",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DRAW\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009011",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000009011",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009010",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000009010",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "ENDED",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600005000,
+     "end": "AGREED",
+     "winner": null,
+     "line": "",
+     "draw": null,
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "draw: one's own offer cannot be declined",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009019",
+     "time": 1766600003000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000009019",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DECLINE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009018",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000009018",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DRAW\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009017",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000009017",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009016",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000009016",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "draw: a spectator cannot decline",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000901d",
+     "time": 1766600003000,
+     "sender": "FTqiqAyXHnK7uDTXzMap3acvqADK4ZGzts",
+     "messageId": "000000000000901d",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DECLINE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000901c",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000901c",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DRAW\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000901b",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000901b",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000901a",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000901a",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "draw: declining in another position is ignored",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009021",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000009021",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DECLINE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":1}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009020",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000009020",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DRAW\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000901f",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "000000000000901f",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "000000000000000000000000000000000000000000000000000000000000901e",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "000000000000901e",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "draw: declining before the offer is ignored",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009025",
+     "time": 1766600003000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000009025",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DRAW\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009024",
+     "time": 1766600002000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000009024",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DECLINE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009023",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000009023",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009022",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000009022",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false
+    }
+   ]
+  },
+  {
+   "name": "draw: declining without n is ignored",
+   "now": 1766600020000,
+   "items": [
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009029",
+     "time": 1766600003000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000009029",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DECLINE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009028",
+     "time": 1766600002000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000009028",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"DRAW\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"n\":0}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009027",
+     "time": 1766600001000,
+     "sender": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "messageId": "0000000000009027",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"ACCEPT\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\"}"
+    },
+    {
+     "dockId": "0000000000000000000000000000000000000000000000000000000000009026",
+     "time": 1766600000000,
+     "sender": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "messageId": "0000000000009026",
+     "content": "{\"game\":\"gomoku\",\"v\":1,\"op\":\"CHALLENGE\",\"gameId\":\"FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1\",\"clock\":\"LIVE\"}"
+    }
+   ],
+   "games": [
+    {
+     "id": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK.00000000000000a1",
+     "status": "PLAYING",
+     "first": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "second": "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK",
+     "moves": "",
+     "lastTime": 1766600001000,
+     "end": null,
+     "winner": null,
+     "line": "",
+     "draw": "F86zoAvNaQxEuYyvQssV5WxEzapNaiDtTW",
+     "firstSupporters": [],
+     "secondSupporters": [],
+     "catchingUp": false
+    }
+   ]
   }
  ]
 }
