@@ -196,6 +196,28 @@ final class GameFlowTests: XCTestCase {
         }
     }
 
+    /// A Room just accepted is read at once: our own challenge comes back.
+    func testAGameStartedInARoomJustAcceptedComesBack() async throws {
+        let owner = try await session(0xA1), guest = try await session(0xB2)
+        for s in [owner, guest] { await s.refreshDockRegistry() }
+        let created = try owner.roomService.create(
+            name: "Room", owner: owner.liveFid, invite: [guest.liveFid], home: [ServiceName.dock: roomDock],
+            pubkeys: { _ in try Secp256k1.publicKey(fromPrivateKey: Data(repeating: 0xB2, count: 32)) }
+        )
+        let id = try XCTUnwrap(created.room.id), json = try XCTUnwrap(created.invitations.first?.content)
+        _ = try guest.roomService.acceptInvite(roomInfoJson: json, as: guest.liveFid)
+        try guest.roomConversations.sync(id)
+        let joined = await guest.refreshDockRegistryIfStale()
+        XCTAssertTrue(joined)
+        let again = await guest.refreshDockRegistryIfStale()
+        XCTAssertFalse(again)
+
+        let chat = GameChat(.room, id), game = GameContent.newGameId(challenger: guest.liveFid)
+        try await play(GameContent.challenge(game, clock: .slow), by: guest, seenBy: [guest], in: chat)
+        XCTAssertNil(guest.gameBoard.pending(game), "no longer Sending…")
+        XCTAssertEqual(guest.gameBoard.game(game, in: chat)?.status, .open)
+    }
+
     func testAnUnsealedGameMessageInARoomIsIgnored() async throws {
         let a = try await session(0xA1), b = try await session(0xB2), key = Data(repeating: 9, count: 32)
         for s in [a, b] { try await hold(s, owner: a, members: [a, b], key: key) }

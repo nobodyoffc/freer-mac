@@ -691,6 +691,21 @@ public final class ActiveSession {
     /// (``DockRegistry/cursorNamespace``) on one key instead of
     /// churning a fresh set per identity.
     public func refreshDockRegistry() async {
+        await dockRegistry.refresh(ownFid: mainFid, ownHome: mainHome, groups: dockGroups())
+    }
+
+    /// ``refreshDockRegistry()`` if a group was joined, left or moved since.
+    /// Returns whether it was, so the caller can collect at once. For after
+    /// anything that may have changed one without a screen of its own, such as
+    /// a Room's details arriving.
+    @discardableResult
+    public func refreshDockRegistryIfStale() async -> Bool {
+        guard await !dockRegistry.isBuilt(from: dockGroups(), ownHome: mainHome) else { return false }
+        await refreshDockRegistry()
+        return true
+    }
+
+    private func dockGroups() -> [DockRegistry.GroupRef] {
         var groups: [DockRegistry.GroupRef] = []
         for team in (try? teams.joined(by: mainFid)) ?? [] {
             guard let id = team.id else { continue }
@@ -716,7 +731,7 @@ public final class ActiveSession {
                 groups.append(.init(id: pending.groupId, type: .square, home: pending.home))
             }
         }
-        await dockRegistry.refresh(ownFid: mainFid, ownHome: mainHome, groups: groups)
+        return groups
     }
 
     /// The main FID's `home` as the chain last gave it.

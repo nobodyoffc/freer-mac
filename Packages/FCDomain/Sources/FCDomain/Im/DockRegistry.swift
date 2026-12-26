@@ -253,6 +253,11 @@ public actor DockRegistry {
         entries = rebuilt
     }
 
+    /// Whether the map was built from exactly these.
+    public func isBuilt(from groups: [GroupRef], ownHome: [String: String]?) -> Bool {
+        lastGroups == groups && self.ownHome == ownHome
+    }
+
     // MARK: - health, for the home tiles
 
     /// What a tile served by some DOCKs should say about them.

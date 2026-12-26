@@ -768,6 +768,8 @@ final class AppState {
                     // router cannot fetch. Nothing waiting makes this a
                     // read of one empty namespace.
                     await session.historyShare.importReceived(as: session.liveFid)
+                    // A Room's owner may have moved it to another DOCK, or closed it.
+                    if report.routed > 0 { await session.refreshDockRegistryIfStale() }
                     return report
                 } catch {
                     return .none

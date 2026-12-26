@@ -3166,6 +3166,13 @@ struct ChatView: View {
             reload()
             selection[.room] = Conversation.id(type: .room, targetId: invite.roomId)
             openSelected()
+            // Until the registry knows the Room's DOCK, nothing said in it is
+            // collected, our own messages included.
+            Task {
+                await session.refreshDockRegistry()
+                updatePriorityDock()
+                appState.fetchInboxNow()
+            }
         } catch {
             sendError = String(describing: error)
         }
