@@ -227,7 +227,8 @@ final class MessageCourierTests: XCTestCase {
         XCTAssertEqual(again.fetched, 1)
         let thread = Conversation.id(type: .p2p, targetId: alice.liveFid)
         XCTAssertEqual(try bob.chat.page(thread).messages.count, 1)
-        XCTAssertTrue(server.items.isEmpty, "the replay addressed to Bob alone is cleared too")
+        // Deleted in the background, after the collect has returned.
+        await eventually("the replay addressed to Bob alone is cleared too") { self.server.items.isEmpty }
     }
 
     /// Alice's message to Bob, validly signed, stored for Carol instead.
@@ -366,7 +367,8 @@ final class MessageCourierTests: XCTestCase {
                 .messages.map(\.content),
             ["the only copy"]
         )
-        XCTAssertTrue(server.items.isEmpty, "and now it is safe to delete")
+        // Deleted in the background, after the collect has returned.
+        await eventually("and now it is safe to delete") { self.server.items.isEmpty }
     }
 
     /// A group's messages are addressed to the group, so a fetch that
