@@ -1,27 +1,29 @@
-# Square games — cross-client spec
+# Games — cross-client spec
 
-Small turn-based games played live in a Square. The first is **Gomoku**. Two
+Small turn-based games played live in a Square or a Room. The first is **Gomoku**. Two
 members play; every other member can watch, chat and show support for a side.
 
-Status: **steps 1 (rules engine and vectors), 2 (Android) and 3 (Mac and iOS) of
-§8 built 2026-12-25; not yet tried between real devices.** The same file is kept in both repositories —
+Status: **Squares are built on all three platforms and tested. Rooms are built on
+Android 2026-12-26, not yet tried; Mac and iOS are next (§8).** Nothing is
+released, so the format may still change. "The chat" below means the Square or
+Room a game is played in. The same file is kept in both repositories —
 `FreerForMac/GAME_SPEC.md` and `Freer/docs/GAME_SPEC.md` — so change both
 together.
 
 ## 1. Decisions
 
-1. **Square only.** Games are public. Not in P2P, Room or Team.
+1. **Squares and Rooms.** A Square's games are public; a Room's are for its members only. Not in Teams. P2P may come later, and needs another answer for the clock, since its two players share no DOCK.
 2. **No betting, points, prizes, tips or rankings.** Support is only a visible sign of who you are cheering for.
 3. **No undo.**
 4. **Android, Mac and iOS ship together.**
-5. **No game server and no transaction.** A game is a series of signed IM messages on the Square's DOCK. Each app works out the state from them.
-6. **The Square's DOCK sets the order and the time**, not the sender's timestamp (§4).
+5. **No game server and no transaction.** A game is a series of signed IM messages on the chat's DOCK. Each app works out the state from them.
+6. **The chat's DOCK sets the order and the time**, not the sender's timestamp (§4).
 
 ## 2. What the user sees
 
-- **Games page:** *Games* in the Square's attachment menu (a button beside the message box on the Mac). It lists the games this app can start, each with its clocks: one tap posts the challenge. Below are the games being played in this Square, then the challenges still open, the latest active first; a tap opens one. A new game gets an entry here, not one of its own in the menu.
+- **Games page:** *Games* in the chat's attachment menu (a button beside the message box on the Mac). It lists the games this app can start, each with its clocks: one tap posts the challenge. Below are the games being played in this chat, then the challenges still open, the latest active first; a tap opens one. A new game gets an entry here, not one of its own in the menu.
 - **Card:** one card per game, updated in place. It shows the board, both avatars and CIDs, whose move it is, the time left and the supporters of each side. Moves and support are never chat rows.
-- **Board screen:** tap the card for the full board with the Square's chat below it. Spectators can tap a side to support it.
+- **Board screen:** tap the card for the full board with the chat below it. Spectators can tap a side to support it.
 - **Placing a stone:** tap to preview, then confirm, since there is no undo. The stone looks "sending" until the DOCK has returned it (§4).
 - **End:** the card shows the winner and how the game ended, with **Replay** and **Rematch**.
 - **Unread and notifications:** members are notified only of a new challenge, not of results. The two players are also told when it becomes their turn. Nothing else.
@@ -29,7 +31,7 @@ together.
 
 ## 3. Messages
 
-A new `ContentType`, **`GAME`, ordinal 22**, appended after `CALL` on every platform. Type is `SQUARE`, `targetId` is the squareId, and the body is unsealed as FIMP3 requires. `content` is JSON:
+A new `ContentType`, **`GAME`, ordinal 22**, appended after `CALL` on every platform. `type` is `SQUARE` or `ROOM` and `targetId` is the chat's id. In a Square the body is unsealed, as FIMP3 requires. In a Room it is sealed with the symkey, as FIMP2 requires, and an unsealed one is ignored. Either way the envelope is signed by its author, after sealing: the symkey alone proves nothing, since every member holds it. `content` is JSON:
 
 | Field | In | Meaning |
 |---|---|---|
@@ -60,13 +62,21 @@ A new `ContentType`, **`GAME`, ordinal 22**, appended after `CALL` on every plat
 
 ## 4. Order and time
 
-Every rule below that says "first", "before" or "after" uses the DOCK item's **`(createTime, id)`**, ascending. The Square's DOCK stamps `createTime` on storing an item, including one forwarded from a member's own DOCK. If a signed message is stored more than once, its earliest item counts.
+Every rule below that says "first", "before" or "after" uses the DOCK item's **`(createTime, id)`**, ascending. The chat's DOCK stamps `createTime` on storing an item, including one forwarded from a member's own DOCK. If a signed message is stored more than once, its earliest item counts.
 
-Two consequences for the apps:
+Consequences for the apps:
 
 - `createTime` must be kept with the message as a local field, not on the wire.
-- **A `GAME` message counts only when fetched from the Square's own DOCK.** A copy from another DOCK, or sent directly, is dropped, and dropped before the replay check remembers it, so the real one is still taken in.
+- **A `GAME` message counts only when fetched from the chat's own DOCK.** A copy from another DOCK, or sent directly, is dropped, and dropped before the replay check remembers it, so the real one is still taken in.
 - The `dock.put` reply has no `createTime`, so a player learns the time of their own move by fetching it back. `GAME` must be handled before the check that skips one's own messages.
+- **A Room needs a DOCK.** Creating a Room requires one. A Room that has none shows no *Games*. When a Room's DOCK cannot be found just now, a game message waits; it never goes to the sender's own DOCK instead.
+
+**Held messages (Rooms).** The key or the member list can arrive after the messages that need it. Such a message is kept as it came, sealed, with its DOCK id and time, and taken in when:
+
+- the key that opens it arrives; or
+- the owner's `ROOM_INFO` names its sender as a member.
+
+It then counts at its DOCK time, as if it had never waited. An app holds up to 128 messages of one sender and 512 of one Room, for 30 days. The versions they need are asked for with the chat's other missing keys.
 
 The DOCK operator could reorder messages or lie about the time. With nothing at stake, that is accepted. The operator cannot forge a move.
 
@@ -75,9 +85,9 @@ The DOCK operator could reorder messages or lie about the time. With nothing at 
 All apps must reach the same state from the same items. A message that breaks a rule is ignored.
 
 **Starting**
-1. Only messages from Square members count (FIMP3 §8.2).
+1. Only messages from the chat's members count: for a Square, FIMP3 §8.2; for a Room, the member list this device holds when it takes the message in. Two devices may hold different lists for a moment, so a message sent just as its author is removed may count on one and not the other. Someone removed from a Room can no longer move, and loses on time.
 2. A challenge lapses if not accepted within 10 minutes (`LIVE`) or 24 hours (`SLOW`).
-3. A FID has one open challenge per Square. A newer one replaces it; games already started are unaffected. A second `CHALLENGE` with a `gameId` already used is ignored.
+3. A FID has one open challenge per chat. A newer one replaces it; games already started are unaffected. A second `CHALLENGE` with a `gameId` already used is ignored.
 4. The first valid `ACCEPT` or `CANCEL` decides. The challenger cannot accept.
 
 **Playing**
@@ -112,10 +122,11 @@ The last move message of each player together prove all the moves, even after ol
 
 ## 7. Code
 
-- **Rules engine:** a pure function from one Square's items to its games, with no UI, network or clock. Java: `FC-AJDK/.../game/` (`Gomoku`, `GameContent`, `SquareGames`). Swift: `Packages/FCDomain/.../Game/`, the same three. The caller drops non-members' messages first.
+- **Rules engine:** a pure function from one chat's items to its games, with no UI, network or clock. Java: `FC-AJDK/.../game/` (`Gomoku`, `GameContent`, `SquareGames`). Swift: `Packages/FCDomain/.../Game/`, the same three. The caller drops non-members' messages first.
 - **Shared test vectors** (`gameVectors.json`, the same file in both repositories) are the main safeguard. They cover wins in every direction, six in a row, a full board, two accepts, conflicting moves, gaps, replays, late moves, early claims, changed support and a forged `gameId`.
 - **Avatars** are the existing FID avatars, unchanged. Black and white stones stay plain, because an avatar is unreadable at that size.
-- Apps: Android `app/…/freer/game/`; Mac and iOS share `FCDomain/Game/` (`GameBoard`, `ActiveSession+Games`) and hold the same `GameViews.swift`.
+- **Chat key:** apps file games by type and id together. A Room's id is chosen by its creator, so it must never be taken for a Square's.
+- Apps: Android `app/…/freer/game/` (`HeldGames` keeps what a Room's key or list is missing for); Mac and iOS share `FCDomain/Game/` (`GameBoard`, `ActiveSession+Games`) and hold the same `GameViews.swift`.
 - When the app gives up sending an act, the game's screen says so until the player acts again.
 
 ## 8. Steps
@@ -125,6 +136,10 @@ The last move message of each player together prove all the moves, even after ol
 3. Mac and iOS: the same.
 4. Test one game across all three platforms, with a spectator on each and one on an older version.
 5. Protocol documents: `GAME` in FIMP0, the allowed list in FIMP3 §4.2, and a new FIMP document for games.
-6. Release all three together.
+6. Rooms on Android. Done 2026-12-26, to be tried.
+7. Rooms on Mac and iOS.
+8. Test a Room game across all three, with a member who gets the key late.
+9. Chess and Xiangqi: draw offers, longer moves, a Red side.
+10. Release all three together.
 
-**Later:** avatar effects (glow for CD, age ring for birth height, win and loss animations) and other games using the same messages.
+**Later:** avatar effects (glow for CD, age ring for birth height, win and loss animations) and games in P2P.
