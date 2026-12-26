@@ -4,7 +4,11 @@ Small turn-based games played live in a Square or a Room. The first is **Gomoku*
 members play; every other member can watch, chat and show support for a side.
 
 Status: **built on all three platforms, for Squares and Rooms. Squares are tested;
-a Room game across the three platforms is still to be tried.** Not released.
+a Room game across the three platforms is still to be tried.** Nothing is
+released, so the format may still change. "The chat" below means the Square or
+Room a game is played in. The same file is kept in both repositories —
+`FreerForMac/GAME_SPEC.md` and `Freer/docs/GAME_SPEC.md` — so change both
+together.
 
 ## 1. Decisions
 
