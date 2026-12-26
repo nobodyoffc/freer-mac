@@ -702,6 +702,17 @@ final class AppState {
         }
     }
 
+    /// Our `home` may name a DOCK other than BASE: that is where our
+    /// messages, invitations and calls wait.
+    private func followHomeDock(for session: ActiveSession) async {
+        guard session === activeSession, await session.followHomeDock() else { return }
+        let inbox = await session.dockRegistry.inboxDockUrl
+        guard session === activeSession else { return }
+        ownDockHot = inbox
+        pushPriorityDocks()
+        fetchInboxNow()
+    }
+
     private func pushPriorityDocks() {
         guard let fetchScheduler else { return }
         let docks = Set([chatPriorityDock, ownDockHot, meetingDock].compactMap { $0 })
@@ -780,7 +791,7 @@ final class AppState {
         callCenter.attach(session)
         meetingCenter.attach(session)
         Task { @MainActor [weak self] in
-            let own = await session.dockRegistry.ownDockUrl
+            let own = await session.dockRegistry.inboxDockUrl
             guard let self, self.sessionGeneration == generation else { return }
             self.ownDockHot = own
             self.pushPriorityDocks()
@@ -2130,7 +2141,10 @@ final class AppState {
             // Alongside, not inline: a HELLO and a health probe to a new
             // server are no reason to hold the bar's spinner.
             if session.liveFid == session.mainFid {
-                Task { await followHomeBase(for: session, home: info.home) }
+                Task {
+                    await followHomeBase(for: session, home: info.home)
+                    await followHomeDock(for: session)
+                }
             }
         } catch {
             guard session.liveFid == fidAtStart else { return }

@@ -968,10 +968,29 @@ public struct MessageCourier {
         var toDelete: [String] = []
         defer { Self.deleteLater(toDelete, via: dock, timeoutMs: timeoutMs) }
 
-        for _ in 0..<maxPages {
+        // Recipients new to this DOCK first, from the start up to its cursor,
+        // which was moved without them; then everyone from the cursor on.
+        // An item both walks see is a replay to the second.
+        let regularCursor = cursor
+        var catchingUp: [String] = []
+        if target != nil, let dockUrl {
+            catchingUp = await registry.newRecipients(at: dockUrl, among: recipientIds)
+        }
+        if !catchingUp.isEmpty { cursor = nil }
+        var pagesLeft = maxPages
+        var catchUpPagesLeft = Self.maxCatchUpPages
+
+        while catchingUp.isEmpty ? pagesLeft > 0 : true {
+            if catchingUp.isEmpty { pagesLeft -= 1 } else { catchUpPagesLeft -= 1 }
             let page = try await dock.fetch(
-                recipientIds: recipientIds, after: cursor, size: pageSize, timeoutMs: timeoutMs
+                recipientIds: catchingUp.isEmpty ? recipientIds : catchingUp,
+                after: cursor, size: pageSize, timeoutMs: timeoutMs
             )
+            if !catchingUp.isEmpty, page.items.isEmpty {
+                catchingUp = []
+                cursor = regularCursor
+                continue
+            }
             if page.items.isEmpty { break }
             fetched += page.items.count
 
@@ -1125,6 +1144,18 @@ public struct MessageCourier {
 
             if localFailure { break }
 
+            if !catchingUp.isEmpty {
+                let next = page.cursor ?? []
+                if next.isEmpty || page.items.count < pageSize || catchUpPagesLeft <= 0
+                    || Self.isPast(next, regularCursor) {
+                    catchingUp = []
+                    cursor = regularCursor
+                } else {
+                    cursor = next
+                }
+                continue
+            }
+
             // No new cursor means there is no way to ask for the *next*
             // page — asking again with the old one would hand back the
             // page we just filed, forever.
@@ -1133,7 +1164,19 @@ public struct MessageCourier {
             if let dockUrl { await registry.setCursor(next, for: dockUrl) }
             guard page.items.count >= pageSize else { break }
         }
+        if !localFailure, target != nil, let dockUrl {
+            await registry.markCollected(recipientIds, at: dockUrl)
+        }
         return ReceiveReport(fetched: fetched, filed: filed, sealed: sealed, held: held, routed: routed, other: other)
+    }
+
+    /// A bound on a server that never ends, far above what a DOCK keeps for one recipient.
+    private static let maxCatchUpPages = 200
+
+    /// Whether cursor `a`, a DOCK's `[createTime, id]`, lies after `b`.
+    private static func isPast(_ a: [String], _ b: [String]?) -> Bool {
+        guard let a = a.first.flatMap({ Int64($0) }), let b = b?.first.flatMap({ Int64($0) }) else { return false }
+        return a > b
     }
 
     /// Delete one of our own items from a DOCK — the first half of a

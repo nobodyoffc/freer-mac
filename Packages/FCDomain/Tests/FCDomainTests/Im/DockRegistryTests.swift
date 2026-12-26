@@ -182,6 +182,73 @@ final class DockRegistryTests: XCTestCase {
         XCTAssertEqual(retrying, .loading)
     }
 
+    // MARK: - an inbox away from BASE
+
+    /// `home.DOCK` is where everybody puts our messages, and it need not be
+    /// the server the chain is read through.
+    func testOurMessagesAreReadAtTheDockOurHomeNames() async throws {
+        let homeDock = "fudp://dock.home:8500"
+        let alice = try await makeSession(privkey: alicePriv, label: "alice", ownDock: aliceDock)
+        let bob = try await makeSession(privkey: bobPriv, label: "bob", ownDock: bobDock)
+        network.homeByFid[bob.liveFid] = [ServiceName.dock: homeDock]
+        try bob.squares.upsert(Square(
+            name: "Square", members: [bob.liveFid], home: [ServiceName.dock: homeDock], id: squareId
+        ))
+        // Before our home is known: BASE for us, and the square's DOCK is
+        // walked without us, past what waits there for us.
+        await bob.refreshDockRegistry()
+        try await sendP2P(from: alice, to: bob, "waiting")
+        XCTAssertEqual(network.items(at: homeDock).count, 1)
+        await bob.dockRegistry.setCursor(["900", "dock-900"], for: homeDock)
+        _ = try await bob.courier.collect(as: bob.liveFid, privkey: bobPriv, now: at(60))
+        let thread = Conversation.id(type: .p2p, targetId: alice.liveFid)
+        XCTAssertEqual(try bob.chat.page(thread).messages.count, 0)
+
+        _ = try await bob.refreshLiveFidInfo()
+        let moved = await bob.followHomeDock()
+        XCTAssertTrue(moved)
+        let again = await bob.followHomeDock()
+        XCTAssertFalse(again, "nothing new")
+        let inbox = await bob.dockRegistry.inboxDockUrl
+        XCTAssertEqual(inbox, homeDock)
+        let first = await bob.dockRegistry.fetchTargets().first
+        XCTAssertEqual(first?.dockUrl, homeDock)
+        XCTAssertEqual(first?.recipientIds.sorted(), [bob.liveFid, squareId].sorted())
+
+        _ = try await bob.courier.collect(as: bob.liveFid, privkey: bobPriv, now: at(120))
+        XCTAssertEqual(try bob.chat.page(thread).messages.map(\.content), ["waiting"])
+        let cursor = await bob.dockRegistry.cursor(for: homeDock)
+        XCTAssertEqual(cursor, ["900", "dock-900"], "catching up does not move it back")
+        let new = await bob.dockRegistry.newRecipients(at: homeDock, among: [bob.liveFid, squareId])
+        XCTAssertEqual(new, [], "and is done once")
+    }
+
+    /// A group joined later on a DOCK already read is caught up too, while
+    /// what was read there before is not read again.
+    func testOnlyTheNewRecipientIsCaughtUp() async throws {
+        let bob = try await makeSession(privkey: bobPriv, label: "bob", ownDock: bobDock)
+        await bob.refreshDockRegistry()
+        let registry = bob.dockRegistry
+        let none = await registry.newRecipients(at: bobDock, among: [bob.liveFid])
+        XCTAssertEqual(none, [], "no cursor yet: the first walk starts at the start")
+        await registry.setCursor(["5", "dock-5"], for: bobDock)
+        let before = await registry.newRecipients(at: bobDock, among: [bob.liveFid, squareId])
+        XCTAssertEqual(before, [], "a cursor from before this was tracked had moved for all of them at BASE")
+        await registry.markCollected([bob.liveFid], at: bobDock)
+        let joined = await registry.newRecipients(at: bobDock, among: [bob.liveFid, squareId])
+        XCTAssertEqual(joined, [squareId])
+    }
+
+    /// A home DOCK that cannot be found leaves BASE, rather than nothing.
+    func testAnUnknownHomeDockFallsBackToBase() async throws {
+        let bob = try await makeSession(privkey: bobPriv, label: "bob", ownDock: bobDock)
+        network.homeByFid[bob.liveFid] = [ServiceName.dock: "(sid)" + String(repeating: "ef", count: 32)]
+        _ = try await bob.refreshLiveFidInfo()
+        _ = await bob.followHomeDock()
+        let inbox = await bob.dockRegistry.inboxDockUrl
+        XCTAssertEqual(inbox, bobDockHome)
+    }
+
     // MARK: - sending
 
     /// The failure this whole seam exists for: a message for someone on
@@ -712,7 +779,11 @@ private final class DockServer: FapiCalling, @unchecked Sendable {
 
         case "dock.fetch":
             let wanted = Set(json(params)["recipientIds"] as? [String] ?? [])
-            let matching = items.filter { !Set($0.recipients).isDisjoint(with: wanted) }
+            // The cursor is the last item's [createTime, id]; the number minted
+            // for an item stands for its time.
+            func time(_ item: DockNetwork.Item) -> Int { Int(item.id.split(separator: "-").last ?? "") ?? 0 }
+            let after = (json(fcdsl)["after"] as? [String])?.first.flatMap { Int($0) } ?? 0
+            let matching = items.filter { !Set($0.recipients).isDisjoint(with: wanted) && time($0) > after }
             guard !matching.isEmpty else { return reply(nil, code: 404, message: "nothing waiting") }
             return reply(matching.map {
                 [
@@ -721,7 +792,7 @@ private final class DockServer: FapiCalling, @unchecked Sendable {
                     "dataType": "IM",
                     "dataBase64": $0.payload.base64EncodedString(),
                 ]
-            })
+            }, last: matching.last.map { [String(time($0)), $0.id] })
 
         case "dock.delete":
             let id = json(params)["id"] as? String
@@ -736,8 +807,11 @@ private final class DockServer: FapiCalling, @unchecked Sendable {
         }
     }
 
-    private func reply(_ data: Any?, code: Int = 0, message: String = "ok") -> FapiClient.Reply {
+    private func reply(
+        _ data: Any?, code: Int = 0, message: String = "ok", last: [String]? = nil
+    ) -> FapiClient.Reply {
         var response = FapiResponse(code: code, message: message)
+        response.last = last
         if let data {
             response.data = try? JSONSerialization.data(
                 withJSONObject: data, options: [.fragmentsAllowed]

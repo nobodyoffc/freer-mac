@@ -716,7 +716,20 @@ public final class ActiveSession {
                 groups.append(.init(id: pending.groupId, type: .square, home: pending.home))
             }
         }
-        await dockRegistry.refresh(ownFid: mainFid, groups: groups)
+        await dockRegistry.refresh(ownFid: mainFid, ownHome: mainHome, groups: groups)
+    }
+
+    /// The main FID's `home` as the chain last gave it.
+    private var mainHome: [String: String]? {
+        (try? liveFidInfoCache.get(fid: mainFid))?.home ?? (try? knownHome(of: mainFid)) ?? nil
+    }
+
+    /// Read our messages where our `home` now says they are put. Returns
+    /// whether that has changed, so the caller can collect at once.
+    public func followHomeDock() async -> Bool {
+        guard let home = mainHome, await dockRegistry.ownHomeDock != home[ServiceName.dock] else { return false }
+        await refreshDockRegistry()
+        return true
     }
 
     /// The loop that moves messages: drains the outbox onto a DOCK and

@@ -99,8 +99,26 @@ public actor DockRegistry {
 
     private var connect: Connect?
     private var ownClient: (any FapiCalling)?
-    /// Normalised URL of the server ``ownClient`` is pointed at.
+    /// Normalised URL of the server ``ownClient`` is pointed at: our BASE.
+    /// Our own mail is there only when our `home` names no other DOCK; see
+    /// ``inboxDockUrl``.
     public private(set) var ownDockUrl: String?
+
+    /// The `home` the last ``refresh(ownFid:ownHome:groups:)`` was given.
+    private var ownHome: [String: String]?
+
+    /// The DOCK our own messages wait at: the one our `home` names, which is
+    /// where everybody puts them, or BASE while there is none to be found.
+    public var inboxDockUrl: String? {
+        ownFid.flatMap { entry(type: .ownFid, id: $0)?.dockUrl } ?? ownDockUrl
+    }
+
+    /// The DOCK value of our `home` that the map was built from.
+    public var ownHomeDock: String? { ownHome?[ServiceName.dock] }
+
+    /// By DOCK URL: who its cursor has been moved for.
+    public static let recipientsNamespace = "im.dock.recipients.v1"
+    private var collectedFor: [String: [String]] = [:]
 
     /// The FID whose mailbox this registry polls — always the session's
     /// **main**, never whatever sub-identity happens to be live. The
@@ -174,9 +192,10 @@ public actor DockRegistry {
     /// on our own DOCK alone, is what keeps groups on our own server from
     /// losing messages: the cursor is one per DOCK, so a pass that asked
     /// only for our FID would walk it past their items for good.
-    public func refresh(ownFid: String, groups: [GroupRef]) async {
+    public func refresh(ownFid: String, ownHome: [String: String]? = nil, groups: [GroupRef]) async {
         loadCursorsIfNeeded(for: ownFid)
         self.ownFid = ownFid
+        self.ownHome = ownHome
         lastGroups = groups
 
         // Every group's DOCK home value, resolved in one batch: remembered
@@ -188,15 +207,24 @@ public actor DockRegistry {
                 dockValues["\(group.type.rawValue):\(group.id)"] = value
             }
         }
+        let ownKey = "\(EntityType.ownFid.rawValue):\(ownFid)"
+        if let value = ownHome?[ServiceName.dock], !value.isEmpty { dockValues[ownKey] = value }
         let resolvedByKey = await resolver.resolveBatch(dockValues)
         await rememberAddresses(of: Array(dockValues.values))
 
         var rebuilt: [String: Entry] = [:]
-        if let ownDockUrl {
-            rebuilt["\(EntityType.ownFid.rawValue):\(ownFid)"] = Entry(
+        let homeDock = resolvedByKey[ownKey].flatMap { FudpUrl.normalize($0) }
+        if homeDock == nil, dockValues[ownKey] != nil {
+            SystemLog.shared.warning(
+                SystemSource.dock, "Your home's DOCK could not be found; reading messages at BASE instead",
+                detail: dockValues[ownKey]
+            )
+        }
+        if let inbox = homeDock ?? ownDockUrl {
+            rebuilt[ownKey] = Entry(
                 entityId: ownFid,
                 entityType: .ownFid,
-                dockUrl: ownDockUrl,
+                dockUrl: inbox,
                 recipientId: ownFid
             )
         }
@@ -255,7 +283,7 @@ public actor DockRegistry {
     /// The DOCKs a tile of this kind depends on: our own for P2P, every
     /// registered DOCK of that group type otherwise.
     public func dockUrls(for type: ImType) -> [String] {
-        if type == .p2p { return ownDockUrl.map { [$0] } ?? [] }
+        if type == .p2p { return inboxDockUrl.map { [$0] } ?? [] }
         guard let entityType = Self.entityType(of: type) else { return [] }
         return Array(Set(entries.values.filter { $0.entityType == entityType }.map(\.dockUrl))).sorted()
     }
@@ -327,7 +355,9 @@ public actor DockRegistry {
     /// asking; this is the asking, once collecting is under way.
     public func recheckAddresses() async -> Bool {
         guard let ownFid else { return false }
-        let sids = Array(Set(lastGroups.compactMap { HomeServiceResolver.extractSid($0.home?[ServiceName.dock]) }))
+        let sids = Array(Set((lastGroups.map(\.home) + [ownHome]).compactMap {
+            HomeServiceResolver.extractSid($0?[ServiceName.dock])
+        }))
         guard !sids.isEmpty, let fresh = await resolver.refetch(sids: sids) else { return false }
         var saved = rememberedAddresses()
         var moved: [String] = []
@@ -343,7 +373,7 @@ public actor DockRegistry {
             "\(moved.count) group DOCK address(es) changed on the chain",
             detail: moved.map { $0.middleElided() }.joined(separator: ", ")
         )
-        await refresh(ownFid: ownFid, groups: lastGroups)
+        await refresh(ownFid: ownFid, ownHome: ownHome, groups: lastGroups)
         return true
     }
 
@@ -362,7 +392,7 @@ public actor DockRegistry {
         // Our own DOCK first: it holds our P2P inbox, calls and
         // invitations, and the walk is one server after another, so a
         // group DOCK that is slow to answer must not keep it waiting.
-        let own = ownDockUrl
+        let own = inboxDockUrl
         return byUrl
             .map { url, ids in
                 Target(dockUrl: url, recipientIds: ids.sorted(),
@@ -388,7 +418,7 @@ public actor DockRegistry {
     /// our *outgoing* mail lands and holds nothing for us to collect.
     public func dockUrl(forTarget targetId: String, type: ImType) -> String? {
         switch type {
-        case .p2p: return ownDockUrl
+        case .p2p: return inboxDockUrl
         case .team: return entry(type: .team, id: targetId)?.dockUrl
         case .square: return entry(type: .square, id: targetId)?.dockUrl
         case .room: return entry(type: .room, id: targetId)?.dockUrl
@@ -635,6 +665,27 @@ public actor DockRegistry {
         saveCursors()
     }
 
+    /// Who among `asked` the cursor of `dockUrl` was not moved for. The cursor
+    /// is one per DOCK, so what is waiting for them behind it has to be
+    /// fetched from the start (Android's `DockFetchScheduler.catchUp`).
+    public func newRecipients(at dockUrl: String, among asked: [String]) -> [String] {
+        guard let url = FudpUrl.normalize(dockUrl), cursors[url] != nil else { return [] }
+        if let known = collectedFor[url] { return asked.filter { !known.contains($0) } }
+        // A cursor from before this was kept: moved for the groups there, and
+        // for us only at BASE, the one place our own messages were read.
+        return url == ownDockUrl ? [] : asked.filter { $0 == ownFid }
+    }
+
+    /// A walk of `dockUrl` for `recipients` got to its end. One dropped here (a
+    /// square left) is caught up again if it returns.
+    public func markCollected(_ recipients: [String], at dockUrl: String) {
+        guard let ownFid, let url = FudpUrl.normalize(dockUrl) else { return }
+        let sorted = recipients.sorted()
+        guard collectedFor[url] != sorted else { return }
+        collectedFor[url] = sorted
+        try? kv.put(collectedFor, namespace: Self.recipientsNamespace, key: ownFid)
+    }
+
     /// Forget where we got to, so the next fetch collects everything
     /// the servers still hold. Costs a re-file of messages we already
     /// have — which ``MessagesStore`` keys by id, so it overwrites
@@ -649,6 +700,9 @@ public actor DockRegistry {
         cursorsLoadedFor = fid
         cursors = (try? kv.get(
             [String: [String]].self, namespace: Self.cursorNamespace, key: fid
+        )) ?? [:]
+        collectedFor = (try? kv.get(
+            [String: [String]].self, namespace: Self.recipientsNamespace, key: fid
         )) ?? [:]
     }
 
