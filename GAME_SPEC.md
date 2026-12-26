@@ -68,6 +68,7 @@ Consequences for the apps:
 
 - `createTime` must be kept with the message as a local field, not on the wire.
 - **A `GAME` message counts only when fetched from the chat's own DOCK.** A copy from another DOCK, or sent directly, is dropped, and dropped before the replay check remembers it, so the real one is still taken in.
+- **Not known is not "another DOCK".** Right after a login an app may fetch before it knows which DOCK serves which chat. A `GAME` item that arrives then is kept, and judged once the chat's DOCK is known. The DOCK will not hand it over again.
 - The `dock.put` reply has no `createTime`, so a player learns the time of their own move by fetching it back. `GAME` must be handled before the check that skips one's own messages.
 - **A Room needs a DOCK.** Creating a Room requires one. A Room that has none shows no *Games*. When a Room's DOCK cannot be found just now, a game message waits; it never goes to the sender's own DOCK instead.
 
