@@ -49,7 +49,12 @@ public enum SquareGames {
     }
 
     public enum End: String, Sendable {
-        case five = "FIVE", full = "FULL", resign = "RESIGN", timeout = "TIMEOUT"
+        /// Gomoku.
+        case five = "FIVE", full = "FULL"
+        /// Chess and Xiangqi. In Xiangqi a stalemate is lost, and so is perpetual check.
+        case checkmate = "CHECKMATE", stalemate = "STALEMATE", material = "MATERIAL", repetition = "REPETITION"
+        case perpetualCheck = "PERPETUAL_CHECK", noProgress = "NO_PROGRESS", tooLong = "TOO_LONG"
+        case resign = "RESIGN", timeout = "TIMEOUT", agreed = "AGREED"
     }
 
     /// The games of one Square, in the order they were opened. Items may come in any order.
@@ -85,19 +90,20 @@ public enum SquareGames {
         public let id: String
         public let challenger: String
         public let challengedAt: Int64
-        /// Nil when unsupported, like ``blackIs``.
+        /// Nil when unsupported, like ``clock`` and ``firstIs``.
+        public let kind: GameKind?
         public let clock: GameContent.Clock?
-        public let blackIs: GameContent.BlackIs?
+        public let firstIs: GameContent.FirstIs?
         /// The only FID that may accept, or nil for anyone.
         public let to: String?
 
         /// The status the messages alone give; see ``status(at:)`` for what to show.
         public fileprivate(set) var status: Status
-        /// FID, nil until accepted.
-        public private(set) var black: String?
-        /// FID, nil until accepted.
-        public private(set) var white: String?
-        /// Every move that counts so far, as in ``Gomoku``.
+        /// The FID that moves first, nil until accepted.
+        public private(set) var first: String?
+        /// The FID that moves second, nil until accepted.
+        public private(set) var second: String?
+        /// Every move that counts so far, as ``kind`` writes them.
         public private(set) var moves = ""
         /// When the latest event of the game itself was stored: challenge, accept, move or end.
         public private(set) var lastTime: Int64
@@ -105,37 +111,62 @@ public enum SquareGames {
         public private(set) var end: End?
         /// FID; nil for a draw or a game not ended.
         public private(set) var winner: String?
+        private var firstOffers = false
+        private var secondOffers = false
         /// In the order they chose this side.
-        public private(set) var blackSupporters: [String] = []
-        public private(set) var whiteSupporters: [String] = []
+        public private(set) var firstSupporters: [String] = []
+        public private(set) var secondSupporters: [String] = []
 
-        private var heldBlack: [String] = []
-        private var heldWhite: [String] = []
+        private var heldFirst: [String] = []
+        private var heldSecond: [String] = []
 
         fileprivate init(_ content: GameContent, at time: Int64) {
             id = content.gameId
             challenger = GameContent.challenger(of: content.gameId)
             challengedAt = time
+            kind = content.kind
             clock = content.clock
-            blackIs = content.black
+            firstIs = content.first
             to = content.to
             lastTime = time
-            status = content.supported ? .open : .unsupported
+            status = content.kind != nil ? .open : .unsupported
         }
 
         /// Moves are known that cannot count yet, because some between are missing.
         public var isCatchingUp: Bool {
-            status == .playing && !(heldBlack.isEmpty && heldWhite.isEmpty)
+            status == .playing && !(heldFirst.isEmpty && heldSecond.isEmpty)
         }
 
         public func isPlayer(_ fid: String) -> Bool {
-            fid == black || fid == white
+            fid == first || fid == second
+        }
+
+        public var moveCount: Int { kind?.rules.count(moves) ?? 0 }
+
+        /// The FID whose offer of a draw stands, or nil.
+        public var drawOfferedBy: String? {
+            status != .playing ? nil : firstOffers ? first : secondOffers ? second : nil
+        }
+
+        /// Whether `fid` may offer a draw, or agree to the other player's offer.
+        public func canDraw(_ fid: String, at now: Int64) -> Bool {
+            status(at: now) == .playing && isPlayer(fid) && fid != drawOfferedBy
+        }
+
+        /// How an ended game went for the one looking at it.
+        public enum Outcome: Sendable { case won, lost, drawn, watched }
+
+        /// Nil unless ended.
+        public func outcome(for fid: String) -> Outcome? {
+            guard status == .ended else { return nil }
+            guard let winner else { return .drawn }
+            return !isPlayer(fid) ? .watched : winner == fid ? .won : .lost
         }
 
         /// The FID to move, or nil when nobody is.
         public var toMove: String? {
             guard status == .playing else { return nil }
-            return Gomoku.isBlack(Gomoku.count(moves)) ? black : white
+            return GameContent.Side.ofMove(moveCount) == .first ? first : second
         }
 
         /// When the wait for an accept or a move runs out, or nil when nothing is waited for.
@@ -158,11 +189,11 @@ public enum SquareGames {
             status(at: now) == .open && fid != challenger && (to == nil || to == fid)
         }
 
-        /// The list to send for `fid` playing `point`, or nil if they may not.
-        public func moves(with point: String, by fid: String, at now: Int64) -> String? {
-            guard point.utf8.count == 2, status(at: now) == .playing, fid == toMove else { return nil }
-            let list = moves + point
-            return Gomoku.isLegal(list) ? list : nil
+        /// The list to send for `fid` making `move`, or nil if they may not.
+        public func moves(with move: String, by fid: String, at now: Int64) -> String? {
+            guard let kind, status(at: now) == .playing, fid == toMove else { return nil }
+            let list = moves + move
+            return kind.rules.isLegal(list) && kind.rules.count(list) == moveCount + 1 ? list : nil
         }
 
         /// Whether `fid` may claim the win because the other player ran out of time.
@@ -175,15 +206,17 @@ public enum SquareGames {
             status(at: now) == .playing && !isPlayer(fid)
         }
 
-        /// Who should play black in a rematch: the loser, or white after a draw. Nil unless ended.
-        public var blackInRematch: String? {
+        /// Who should play first in a rematch: the loser, or second after a draw. Nil unless ended.
+        public var firstInRematch: String? {
             guard status == .ended else { return nil }
-            return winner == nil || winner == black ? white : black
+            return winner == nil || winner == first ? second : first
         }
 
         // MARK: applying
 
         fileprivate mutating func apply(_ content: GameContent, from sender: String, at time: Int64) {
+            // A game's id belongs to the game it was opened for.
+            guard content.kind == kind else { return }
             switch content.op {
             case .challenge:
                 break
@@ -191,8 +224,8 @@ public enum SquareGames {
                 if sender == challenger, status(at: time) == .open { status = .cancelled }
             case .accept:
                 guard canAccept(sender, at: time) else { return }
-                black = blackIs == .accepter ? sender : challenger
-                white = blackIs == .accepter ? challenger : sender
+                first = firstIs == .accepter ? sender : challenger
+                second = firstIs == .accepter ? challenger : sender
                 status = .playing
                 lastTime = time
             case .move:
@@ -201,43 +234,52 @@ public enum SquareGames {
                 }
             case .resign:
                 if status(at: time) == .playing, isPlayer(sender) {
-                    finish(.resign, winner: sender == black ? white : black, at: time)
+                    finish(.resign, winner: sender == first ? second : first, at: time)
                 }
+            case .draw:
+                guard canDraw(sender, at: time), content.n == moveCount else { return }
+                if sender == first { firstOffers = true } else { secondOffers = true }
+                if firstOffers, secondOffers { finish(.agreed, winner: nil, at: time) }
             case .claim:
-                if canClaim(sender, at: time), content.n == Gomoku.count(moves) {
+                if canClaim(sender, at: time), content.n == moveCount {
                     finish(.timeout, winner: sender, at: time)
                 }
             case .support:
                 guard canSupport(sender, at: time) else { return }
-                if content.side == .black {
-                    whiteSupporters.removeAll { $0 == sender }
-                    if !blackSupporters.contains(sender) { blackSupporters.append(sender) }
+                if content.side == .first {
+                    secondSupporters.removeAll { $0 == sender }
+                    if !firstSupporters.contains(sender) { firstSupporters.append(sender) }
                 } else {
-                    blackSupporters.removeAll { $0 == sender }
-                    if !whiteSupporters.contains(sender) { whiteSupporters.append(sender) }
+                    firstSupporters.removeAll { $0 == sender }
+                    if !secondSupporters.contains(sender) { secondSupporters.append(sender) }
                 }
             }
         }
 
         private mutating func applyMove(_ list: String, from sender: String, at time: Int64) {
-            let lastIsBlack = Gomoku.isBlack(Gomoku.count(list) - 1)
-            guard sender == (lastIsBlack ? black : white), !isPast(list),
-                  !(lastIsBlack ? heldBlack : heldWhite).contains(list) else { return }
-            if lastIsBlack {
-                heldBlack = (heldBlack + [list]).suffix(SquareGames.maxHeld)
+            guard let rules = kind?.rules else { return }
+            let byFirst = GameContent.Side.ofMove(rules.count(list) - 1) == .first
+            guard sender == (byFirst ? first : second), !isPast(list),
+                  !(byFirst ? heldFirst : heldSecond).contains(list) else { return }
+            if byFirst {
+                heldFirst = (heldFirst + [list]).suffix(SquareGames.maxHeld)
             } else {
-                heldWhite = (heldWhite + [list]).suffix(SquareGames.maxHeld)
+                heldSecond = (heldSecond + [list]).suffix(SquareGames.maxHeld)
             }
 
-            while status == .playing, let next = nextProven() {
+            while status == .playing, let next = nextProven(rules) {
+                let count = rules.count(next)
+                let several = count > moveCount + 1
+                let firstMoved = GameContent.Side.ofMove(count - 1) == .first
+                // An offer stands until the other player moves.
+                if several || firstMoved { secondOffers = false }
+                if several || !firstMoved { firstOffers = false }
                 moves = next
                 lastTime = time
-                heldBlack = heldBlack.filter { !isPast($0) }
-                heldWhite = heldWhite.filter { !isPast($0) }
-                if !Gomoku.winningLine(moves).isEmpty {
-                    finish(.five, winner: Gomoku.isBlack(Gomoku.count(moves) - 1) ? black : white, at: time)
-                } else if Gomoku.count(moves) == Gomoku.maxMoves {
-                    finish(.full, winner: nil, at: time)
+                heldFirst = heldFirst.filter { !isPast($0) }
+                heldSecond = heldSecond.filter { !isPast($0) }
+                if let result = rules.result(moves) {
+                    finish(result.end, winner: result.winner.map { $0 == .first ? first : second } ?? nil, at: time)
                 }
             }
         }
@@ -248,17 +290,17 @@ public enum SquareGames {
 
         /// A held list whose every new move is signed by the player who made
         /// it: either it adds one move, or the other player signed all of it
-        /// but the last. The shortest such list, then black's, then the oldest.
-        private func nextProven() -> String? {
-            var best: String?
-            for (held, others) in [(heldBlack, heldWhite), (heldWhite, heldBlack)] {
+        /// but the last. The shortest such list, then first's, then the oldest.
+        private func nextProven(_ rules: any BoardGame) -> String? {
+            var best: (list: String, count: Int)?
+            for (held, others) in [(heldFirst, heldSecond), (heldSecond, heldFirst)] {
                 for list in held {
-                    let proven = list.utf8.count == moves.utf8.count + 2
-                        || others.contains(String(list.dropLast(2)))
-                    if proven, best.map({ list.utf8.count < $0.utf8.count }) ?? true { best = list }
+                    let count = rules.count(list)
+                    let proven = count == moveCount + 1 || others.contains(rules.first(count - 1, of: list))
+                    if proven, best.map({ count < $0.count }) ?? true { best = (list, count) }
                 }
             }
-            return best
+            return best?.list
         }
 
         private mutating func finish(_ how: End, winner who: String?, at time: Int64) {

@@ -20,19 +20,19 @@ final class GameVectorTests: XCTestCase {
 
     /// What the vectors say about a game.
     struct Seen: Codable, Equatable {
-        let id: String, status: String, black: String?, white: String?, moves: String, lastTime: Int64
-        let end: String?, winner: String?, line: String
-        let blackSupporters: [String], whiteSupporters: [String], catchingUp: Bool
+        let id: String, status: String, first: String?, second: String?, moves: String, lastTime: Int64
+        let end: String?, winner: String?, line: String, draw: String?
+        let firstSupporters: [String], secondSupporters: [String], catchingUp: Bool
     }
 
     static func run(_ c: Case) -> [Seen] {
         SquareGames.replay(c.items.map {
             .init(dockId: $0.dockId, time: $0.time, sender: $0.sender, messageId: $0.messageId, content: $0.content)
         }).map {
-            Seen(id: $0.id, status: $0.status(at: c.now).rawValue, black: $0.black, white: $0.white,
+            Seen(id: $0.id, status: $0.status(at: c.now).rawValue, first: $0.first, second: $0.second,
                  moves: $0.moves, lastTime: $0.lastTime, end: $0.end?.rawValue, winner: $0.winner,
-                 line: Gomoku.winningLine($0.moves), blackSupporters: $0.blackSupporters,
-                 whiteSupporters: $0.whiteSupporters, catchingUp: $0.isCatchingUp)
+                 line: $0.kind == .gomoku ? Gomoku.winningLine($0.moves) : "", draw: $0.drawOfferedBy, firstSupporters: $0.firstSupporters,
+                 secondSupporters: $0.secondSupporters, catchingUp: $0.isCatchingUp)
         }
     }
 
@@ -53,18 +53,18 @@ final class GameVectorTests: XCTestCase {
         }
         func game() throws -> SquareGames.Game { try XCTUnwrap(SquareGames.replay(items).first { $0.id == id }) }
 
-        add(Self.alice, GameContent.challenge(id, clock: .live))
+        add(Self.alice, GameContent.challenge(.gomoku, id, clock: .live))
         XCTAssertTrue(try game().canAccept(Self.bob, at: 2))
         XCTAssertFalse(try game().canAccept(Self.alice, at: 2))
 
-        add(Self.bob, GameContent.accept(id))
-        add(Self.carol, GameContent.support(id, side: .white))
+        add(Self.bob, GameContent.accept(.gomoku, id))
+        add(Self.carol, GameContent.support(.gomoku, id, side: .second))
         XCTAssertFalse(try game().canSupport(Self.bob, at: 5))
         XCTAssertNil(try game().moves(with: "hh", by: Self.alice, at: 5), "not white's turn")
         XCTAssertNil(try game().moves(with: "hp", by: Self.bob, at: 5), "off the board")
         let moves = try XCTUnwrap(game().moves(with: Gomoku.point(column: 7, row: 7), by: Self.bob, at: 5))
         XCTAssertEqual(moves, "hh")
-        add(Self.bob, GameContent.move(id, moves: moves))
+        add(Self.bob, GameContent.move(.gomoku, id, moves: moves))
 
         XCTAssertEqual(try game().toMove, Self.alice)
         XCTAssertNil(try game().moves(with: "hh", by: Self.alice, at: 6), "occupied")
@@ -74,16 +74,30 @@ final class GameVectorTests: XCTestCase {
         XCTAssertFalse(try game().canClaim(Self.alice, at: late))
 
         items.append(.init(dockId: "z", time: late, sender: Self.bob, messageId: "claim",
-                           content: GameContent.claim(id, n: 1)))
+                           content: GameContent.claim(.gomoku, id, n: 1)))
         XCTAssertEqual(try game().end, .timeout)
         XCTAssertEqual(try game().winner, Self.bob)
-        XCTAssertEqual(try game().blackInRematch, Self.alice)
+        XCTAssertEqual(try game().firstInRematch, Self.alice)
 
-        let rematch = GameContent.parse(GameContent.challenge(
-            GameContent.newGameId(challenger: Self.bob), clock: .slow, to: Self.alice, black: .challenger))
+        XCTAssertEqual(try game().outcome(for: Self.bob), .won)
+        XCTAssertEqual(try game().outcome(for: Self.alice), .lost)
+        XCTAssertEqual(try game().outcome(for: Self.carol), .watched)
+
+        items = Array(items.prefix(2))
+        add(Self.bob, GameContent.draw(.gomoku, id, n: 0))
+        XCTAssertEqual(try game().drawOfferedBy, Self.bob)
+        XCTAssertFalse(try game().canDraw(Self.bob, at: 5))
+        XCTAssertTrue(try game().canDraw(Self.alice, at: 5))
+        add(Self.alice, GameContent.draw(.gomoku, id, n: 0))
+        XCTAssertEqual(try game().end, .agreed)
+        XCTAssertEqual(try game().outcome(for: Self.alice), .drawn)
+        XCTAssertEqual(try game().firstInRematch, Self.alice)
+
+        let rematch = GameContent.parse(GameContent.challenge(.gomoku, 
+            GameContent.newGameId(challenger: Self.bob), clock: .slow, to: Self.alice, first: .challenger))
         XCTAssertEqual(rematch?.to, Self.alice)
-        XCTAssertEqual(rematch?.black, .challenger)
-        XCTAssertEqual(GameContent.parse(GameContent.cancel(id))?.op, .cancel)
-        XCTAssertEqual(GameContent.parse(GameContent.resign(id))?.op, .resign)
+        XCTAssertEqual(rematch?.first, .challenger)
+        XCTAssertEqual(GameContent.parse(GameContent.cancel(.gomoku, id))?.op, .cancel)
+        XCTAssertEqual(GameContent.parse(GameContent.resign(.gomoku, id))?.op, .resign)
     }
 }

@@ -5,21 +5,25 @@ import Foundation
 ///
 /// A position is its move list: two letters per move, column then row, each
 /// `a` to `o`. `"hhihhi"` is three moves.
-public enum Gomoku {
+public struct Gomoku: BoardGame {
 
     public static let size = 15
-    public static let maxMoves = size * size
+    static let mostMoves = size * size
 
     /// Right, down, down-right, up-right: the order in which a winning line is looked for.
     private static let directions = [(1, 0), (0, 1), (1, 1), (1, -1)]
 
-    public static func count(_ moves: String) -> Int {
-        moves.utf8.count / 2
-    }
+    init() {}
 
-    /// Whether move number `index`, from 0, is black's.
-    public static func isBlack(_ index: Int) -> Bool {
-        index % 2 == 0
+    public var maxMoves: Int { Self.mostMoves }
+
+    public func count(_ moves: String) -> Int { moves.utf8.count / 2 }
+
+    public func first(_ n: Int, of moves: String) -> String { String(moves.prefix(2 * n)) }
+
+    public func result(_ moves: String) -> BoardResult? {
+        if !Self.winningLine(moves).isEmpty { return BoardResult(end: .five, winner: .ofMove(count(moves) - 1)) }
+        return count(moves) == Self.mostMoves ? BoardResult(end: .full, winner: nil) : nil
     }
 
     public static func point(column: Int, row: Int) -> String {
@@ -27,18 +31,17 @@ public enum Gomoku {
         return String(decoding: [UInt8(97 + column), UInt8(97 + row)], as: UTF8.self)
     }
 
-    /// Whether `moves` could be a game: at least one move, every point on the
-    /// board and used once, and nobody had won before the last move.
-    public static func isLegal(_ moves: String) -> Bool {
+    /// Every point on the board and used once, and nobody had won before the last move.
+    public func isLegal(_ moves: String) -> Bool {
         let bytes = Array(moves.utf8)
-        guard !bytes.isEmpty, bytes.count % 2 == 0, bytes.count / 2 <= maxMoves else { return false }
-        var board = emptyBoard
+        guard !bytes.isEmpty, bytes.count % 2 == 0, bytes.count / 2 <= Self.mostMoves else { return false }
+        var board = Self.emptyBoard
         let n = bytes.count / 2
         for i in 0..<n {
             let c = Int(bytes[2 * i]) - 97, r = Int(bytes[2 * i + 1]) - 97
-            guard onBoard(c, r), board[c][r] == 0 else { return false }
-            board[c][r] = isBlack(i) ? 1 : 2
-            if i < n - 1, !lineThrough(board, c, r).isEmpty { return false }
+            guard Self.onBoard(c, r), board[c][r] == 0 else { return false }
+            board[c][r] = 1 + i % 2
+            if i < n - 1, !Self.lineThrough(board, c, r).isEmpty { return false }
         }
         return true
     }
@@ -54,7 +57,7 @@ public enum Gomoku {
         for i in 0..<(bytes.count / 2) {
             c = Int(bytes[2 * i]) - 97
             r = Int(bytes[2 * i + 1]) - 97
-            board[c][r] = isBlack(i) ? 1 : 2
+            board[c][r] = 1 + i % 2
         }
         return lineThrough(board, c, r)
     }
@@ -77,7 +80,7 @@ public enum Gomoku {
                 sc += dc
                 sr += dr
             }
-            if count(line) >= 5 { return line }
+            if line.utf8.count >= 2 * 5 { return line }
         }
         return ""
     }

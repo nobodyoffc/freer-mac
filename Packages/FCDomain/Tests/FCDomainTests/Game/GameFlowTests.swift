@@ -82,7 +82,7 @@ final class GameFlowTests: XCTestCase {
         XCTAssertTrue(a.canPlayGames(in: square))
 
         let id = GameContent.newGameId(challenger: a.liveFid)
-        try await play(GameContent.challenge(id, clock: .slow), by: a, seenBy: all)
+        try await play(GameContent.challenge(.gomoku, id, clock: .slow), by: a, seenBy: all)
         // In either order: two drains may each take one.
         XCTAssertEqual(network.keptDays(squareDock).map { $0 ?? 0 }.sorted(), [0, 30],
                        "the challenge outlasts the game; the notice need not")
@@ -94,22 +94,22 @@ final class GameFlowTests: XCTestCase {
         XCTAssertEqual(try a.conversations.get(id: conversationId)?.unreadCount ?? 0, 0)
         XCTAssertNil(a.gameBoard.pending(id))
 
-        try await play(GameContent.accept(id), by: b, seenBy: all)
+        try await play(GameContent.accept(.gomoku, id), by: b, seenBy: all)
         XCTAssertEqual(network.keptDays(squareDock).last, 30)
         XCTAssertEqual(b.gamesAwaitingMe().map(\.game.id), [id])
         for s in all { try s.chat.markRead(conversationId) }
 
-        try await play(GameContent.support(id, side: .black), by: c, seenBy: all)
+        try await play(GameContent.support(.gomoku, id, side: .first), by: c, seenBy: all)
         var moves = ""
         for (i, point) in ["hh", "aa", "hi", "ab", "hj", "ac", "hk", "ad", "hl"].enumerated() {
             moves += point
-            try await play(GameContent.move(id, moves: moves), by: i % 2 == 0 ? b : a, seenBy: all)
+            try await play(GameContent.move(.gomoku, id, moves: moves), by: i % 2 == 0 ? b : a, seenBy: all)
         }
         for s in all {
             let game = try XCTUnwrap(s.gameBoard.game(id, in: square))
             XCTAssertEqual(game.end, .five)
             XCTAssertEqual(game.winner, b.liveFid)
-            XCTAssertEqual(game.blackSupporters, [c.liveFid])
+            XCTAssertEqual(game.firstSupporters, [c.liveFid])
             XCTAssertEqual(try rows(s).count, 1, "moves are never rows")
         }
         XCTAssertEqual(try c.conversations.get(id: conversationId)?.unreadCount, 0, "a watcher is told of no move")
@@ -148,17 +148,17 @@ final class GameFlowTests: XCTestCase {
         for s in [a, b] { try await hold(s, owner: a, members: [a, b], key: key) }
         XCTAssertTrue(b.canPlayGames(in: room))
         let id = GameContent.newGameId(challenger: a.liveFid)
-        try await play(GameContent.challenge(id, clock: .slow), by: a, seenBy: [a, b], in: room)
+        try await play(GameContent.challenge(.gomoku, id, clock: .slow), by: a, seenBy: [a, b], in: room)
         XCTAssertEqual(network.keptDays(roomDock).map { $0 ?? 0 }.sorted(), [0, 30])
         for wire in network.payloads(roomDock) {
             let m = try ImMessage.fromWireBytes(wire)
             XCTAssertTrue(m.isSealed, "\(String(describing: m.contentType)) went out in the clear")
         }
         for s in [a, b] { XCTAssertEqual(try cards(s), [.game], "one card, and no notice") }
-        try await play(GameContent.accept(id), by: b, seenBy: [a, b], in: room)
+        try await play(GameContent.accept(.gomoku, id), by: b, seenBy: [a, b], in: room)
         XCTAssertEqual(network.keptDays(roomDock).last, 30)
         XCTAssertEqual(b.gamesAwaitingMe().map(\.chat.targetId), [roomId])
-        try await play(GameContent.move(id, moves: "hh"), by: b, seenBy: [a, b], in: room)
+        try await play(GameContent.move(.gomoku, id, moves: "hh"), by: b, seenBy: [a, b], in: room)
         for s in [a, b] { XCTAssertEqual(s.gameBoard.game(id, in: room)?.moves, "hh") }
         XCTAssertNil(a.gameBoard.game(id, in: GameChat(.square, roomId)), "a Room's games are not a Square's")
         a.forgetGames(of: try XCTUnwrap(a.conversations.get(id: room.conversationId)))
@@ -176,9 +176,9 @@ final class GameFlowTests: XCTestCase {
         try await hold(stale, owner: a, members: [a, stale], key: key)
 
         let id = GameContent.newGameId(challenger: a.liveFid)
-        try await play(GameContent.challenge(id, clock: .slow), by: a, seenBy: all, in: room)
-        try await play(GameContent.accept(id), by: b, seenBy: all, in: room)
-        try await play(GameContent.move(id, moves: "hh"), by: b, seenBy: all, in: room)
+        try await play(GameContent.challenge(.gomoku, id, clock: .slow), by: a, seenBy: all, in: room)
+        try await play(GameContent.accept(.gomoku, id), by: b, seenBy: all, in: room)
+        try await play(GameContent.move(.gomoku, id, moves: "hh"), by: b, seenBy: all, in: room)
 
         XCTAssertNil(late.gameBoard.game(id, in: room))
         XCTAssertEqual(late.heldGameKeyVersions(inRoom: roomId), [1, 1, 1])
@@ -213,7 +213,7 @@ final class GameFlowTests: XCTestCase {
         XCTAssertFalse(again)
 
         let chat = GameChat(.room, id), game = GameContent.newGameId(challenger: guest.liveFid)
-        try await play(GameContent.challenge(game, clock: .slow), by: guest, seenBy: [guest], in: chat)
+        try await play(GameContent.challenge(.gomoku, game, clock: .slow), by: guest, seenBy: [guest], in: chat)
         XCTAssertNil(guest.gameBoard.pending(game), "no longer Sending…")
         XCTAssertEqual(guest.gameBoard.game(game, in: chat)?.status, .open)
     }
@@ -223,7 +223,7 @@ final class GameFlowTests: XCTestCase {
         for s in [a, b] { try await hold(s, owner: a, members: [a, b], key: key) }
         let id = GameContent.newGameId(challenger: a.liveFid)
         var m = ImMessage.make(type: .room, from: a.liveFid, to: roomId, contentType: .game).named()
-        m.content = GameContent.challenge(id, clock: .live)
+        m.content = GameContent.challenge(.gomoku, id, clock: .live)
         XCTAssertEqual(try b.gameHooks.take(m, "d1", 1), .done)
         XCTAssertNil(b.gameBoard.game(id, in: room))
         try a.symkeys.seal(&m, for: roomId)
@@ -249,10 +249,10 @@ final class GameFlowTests: XCTestCase {
         let a = try await session(0xA1), b = try await session(0xB2)
         try await join([a, b])
         let id = GameContent.newGameId(challenger: a.liveFid)
-        try await play(GameContent.challenge(id, clock: .live), by: a, seenBy: [a, b])
-        try await play(GameContent.accept(id), by: b, seenBy: [a, b])
+        try await play(GameContent.challenge(.gomoku, id, clock: .live), by: a, seenBy: [a, b])
+        try await play(GameContent.accept(.gomoku, id), by: b, seenBy: [a, b])
         a.gameBoard.activeChat = square
-        try await play(GameContent.move(id, moves: "hh"), by: b, seenBy: [a, b])
+        try await play(GameContent.move(.gomoku, id, moves: "hh"), by: b, seenBy: [a, b])
         XCTAssertEqual(a.gamesAwaitingMe().count, 1)
         XCTAssertEqual(try a.conversations.get(id: conversationId)?.unreadCount ?? 0, 0)
     }
@@ -263,7 +263,7 @@ final class GameFlowTests: XCTestCase {
         let a = try await session(0xA1), b = try await session(0xB2)
         try await join([a, b])
         let id = GameContent.newGameId(challenger: a.liveFid)
-        try await play(GameContent.challenge(id, clock: .live), by: a, seenBy: [])
+        try await play(GameContent.challenge(.gomoku, id, clock: .live), by: a, seenBy: [])
         // The same signed items, planted on the DOCK Bob reads his own mail from.
         let other = "7f6e5d4c" + String(repeating: "0", count: 56)
         try b.squares.upsert(Square(
@@ -288,18 +288,18 @@ final class GameFlowTests: XCTestCase {
         XCTAssertFalse(b.canPlayGames(in: GameChat(.square, "0" + squareId.dropFirst())), "a Square it is not in")
         let id = GameContent.newGameId(challenger: a.liveFid)
         network.squares[squareId] = [a.liveFid, b.liveFid]
-        try await play(GameContent.challenge(id, clock: .live), by: a, seenBy: [a, b, stranger])
-        try await play(GameContent.accept(id), by: stranger, seenBy: [a, b])
+        try await play(GameContent.challenge(.gomoku, id, clock: .live), by: a, seenBy: [a, b, stranger])
+        try await play(GameContent.accept(.gomoku, id), by: stranger, seenBy: [a, b])
         XCTAssertEqual(a.gameBoard.game(id, in: square)?.status, .open)
-        try await play(GameContent.accept(id), by: b, seenBy: [a])
-        XCTAssertEqual(a.gameBoard.game(id, in: square)?.black, b.liveFid)
+        try await play(GameContent.accept(.gomoku, id), by: b, seenBy: [a])
+        XCTAssertEqual(a.gameBoard.game(id, in: square)?.first, b.liveFid)
     }
 
     func testOneActAtATimeUntilItReturnsOrFails() async throws {
         let a = try await session(0xA1)
         let board = a.gameBoard
         let id = GameContent.newGameId(challenger: a.liveFid)
-        let accept = try XCTUnwrap(GameContent.parse(GameContent.accept(id)))
+        let accept = try XCTUnwrap(GameContent.parse(GameContent.accept(.gomoku, id)))
         XCTAssertTrue(board.sending(accept, messageId: "m1", in: square, now: 1))
         XCTAssertFalse(board.sending(accept, messageId: "m2", in: square, now: 1))
         board.failed(messageId: "other")
@@ -308,7 +308,7 @@ final class GameFlowTests: XCTestCase {
         board.failed(messageId: "m1")
         XCTAssertNil(board.pending(id))
         XCTAssertTrue(board.isUnsent(id), "and the user is told")
-        _ = try board.note(.init(dockId: "d", time: 2, sender: a.liveFid, messageId: "m1", content: GameContent.accept(id)),
+        _ = try board.note(.init(dockId: "d", time: 2, sender: a.liveFid, messageId: "m1", content: GameContent.accept(.gomoku, id)),
                            in: square, now: 2)
         XCTAssertFalse(board.isUnsent(id), "it had arrived after all")
         XCTAssertTrue(board.sending(accept, messageId: "m3", in: square, now: 3))
@@ -326,14 +326,14 @@ final class GameFlowTests: XCTestCase {
         func item(_ t: Int64, _ sender: String, _ json: String) -> SquareGames.Item {
             .init(dockId: "d\(t)", time: t, sender: sender, messageId: "m\(t)", content: json)
         }
-        let first = item(3, a, GameContent.challenge(one, clock: .live))
+        let first = item(3, a, GameContent.challenge(.gomoku, one, clock: .live))
         XCTAssertEqual(try board.note(item(1, a, "nonsense"), in: square, now: 1), .ignored)
-        XCTAssertEqual(try board.note(item(2, b, GameContent.challenge(one, clock: .live)), in: square, now: 2), .changed)
+        XCTAssertEqual(try board.note(item(2, b, GameContent.challenge(.gomoku, one, clock: .live)), in: square, now: 2), .changed)
         XCTAssertNil(board.game(one, in: square), "not its own game id")
         XCTAssertEqual(try board.note(first, in: square, now: 3), .opened)
         XCTAssertEqual(try board.note(first, in: square, now: 3), .ignored)
         XCTAssertEqual(board.game(one, in: square)?.status, .open)
-        _ = try board.note(item(4, a, GameContent.challenge(two, clock: .live)), in: square, now: 4)
+        _ = try board.note(item(4, a, GameContent.challenge(.gomoku, two, clock: .live)), in: square, now: 4)
         XCTAssertEqual(board.game(one, in: square)?.status, .replaced)
         XCTAssertEqual(board.game(two, in: square)?.status, .open)
     }
@@ -348,14 +348,14 @@ final class GameFlowTests: XCTestCase {
                                in: square, now: t)
         }
         func ids(_ now: Int64) -> [String] { board.running(in: square, now: now).map(\.id) }
-        try note(1, a, GameContent.challenge(g1, clock: .live))
-        try note(2, b, GameContent.accept(g1))
-        try note(3, a, GameContent.challenge(g2, clock: .live))
-        try note(4, b, GameContent.challenge(g3, clock: .slow))
+        try note(1, a, GameContent.challenge(.gomoku, g1, clock: .live))
+        try note(2, b, GameContent.accept(.gomoku, g1))
+        try note(3, a, GameContent.challenge(.gomoku, g2, clock: .live))
+        try note(4, b, GameContent.challenge(.gomoku, g3, clock: .slow))
         XCTAssertEqual(ids(5), [g1, g3, g2])
-        try note(6, a, GameContent.accept(g3))
+        try note(6, a, GameContent.accept(.gomoku, g3))
         XCTAssertEqual(ids(7), [g3, g1, g2], "the latest active first")
-        try note(8, b, GameContent.resign(g1))
+        try note(8, b, GameContent.resign(.gomoku, g1))
         XCTAssertEqual(ids(9), [g3, g2])
         XCTAssertEqual(ids(3 + GameContent.Clock.live.acceptMs + 1), [g3], "nobody accepted in time")
     }
@@ -365,8 +365,8 @@ final class GameFlowTests: XCTestCase {
         let board = GameBoard(kv: try EncryptedKVStore(databasePath: baseDir.appendingPathComponent("u.db").path,
                                                        vaultKey: Data(repeating: 7, count: 32)))
         let a = "FEk41Kqjar45fLDriztUDTUkdki7mmcjWK", id = a + ".00000000000000a1"
-        let chess = GameContent.challenge(id, clock: .live).replacingOccurrences(of: "gomoku", with: "chess")
-        XCTAssertEqual(try board.note(.init(dockId: "d", time: 1, sender: a, messageId: "m", content: chess),
+        let unknown = GameContent.challenge(.gomoku, id, clock: .live).replacingOccurrences(of: "gomoku", with: "checkers")
+        XCTAssertEqual(try board.note(.init(dockId: "d", time: 1, sender: a, messageId: "m", content: unknown),
                                       in: square, now: 1), .opened)
         XCTAssertEqual(board.game(id, in: square)?.status, .unsupported)
         XCTAssertTrue(board.running(in: square, now: 2).isEmpty)

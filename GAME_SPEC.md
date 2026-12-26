@@ -1,10 +1,10 @@
 # Games — cross-client spec
 
-Small turn-based games played live in a Square or a Room. The first is **Gomoku**. Two
-members play; every other member can watch, chat and show support for a side.
+Small turn-based games played live in a Square or a Room. They are **Gomoku**,
+**Chess** and **Xiangqi** (Chinese chess). Two members play; every other member can watch, chat and show support for a side.
 
-Status: **built on all three platforms, for Squares and Rooms. Squares are tested;
-a Room game across the three platforms is still to be tried.** Nothing is
+Status: **Gomoku works on all three platforms, in Squares and Rooms. Chess and
+Xiangqi are built on Android and still to be ported to Mac and iOS.** Nothing is
 released, so the format may still change. "The chat" below means the Square or
 Room a game is played in. The same file is kept in both repositories —
 `FreerForMac/GAME_SPEC.md` and `Freer/docs/GAME_SPEC.md` — so change both
@@ -24,8 +24,11 @@ together.
 - **Games page:** *Games* in the chat's attachment menu (a button beside the message box on the Mac). It lists the games this app can start, each with its clocks: one tap posts the challenge. Below are the games being played in this chat, then the challenges still open, the latest active first; a tap opens one. A new game gets an entry here, not one of its own in the menu.
 - **Card:** one card per game, updated in place. It shows the board, both avatars and CIDs, whose move it is, the time left and the supporters of each side. Moves and support are never chat rows.
 - **Board screen:** tap the card for the full board with the chat below it. Spectators can tap a side to support it.
-- **Placing a stone:** tap to preview, then confirm, since there is no undo. The stone looks "sending" until the DOCK has returned it (§4).
+- **Moving:** in Gomoku, tap a point to preview the stone; in Chess and Xiangqi, tap a piece, which shows where it may go, then its square. A pawn's last step asks what it becomes. Then confirm, since there is no undo. *Resign* is the leftmost button and the move button the rightmost, in every game. The move looks "sending" until the DOCK has returned it (§4).
+- **Sides:** the second player sees a Chess or Xiangqi board from their own side; everyone else from the first player's. The last move and a king in check are marked.
+- **Draw:** a player can offer one, and the other can agree. An offer shows on the card and the board, without a notification.
 - **End:** the card shows the winner and how the game ended, with **Replay** and **Rematch**.
+- **The result** also fills the game's screen for 5 seconds, or until a tap: confetti for a win, grey for a loss or a resignation, blue for a draw, and the winner's name for a spectator. It is shown as the game ends, or when a player next opens a game that ended in the last 24 hours.
 - **Unread and notifications:** members are notified only of a new challenge, not of results. The two players are also told when it becomes their turn. Nothing else.
 - **Nobody FIDs:** the app offers them no play or support button, since anyone can sign as them.
 
@@ -35,30 +38,38 @@ A new `ContentType`, **`GAME`, ordinal 22**, appended after `CALL` on every plat
 
 | Field | In | Meaning |
 |---|---|---|
-| `game` | all | `"gomoku"` |
+| `game` | all | `"gomoku"`, `"chess"` or `"xiangqi"` |
 | `v` | all | Rules version, `1` |
 | `op` | all | See below |
 | `gameId` | all | `<challenger FID>.<16 random hex>` |
 
 | `op` | Sent by | Extra fields | Meaning |
 |---|---|---|---|
-| `CHALLENGE` | any member | `clock`: `LIVE` or `SLOW`; `to` (optional FID); `black` (optional): `ACCEPTER` (default) or `CHALLENGER` | Opens a game. With `to`, only that FID can accept. |
+| `CHALLENGE` | any member | `clock`: `LIVE` or `SLOW`; `to` (optional FID); `first` (optional): `ACCEPTER` (default) or `CHALLENGER` | Opens a game. With `to`, only that FID can accept. |
 | `CANCEL` | challenger | — | Withdraws a challenge nobody has accepted. |
 | `ACCEPT` | another member | — | Starts the game. |
 | `MOVE` | player to move | `moves` | The **whole** move list, ending with the new move. |
 | `RESIGN` | either player | — | The other player wins. |
+| `DRAW` | either player | `n`: moves played so far | Offers a draw, or agrees to the one offered. |
 | `CLAIM` | player waiting | `n`: moves played so far | Wins because the other player ran out of time. |
-| `SUPPORT` | non-player | `side`: `BLACK` or `WHITE` | Shows support. |
+| `SUPPORT` | non-player | `side`: `FIRST` or `SECOND` | Shows support. |
 
-`moves` has two letters per move, column then row, each `a` to `o`: `"hhihhi"` is three moves. The longest possible list is 450 bytes.
+The **first** player moves first: black in Gomoku, white in Chess, red in Xiangqi.
 
+`moves` is written the way each game needs:
+
+- **Gomoku:** two letters per move, column then row, each `a` to `o`: `"hhihhi"` is three moves.
+- **Chess:** the square left, then the square reached: `"e2e4e7e5"`. Castling is the king's own step (`e1g1`). A promotion adds `Q`, `R`, `B` or `N`, always upper case, since a small `b` could be the next move's file: `"e7e8Q"`.
+- **Xiangqi:** the same, with files `a` to `i` from Red's left and ranks `0` to `9` from Red's side: `"h2e2h9g7"`.
+
+- A message whose `game` is not the one its `gameId` was opened for is ignored.
 - A `CHALLENGE` whose `gameId` does not begin with its verified sender's FID is ignored, so nobody can take over another player's game.
 - `EDIT` and `DELETE` never apply to a `GAME` message.
-- A message is ignored if its content is over 2048 bytes of UTF-8 or not valid JSON, or if a field listed here has the wrong type or an unknown value. An empty `to` counts as absent; a `to` naming the challenger is invalid.
+- A message is ignored if its content is over 4096 bytes of UTF-8 or not valid JSON, or if a field listed here has the wrong type or an unknown value. An empty `to` counts as absent; a `to` naming the challenger is invalid.
 - Content is also refused if it has a control character, a backslash, a trailing comma, the same field name twice (at any level), more than 8 levels of nesting, a number that is not a whole number from 0 of up to 15 digits, or anything before `{` or after `}`. JSON libraries disagree about these, and a hostile member could otherwise show different games to different apps.
 - An unknown `op` is ignored. For an unknown `game` or `v`, a `CHALLENGE` shows a card saying "Update Freer to see this game", without naming a game. A new game must therefore keep the content rules above and the fields `game`, `v`, `op` and `gameId`.
 
-**Older apps** silently drop unknown content types. With each `CHALLENGE` the app therefore also posts a `TEXT` whose `threadId` is the `gameId`: "I opened a Gomoku game. Update Freer to play or watch." Apps that know `GAME` hide that text. Remove this once most users have updated.
+**Older apps** silently drop unknown content types. With each `CHALLENGE` the app therefore also posts a `TEXT` whose `threadId` is the `gameId`: "I opened a game of Chess. Update Freer to play or watch." Apps that know `GAME` hide that text. Remove this once most users have updated.
 
 ## 4. Order and time
 
@@ -92,13 +103,35 @@ All apps must reach the same state from the same items. A message that breaks a 
 4. The first valid `ACCEPT` or `CANCEL` decides. The challenger cannot accept.
 
 **Playing**
-1. The board is 15×15. Black moves first. Five **or more** in a row, in any direction, wins. No forbidden moves. A full board is a draw.
-2. A `MOVE` must come from the player whose turn its last move is, and that move must be on an empty point.
+1. The rules of each game are below.
+2. A `MOVE` must come from the player whose turn its last move is, and every move in it must be allowed.
 3. Its list must begin with every move already accepted. The first valid message for a move number stands.
 4. **A move counts only once its own player has signed it.** A list that is ahead by more than one move is held, not shown. It is accepted when the other player has signed the same list up to the move before, whichever of the two arrives first. Otherwise a player could sign a list with invented moves for the opponent. While a list is held the card says it is catching up. An app keeps the 8 newest held lists of each player.
 5. The app works out a win or draw from the board. There is no "I won" message.
 
 The last move message of each player together prove all the moves, even after older ones have expired. The `CHALLENGE` and `ACCEPT` are still needed to know who plays which colour, so in a `SLOW` game the app SHOULD store those two for 30 days if the DOCK allows it. Without them the game is not shown.
+
+**Gomoku.** The board is 15×15. Five **or more** in a row, in any direction, wins. No forbidden moves. A full board is a draw.
+
+**Chess.** The usual rules, with castling, taking in passing and promotion. The app itself declares these draws, and nobody has to claim them:
+
+- the player to move has no legal move and is not in check;
+- neither side can win: bare kings, one knight more, or only bishops that all stand on one colour;
+- the same position for the third time: the same pieces on the same squares, the same player to move, the same castling rights, and the same pawn that can legally be taken in passing;
+- 100 moves in a row, counting both players', without a capture or a pawn move.
+
+**Xiangqi.** The usual rules: the generals may not face each other, a horse or an elephant can be blocked, soldiers move sideways once over the river. A player who cannot move loses, in check or not. The app declares a draw when:
+
+- no chariot, horse, cannon or soldier is left;
+- the same position comes for the third time. But if one player, and only one, gave check with every move since that position first came, that player loses. Chasing a piece without end is not forbidden: it is a draw;
+- 120 moves in a row, counting both players', pass without a capture.
+
+**Both.** A game of 800 moves, counting both players', is a draw, so that a list always fits in a message. If several of these apply at once, the first in this order counts: no legal move, too few pieces, repetition, no progress, 800 moves.
+
+**Draw offers**
+1. A `DRAW` counts if its `n` matches the position. The offer stands until the other player moves; one's own move does not end it.
+2. When both players' offers stand, the game is a draw.
+3. An offer does not change the clock.
 
 **Clock**
 1. `LIVE` allows 2 minutes a move, `SLOW` 24 hours. It counts from the item before: the item that completed the previous move, or the `ACCEPT`.
@@ -112,7 +145,7 @@ The last move message of each player together prove all the moves, even after ol
 2. A supporter's latest choice counts, and one FID counts once. CD, weight and reputation make no difference.
 3. The card shows the supporters' avatars and a count for each side. When the game ends the count freezes. Nothing is recorded about who "guessed right".
 
-**Rematch** posts a new `CHALLENGE` with `to` set to the opponent and `black` set so that the loser plays black. After a draw, the colours swap.
+**Rematch** posts a new `CHALLENGE` with `to` set to the opponent and `first` set so that the loser moves first. After a draw, the sides swap.
 
 ## 6. Cost and speed
 
@@ -123,8 +156,9 @@ The last move message of each player together prove all the moves, even after ol
 
 ## 7. Code
 
-- **Rules engine:** a pure function from one chat's items to its games, with no UI, network or clock. Java: `FC-AJDK/.../game/` (`Gomoku`, `GameContent`, `SquareGames`). Swift: `Packages/FCDomain/.../Game/`, the same three. The caller drops non-members' messages first.
-- **Shared test vectors** (`gameVectors.json`, the same file in both repositories) are the main safeguard. They cover wins in every direction, six in a row, a full board, two accepts, conflicting moves, gaps, replays, late moves, early claims, changed support and a forged `gameId`.
+- **Rules engine:** a pure function from one chat's items to its games, with no UI, network or clock. Java: `FC-AJDK/.../game/` (`GameContent`, `SquareGames`; `GameKind` with the rules of each game: `Gomoku`, and `Chess` and `Xiangqi` on a shared `PieceGame`). Swift: `Packages/FCDomain/.../Game/`, the same. The caller drops non-members' messages first.
+- **Shared test vectors** (`gameVectors.json`, the same file in both repositories) are the main safeguard. They cover wins in every direction, six in a row, a full board, two accepts, conflicting moves, gaps, replays, late moves, early claims, changed support, draw offers and a forged `gameId`.
+- **Rules of Chess and Xiangqi** (`gameRules.json`, also in both): the published numbers of move sequences from 18 positions, and 58 whole games with their ends. The Chess ones were judged by `python-chess`, not by this code.
 - **Avatars** are the existing FID avatars, unchanged. Black and white stones stay plain, because an avatar is unreadable at that size.
 - **Chat key:** apps file games by type and id together. A Room's id is chosen by its creator, so it must never be taken for a Square's.
 - Apps: Android `app/…/freer/game/` (`HeldGames` keeps what a Room's key or list is missing for); Mac and iOS share `FCDomain/Game/` (`GameBoard`, `HeldGames`, `ActiveSession+Games`) and hold the same `GameViews.swift`.
@@ -138,9 +172,10 @@ The last move message of each player together prove all the moves, even after ol
 4. Test one game across all three platforms, with a spectator on each and one on an older version.
 5. Protocol documents: `GAME` in FIMP0, the allowed list in FIMP3 §4.2, and a new FIMP document for games.
 6. Rooms on Android. Done 2026-12-26, tried by one person with two FIDs.
-7. Rooms on Mac and iOS. Done 2026-12-26, to be tried.
-8. Test a Room game across all three, with a member who gets the key late.
-9. Chess and Xiangqi: draw offers, longer moves, a Red side.
-10. Release all three together.
+7. Rooms on Mac and iOS. Done 2026-12-26, tried on all three.
+8. Chess and Xiangqi with draw offers on Android. Built 2026-12-26, to be tried.
+9. The same on Mac and iOS.
+10. Test a game of each across all three.
+11. Release all three together.
 
 **Later:** avatar effects (glow for CD, age ring for birth height, win and loss animations) and games in P2P.

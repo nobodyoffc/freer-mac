@@ -6,7 +6,7 @@ import Foundation
 public struct GameContent: Equatable, Sendable {
 
     public enum Op: String, Sendable {
-        case challenge = "CHALLENGE", cancel = "CANCEL", accept = "ACCEPT", move = "MOVE"
+        case challenge = "CHALLENGE", cancel = "CANCEL", accept = "ACCEPT", move = "MOVE", draw = "DRAW"
         case resign = "RESIGN", claim = "CLAIM", support = "SUPPORT"
     }
 
@@ -19,35 +19,36 @@ public struct GameContent: Equatable, Sendable {
         public var moveMs: Int64 { self == .live ? 2 * 60_000 : 24 * 3_600_000 }
     }
 
-    public enum Side: String, Sendable { case black = "BLACK", white = "WHITE" }
+    /// Who moves first: black in Gomoku, white in Chess, red in Xiangqi.
+    public enum Side: String, Sendable { case first = "FIRST", second = "SECOND" }
 
-    public enum BlackIs: String, Sendable { case accepter = "ACCEPTER", challenger = "CHALLENGER" }
+    public enum FirstIs: String, Sendable { case accepter = "ACCEPTER", challenger = "CHALLENGER" }
 
-    public static let gomoku = "gomoku"
     public static let version = 1
-    public static let maxBytes = 2048
+    public static let maxBytes = 4096
 
     public let op: Op
     public let gameId: String
-    /// False for a challenge to a game or rules version this app does not
+    /// Nil for a challenge to a game or rules version this app does not
     /// know; only `op` and `gameId` are then read.
-    public var supported = true
+    public var kind: GameKind?
     /// CHALLENGE.
     public var clock: Clock?
     /// CHALLENGE: the only FID that may accept, or nil for anyone.
     public var to: String?
     /// CHALLENGE.
-    public var black: BlackIs?
+    public var first: FirstIs?
     /// MOVE: the whole legal move list.
     public var moves: String?
-    /// CLAIM: how many moves had been played.
+    /// CLAIM and DRAW: how many moves had been played.
     public var n: Int?
     /// SUPPORT.
     public var side: Side?
 
-    private init(op: Op, gameId: String) {
+    private init(op: Op, gameId: String, kind: GameKind?) {
         self.op = op
         self.gameId = gameId
+        self.kind = kind
     }
 
     /// The FID that opened the game.
@@ -63,35 +64,44 @@ public struct GameContent: Equatable, Sendable {
 
     // MARK: - writing
 
-    public static func challenge(_ gameId: String, clock: Clock, to: String? = nil, black: BlackIs? = nil) -> String {
-        var wire = Wire(op: .challenge, gameId: gameId)
+    public static func challenge(
+        _ kind: GameKind, _ gameId: String, clock: Clock, to: String? = nil, first: FirstIs? = nil
+    ) -> String {
+        var wire = Wire(kind, .challenge, gameId)
         wire.clock = clock.rawValue
         wire.to = to?.isEmpty == true ? nil : to
-        wire.black = black?.rawValue
+        wire.first = first?.rawValue
         return wire.json
     }
 
-    public static func cancel(_ gameId: String) -> String { Wire(op: .cancel, gameId: gameId).json }
+    public static func cancel(_ kind: GameKind, _ gameId: String) -> String { Wire(kind, .cancel, gameId).json }
 
-    public static func accept(_ gameId: String) -> String { Wire(op: .accept, gameId: gameId).json }
+    public static func accept(_ kind: GameKind, _ gameId: String) -> String { Wire(kind, .accept, gameId).json }
 
     /// `moves` is the whole list, ending with the new move.
-    public static func move(_ gameId: String, moves: String) -> String {
-        var wire = Wire(op: .move, gameId: gameId)
+    public static func move(_ kind: GameKind, _ gameId: String, moves: String) -> String {
+        var wire = Wire(kind, .move, gameId)
         wire.moves = moves
         return wire.json
     }
 
-    public static func resign(_ gameId: String) -> String { Wire(op: .resign, gameId: gameId).json }
-
-    public static func claim(_ gameId: String, n: Int) -> String {
-        var wire = Wire(op: .claim, gameId: gameId)
+    /// Offers a draw, or agrees to the one offered.
+    public static func draw(_ kind: GameKind, _ gameId: String, n: Int) -> String {
+        var wire = Wire(kind, .draw, gameId)
         wire.n = n
         return wire.json
     }
 
-    public static func support(_ gameId: String, side: Side) -> String {
-        var wire = Wire(op: .support, gameId: gameId)
+    public static func resign(_ kind: GameKind, _ gameId: String) -> String { Wire(kind, .resign, gameId).json }
+
+    public static func claim(_ kind: GameKind, _ gameId: String, n: Int) -> String {
+        var wire = Wire(kind, .claim, gameId)
+        wire.n = n
+        return wire.json
+    }
+
+    public static func support(_ kind: GameKind, _ gameId: String, side: Side) -> String {
+        var wire = Wire(kind, .support, gameId)
         wire.side = side.rawValue
         return wire.json
     }
@@ -106,26 +116,24 @@ public struct GameContent: Equatable, Sendable {
         // The head first: another game's or version's fields may have other types.
         guard let head = try? decoder.decode(Head.self, from: data),
               let op = Op(rawValue: head.op), isGameId(head.gameId) else { return nil }
-        var content = GameContent(op: op, gameId: head.gameId)
-        guard head.game == gomoku, head.v == version else {
-            content.supported = false
-            return op == .challenge ? content : nil
-        }
+        let known = head.v == version ? GameKind(rawValue: head.game) : nil
+        var content = GameContent(op: op, gameId: head.gameId, kind: known)
+        guard let kind = known else { return op == .challenge ? content : nil }
         guard let wire = try? decoder.decode(Wire.self, from: data) else { return nil }
 
         switch op {
         case .challenge:
             guard let clock = wire.clock.flatMap(Clock.init(rawValue:)) else { return nil }
-            let black = wire.black == nil ? BlackIs.accepter : wire.black.flatMap(BlackIs.init(rawValue:))
-            guard let black, wire.to != challenger(of: head.gameId) else { return nil }
+            let first = wire.first == nil ? FirstIs.accepter : wire.first.flatMap(FirstIs.init(rawValue:))
+            guard let first, wire.to != challenger(of: head.gameId) else { return nil }
             content.clock = clock
-            content.black = black
+            content.first = first
             content.to = wire.to?.isEmpty == true ? nil : wire.to
         case .move:
-            guard let moves = wire.moves, Gomoku.isLegal(moves) else { return nil }
+            guard let moves = wire.moves, kind.rules.isLegal(moves) else { return nil }
             content.moves = moves
-        case .claim:
-            guard let n = wire.n, (0...Gomoku.maxMoves).contains(n) else { return nil }
+        case .claim, .draw:
+            guard let n = wire.n, (0...kind.rules.maxMoves).contains(n) else { return nil }
             content.n = n
         case .support:
             guard let side = wire.side.flatMap(Side.init(rawValue:)) else { return nil }
@@ -211,18 +219,19 @@ public struct GameContent: Equatable, Sendable {
     }
 
     private struct Wire: Codable {
-        var game = GameContent.gomoku
+        var game: String
         var v = GameContent.version
         var op: String
         var gameId: String
         var clock: String?
         var to: String?
-        var black: String?
+        var first: String?
         var moves: String?
         var n: Int?
         var side: String?
 
-        init(op: Op, gameId: String) {
+        init(_ kind: GameKind, _ op: Op, _ gameId: String) {
+            game = kind.rawValue
             self.op = op.rawValue
             self.gameId = gameId
         }

@@ -1235,8 +1235,8 @@ struct ChatView: View {
     private var myMovesBanner: some View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(myMovesHere, id: \.game.id) { due in
-                let black = GameText.name(due.game.black, me: session.liveFid, names: names)
-                let white = GameText.name(due.game.white, me: session.liveFid, names: names)
+                let first = GameText.name(due.game.first, me: session.liveFid, names: names)
+                let second = GameText.name(due.game.second, me: session.liveFid, names: names)
                 Button {
                     selection[mode] = due.chat.id
                     openGame = GameRef(chat: GameChat(due.chat.type, due.chat.targetId), gameId: due.game.id)
@@ -1244,7 +1244,7 @@ struct ChatView: View {
                     HStack(spacing: 8) {
                         Image(systemName: "checkerboard.rectangle")
                             .foregroundStyle(style.tint)
-                        Text("Your move: \(black) vs \(white), in \(ChatFormat.title(of: due.chat))")
+                        Text("Your move: \(first) vs \(second), in \(ChatFormat.title(of: due.chat))")
                             .multilineTextAlignment(.leading)
                         Spacer()
                         Image(systemName: "chevron.right")
@@ -1263,11 +1263,11 @@ struct ChatView: View {
     }
 
     /// Challenge the open chat to a game.
-    private func startGame(_ clock: GameContent.Clock, in conversation: Conversation) {
+    private func startGame(_ kind: GameKind, _ clock: GameContent.Clock, in conversation: Conversation) {
         sendError = nil
         do {
             try session.sendGame(
-                GameContent.challenge(GameContent.newGameId(challenger: session.liveFid), clock: clock),
+                GameContent.challenge(kind, GameContent.newGameId(challenger: session.liveFid), clock: clock),
                 in: GameChat(conversation.type, conversation.targetId)
             )
         } catch {

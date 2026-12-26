@@ -10,7 +10,9 @@ public extension ActiveSession {
     static let slowGameKeepDays = 30
 
     /// Sent beside a challenge for apps that do not know games, which hide it if they do.
-    static let gameNotice = "I opened a Gomoku game. Update Freer to play or watch."
+    static func gameNotice(_ kind: GameKind?) -> String {
+        "I opened a game of \(kind?.rawValue.capitalized ?? "Freer"). Update Freer to play or watch."
+    }
 
     /// Whether the live FID can send to a chat now, as its chat's composer decides.
     func canTalk(in chat: GameChat) -> Bool {
@@ -42,7 +44,7 @@ public extension ActiveSession {
                     throw ChatService.Failure.noSuchConversation(conversationId)
                 }
                 _ = try self.chat.send(message, in: conversation, as: liveFid, now: now)
-                var notice = ImMessage.text(type: chat.type, from: liveFid, to: chat.id, Self.gameNotice, now: now).named()
+                var notice = ImMessage.text(type: chat.type, from: liveFid, to: chat.id, Self.gameNotice(c.kind), now: now).named()
                 notice.threadId = c.gameId
                 if (try? sealForRoom(&notice, in: chat)) != nil {
                     try? outbox.enqueue(notice, in: conversationId, now: now)
