@@ -114,11 +114,7 @@ extension ActiveSession {
         var found: [UnreadMention] = []
         for type in types where type != .p2p {
             for conversation in (try? conversations.visible(type: type)) ?? [] {
-                let unread = conversation.unreadCount ?? 0
-                // The unread messages, and never fewer than the last few:
-                // our own are not counted unread, so the count cannot say
-                // whether one of them is new.
-                let limit = max(min(unread, 200), SeenSelfMentions.window)
+                let limit = SeenSelfMentions.scan(conversation)
                 guard let recent = try? messages.page(in: conversation.id, limit: limit) else { continue }
                 let count = recent.messages.filter { m in
                     guard Mentions.mentions(m, fid: liveFid, cid: myCid) else { return false }
@@ -131,6 +127,28 @@ extension ActiveSession {
             }
         }
         return found.sorted { ($0.conversation.lastMessageTime ?? 0) > ($1.conversation.lastMessageTime ?? 0) }
+    }
+}
+
+extension ActiveSession {
+
+    /// Mark every listed thread of one flavour read — a chat list's "Mark
+    /// all read". Clears the unread counts and the `@` of us in them,
+    /// including our own (``SeenSelfMentions``), which carry no unread flag.
+    ///
+    /// Returns the messages flipped to read, each owed a receipt as in
+    /// ``ChatService/markRead(_:now:)``. A thread that cannot be marked
+    /// keeps its badge and does not stop the others.
+    public func markAllRead(type: ImType, myCid: String?, now: Date = Date()) -> [ImMessage] {
+        var ids = ((try? conversations.visible(type: type)) ?? [])
+            .filter { ($0.unreadCount ?? 0) > 0 }.map(\.id)
+        for mention in type == .p2p ? [] : unreadMentions(myCid: myCid, type: type) {
+            if let recent = try? messages.page(in: mention.conversation.id, limit: SeenSelfMentions.scan(mention.conversation)) {
+                SeenSelfMentions.markSeen(recent.messages, in: self, myCid: myCid)
+            }
+            if !ids.contains(mention.conversation.id) { ids.append(mention.conversation.id) }
+        }
+        return ids.flatMap { (try? chat.markRead($0, now: now)) ?? [] }
     }
 }
 
@@ -148,6 +166,12 @@ public enum SeenSelfMentions {
     private static let namespace = "im.seenselfmentions.v1"
     /// How far back a thread is looked through for one.
     public static let window = 50
+    /// How many of a thread's last messages to look through: the unread
+    /// ones, and never fewer than the last few. Our own are not counted
+    /// unread, so the count cannot say whether one of them is new.
+    static func scan(_ conversation: Conversation) -> Int {
+        max(min(conversation.unreadCount ?? 0, 200), window)
+    }
     /// How many ids are kept, oldest dropped first.
     static let kept = 1000
 

@@ -1364,7 +1364,6 @@
 "Team invitations…" = "团队邀请…";
 "Consensus agreements…" = "共识同意…";
 "Servants' teams…" = "仆人的团队…";
-"Nothing here yet" = "这里还没有内容";
 "%lld message%@ from %lld sender%@ you haven't accepted" = "来自 %3$lld 位你尚未接受的发送者的 %1$lld 条消息";
 "Review" = "查看";
 "These are stored on this Mac and appear nowhere else until you accept them" = "这些内容保存在这台 Mac 上，在你接受之前不会出现在别处";
@@ -2574,6 +2573,7 @@
 "Search sender, body, id…" = "搜索发件人、正文、ID…";
 "Matches the correspondents, their names, the id, and the body of any Cmail that has been decrypted" = "匹配通信双方、其名称、ID，以及任何已解密密信的正文";
 "Mark all read" = "全部标为已读";
+"Mark all conversations here as read?" = "将此处所有会话标为已读？";
 "Clears the unread count without opening each Cmail" = "清除未读计数，而无需逐一打开密信";
 "Pull Cmail sent to or from this FID" = "拉取发给此 FID 或由其发出的密信";
 "Write" = "写信";

@@ -553,6 +553,28 @@ final class ChatServiceTests: XCTestCase {
         XCTAssertTrue(try chat.page(conversationId).messages.allSatisfy { $0.unread != true })
     }
 
+    /// "Mark all read" clears one flavour, and only that one.
+    func testMarkAllReadClearsOneFlavour() throws {
+        try openConversation(.square, squareId)
+        for i in 1...2 {
+            _ = try chat.receive(inbound("m\(i)", at: at(Double(i))), as: me, privkey: alicePriv, now: at(Double(i)))
+        }
+        _ = try chat.receive(inbound("hey @\(me)", type: .square, target: squareId, at: at(3)), as: me, now: at(3))
+        // One of our own naming us, from another device: never counted unread.
+        _ = try chat.receive(inbound("note @\(me)", type: .square, from: me, target: squareId, at: at(4)), as: me, now: at(4))
+        XCTAssertEqual(try session.conversations.unread(type: .square), 1)
+        XCTAssertEqual(session.unreadMentions(myCid: nil).first?.count, 2)
+
+        XCTAssertEqual(session.markAllRead(type: .square, myCid: nil, now: at(10)).count, 1)
+        XCTAssertEqual(try session.conversations.unread(type: .square), 0)
+        XCTAssertTrue(session.unreadMentions(myCid: nil).isEmpty)
+        XCTAssertEqual(try session.conversations.unread(type: .p2p), 2, "the other tabs are left alone")
+
+        XCTAssertEqual(session.markAllRead(type: .p2p, myCid: nil, now: at(11)).count, 2, "each is owed a receipt")
+        XCTAssertEqual(try session.conversations.totalUnread(), 0)
+        XCTAssertTrue(session.markAllRead(type: .p2p, myCid: nil, now: at(12)).isEmpty)
+    }
+
     /// The id is a random 64-bit number, the same thing the FUDP layer's
     /// `generateMessageId` produces — which is what lets the pane name a
     /// message today and the node take the job over in 9.2.4b.
